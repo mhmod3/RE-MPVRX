@@ -44,6 +44,14 @@ Every removal is a full deletion (code, resources, manifest entries, Gradle depe
 - `assets/mpv/stats.lua` still observes `user-data/mpvrx/statistics-language`. It is inert without the property and will be removed with the statistics overlay refactor.
 - `CHANGE_WIFI_MULTICAST_STATE` is kept because `LocalServerDiscovery` uses it.
 
+## CI workflow trimmed
+- `.github/workflows/build.yml` now has one job that builds `assembleStandardRelease -PtargetAbi=arm64-v8a` and uploads the arm64-v8a APK. The FongMi, No Vulkan, Play Store APK, and Play Store bundle matrix entries, the universal/x86/x86_64/armeabi-v7a outputs, the flavor-output checks, and the APK signing step are gone.
+- The `prepare` job (upstream-only CI version allocation and rollback dispatch) and the `deliver-update` job (publishing to the upstream `mpvRx-updates` repository) are removed.
+- `.github/workflows/release.yml` (multi-flavor tag release publishing) and `scripts/deliver-ci-update.sh` (upstream update-repo delivery) are deleted.
+- The Rust step installs only `aarch64-linux-android`. It stays until TinyASR is removed.
+- Behaviour after this change: the APK is unsigned, because this fork has no signing secrets.
+- Remaining upstream reference: `UpdateManager.kt` still holds `Riteshp2001/mpvRx-updates` URLs. The update feature is already disabled, and those constants go with its deletion.
+
 ## Settings migration
 Android does not let one app read another app's private data, so settings cannot be copied directly from mpvRx. An export/import flow is planned as a separate change.
 
