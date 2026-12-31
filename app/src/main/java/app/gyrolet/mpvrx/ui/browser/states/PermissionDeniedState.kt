@@ -242,7 +242,7 @@ fun PermissionDeniedState(
         try {
           withContext(Dispatchers.IO) {
             val root = DocumentFile.fromTreeUri(context, uri) ?: error("Configuration folder is unavailable")
-            listOf("Backup", "Downloads", "fonts", "Subtitles", "scripts", "script-opts", "shaders").forEach { name ->
+            listOf("Backup", "Downloads", "fonts", "Subtitles", "script-opts", "shaders").forEach { name ->
               val existing = root.findChildIgnoreCase(name)
               if (existing ==
                 null

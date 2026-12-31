@@ -186,7 +186,6 @@ enum class Panels {
   SubtitleDelay,
   AudioDelay,
   VideoFilters,
-  LuaScripts,
   HdrScreenOutput,
   PlayerSettings,
 }

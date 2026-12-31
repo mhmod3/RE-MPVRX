@@ -196,13 +196,12 @@ class MPVView(
     // invalidate the very key it is retrying under.
     val requestedBackend =
       selectRenderBackend(inputs.mediaCodecEmbed, inputs.gpuNextEnabled, inputs.vulkanCapable)
-    val scriptsKey = advancedPreferences.userScriptsConfigurationKey()
     // The audio output and passthrough are init options too; a reused core would keep the old ones.
     val audioKey = "${audioPreferences.audioOutput.get().name},${audioPreferences.audioPassthrough.get().name}"
     val profileKey = if (MpvConfigOverridePolicy.isOwnedByMpvConf("profile")) "conf" else inputs.profile
     val coreConfigurationKey =
       "${requestedBackend.configurationKey}|conf=${MpvConfigOverridePolicy.configurationKey()}" +
-        "|mpv=${mpvConfigCache.configurationKey()}|scripts=$scriptsKey|audio=$audioKey|profile=$profileKey"
+        "|mpv=${mpvConfigCache.configurationKey()}|audio=$audioKey|profile=$profileKey"
     return PlaybackSession.initialize(
       context = context.applicationContext,
       configDir = configDir,
@@ -211,7 +210,6 @@ class MPVView(
       initOptions = ::initOptions,
       postInitOptions = ::postInitOptions,
       observeProperties = ::observeProperties,
-      userScriptsKey = scriptsKey,
       ownerIsActive = ownerIsActive,
     )
   }
@@ -220,16 +218,6 @@ class MPVView(
   internal fun attachSessionSurface() {
     renderCallbacksEnabled = true
     ensureSurfaceAttached()
-  }
-
-  /**
-   * Whether the live core was built for a different user-script selection than the current
-   * preference. Answered without touching libmpv while scripts are disabled, which is the state
-   * for the ordinary video open, so the check costs one preference read and no lock.
-   */
-  internal fun userScriptsNeedReload(): Boolean {
-    if (!advancedPreferences.enableLuaScripts.get()) return false
-    return PlaybackSession.userScriptsNeedReload(advancedPreferences.userScriptsConfigurationKey())
   }
 
   fun releaseSurface() {
@@ -527,9 +515,10 @@ class MPVView(
       // FongMi's mpv only supplies the HLS MIME type after an extended M3U header, which keeps
       // probing intact for every other input.
       PlaybackSession.setOptionString("demuxer-lavf-hls-hint", "yes")
-      // postInitOptions loads the user scripts itself, so they can be unloaded again live.
-      PlaybackSession.setOptionString("load-scripts", "no")
     }
+    // Never auto-load from mpv's scripts directory. Built-in scripts (OSC, yt-dlp) load through
+    // lua_load_osc/lua_load_ytdl, and the statistics overlay is loaded explicitly by path.
+    PlaybackSession.setOptionString("load-scripts", "no")
 
     // Video filters cannot touch MediaCodec embed's buffers and would stop the video.
     if (inputs.useYuv420p && !mediaCodecEmbed) {
@@ -661,13 +650,6 @@ class MPVView(
       }
     }
     pendingStartupShaders = null
-
-    if (FongMiMpv.isBuildSupported) {
-      PlaybackSession.loadManagedUserScripts(
-        MpvScriptAssets.autoloadEntries(context.filesDir),
-        advancedPreferences.mpvConfStorageUri.get(),
-      )
-    }
 
     when (decoderPreferences.debanding.get().takeUnless { MediaCodecEmbed.isActive() }) {
       null, Debanding.None -> {}
@@ -996,21 +978,6 @@ class MPVView(
       "video-params/rotate" to MPVLib.MpvFormat.MPV_FORMAT_INT64,
       "container-fps" to MPVLib.MpvFormat.MPV_FORMAT_DOUBLE,
       "eof-reached" to MPVLib.MpvFormat.MPV_FORMAT_FLAG,
-      "user-data/mpvrx/show_text" to MPVLib.MpvFormat.MPV_FORMAT_STRING,
-      "user-data/mpvrx/toggle_ui" to MPVLib.MpvFormat.MPV_FORMAT_STRING,
-      "user-data/mpvrx/show_panel" to MPVLib.MpvFormat.MPV_FORMAT_STRING,
-      "user-data/mpvrx/set_button_title" to MPVLib.MpvFormat.MPV_FORMAT_STRING,
-      "user-data/mpvrx/reset_button_title" to MPVLib.MpvFormat.MPV_FORMAT_STRING,
-      "user-data/mpvrx/toggle_button" to MPVLib.MpvFormat.MPV_FORMAT_STRING,
-      "user-data/mpvrx/seek_by" to MPVLib.MpvFormat.MPV_FORMAT_STRING,
-      "user-data/mpvrx/seek_to" to MPVLib.MpvFormat.MPV_FORMAT_STRING,
-      "user-data/mpvrx/seek_by_with_text" to MPVLib.MpvFormat.MPV_FORMAT_STRING,
-      "user-data/mpvrx/seek_to_with_text" to MPVLib.MpvFormat.MPV_FORMAT_STRING,
-      "user-data/mpvrx/software_keyboard" to MPVLib.MpvFormat.MPV_FORMAT_STRING,
-      // Curl bridge: scripts write a JSON request here; response is written to curl_response
-      "user-data/mpvrx/curl_request" to MPVLib.MpvFormat.MPV_FORMAT_STRING,
-      // curl_response is written by the bridge; scripts observe this property for results
-      "user-data/mpvrx/curl_response" to MPVLib.MpvFormat.MPV_FORMAT_STRING,
       "sub-text" to MPVLib.MpvFormat.MPV_FORMAT_STRING,
     )
 

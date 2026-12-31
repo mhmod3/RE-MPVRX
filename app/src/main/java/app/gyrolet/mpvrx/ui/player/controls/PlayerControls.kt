@@ -569,12 +569,6 @@ fun PlayerControls(
   // Scrolling a controls row must hold the auto-hide timer: a drag (and its fling) emits no
   // click, so it never bumped resetControlsTimestamp and the bar faded out mid-scroll (#1119).
   val controlsBarScrollTracker = remember { ScrollInProgressTracker() }
-  val leftCustomButtonsScrollState = rememberScrollState()
-  val rightCustomButtonsScrollState = rememberScrollState()
-  val portraitCustomButtonsScrollState = rememberScrollState()
-  TrackScrollInProgress(leftCustomButtonsScrollState, controlsBarScrollTracker)
-  TrackScrollInProgress(rightCustomButtonsScrollState, controlsBarScrollTracker)
-  TrackScrollInProgress(portraitCustomButtonsScrollState, controlsBarScrollTracker)
   val configuredDecoder by PlaybackSession.propString["hwdec"].collectAsStateWithLifecycle()
   val activeDecoder by PlaybackSession.propString["hwdec-current"].collectAsStateWithLifecycle()
   val decoder =
@@ -602,7 +596,6 @@ fun PlayerControls(
   val playlistMode by playerPreferences.playlistMode.collectAsState()
   val playlistItems by viewModel.playlistItems.collectAsState()
 
-  val customButtons by viewModel.customButtons.collectAsState()
   val showVideoQualitySelector by viewModel.showVideoQualitySelector.collectAsState()
 
   val abLoop by viewModel.abLoopState.collectAsState()
@@ -1231,8 +1224,6 @@ fun PlayerControls(
               val skipSegmentChip = createRef()
               val seekbar = createRef()
               val (playerUpdates) = createRefs()
-              val (customLeftButtonsRef, customRightButtonsRef) = createRefs()
-              val customButtonsPortraitRef = createRef()
 
               val automaticQualityButton =
                 showVideoQualitySelector &&
@@ -1315,7 +1306,6 @@ fun PlayerControls(
               // The lowest visible surface rests on the bottom safe area, with no extra gap below it.
               // Its transparent glass shadow room may extend into the inset.
               val lowestBand = bottomStack.firstOrNull { bandHeight(it) > 0.dp }
-              val topmostBand = bottomStack.lastOrNull { bandHeight(it) > 0.dp }
               val restingEdge = -portraitInset(lowestBand)
               // A thin or missing safe area (no navigation bar, or a hidden gesture bar that reports no
               // height) left that surface on the screen edge. It keeps a minimum gap instead: the top
@@ -1340,10 +1330,6 @@ fun PlayerControls(
                   restingEdge + (minimumBottomGap - visibleBottomGap).coerceAtLeast(0.dp)
                 }
               val clusterGap = if (isPortrait) PortraitSectionGap else spacing.extraSmall
-              // Above a landscape seekbar the custom buttons keep the same gap as the buttons below it:
-              // the track sits mid-row, so the row's own room is already on both sides of it.
-              val customButtonsGap =
-                if (!isPortrait && topmostBand == BottomSlot.Seekbar) clusterGap else spacing.smaller * 2
               val bandCenters = HashMap<BottomSlot, Dp>()
               var nextBandBottom = clusterEdge
               var bottomClusterTop = clusterEdge
@@ -1529,55 +1515,13 @@ fun PlayerControls(
               val currentAspectRatio by viewModel.currentAspectRatio.collectAsState()
               val videoZoom by viewModel.videoZoom.collectAsState()
 
-              val areButtonsVisible = controlsShown && !areControlsLocked && !areSlidersShown
               val seekbarVisible =
                 (controlsShown || if (isHorizontalSeekActive) showSeekbarDuringHorizontalSeeking else seekBarShown) &&
                   !areControlsLocked &&
                   !areSlidersShown
-              val leftCustomButtons = remember(customButtons) { customButtons.filter { it.isLeft } }
-              val rightCustomButtons = remember(customButtons) { customButtons.filterNot { it.isLeft } }
-              val showLandscapeLeftCustomButtons = areButtonsVisible && !isPortrait && leftCustomButtons.isNotEmpty()
-              val showLandscapeRightCustomButtons = areButtonsVisible && !isPortrait && rightCustomButtons.isNotEmpty()
-              val showPortraitCustomButtons = areButtonsVisible && isPortrait && customButtons.isNotEmpty()
-              // Custom rows carry transparent padding for liquid-glass shadows; offset it so the visible
-              // pills have twice the old 8dp clearance, independently of the tighter seekbar gaps.
-              val customRowBottomOffset = bottomClusterTop + customButtonsGap - CustomButtonsRowInsetVertical
-              val customRowEdgeMargin = spacing.large - CustomButtonsRowInsetHorizontal
-              val hasCustomRowInOrientation =
-                if (isPortrait) {
-                  customButtons.isNotEmpty()
-                } else {
-                  (
-                    leftCustomButtons.isNotEmpty() ||
-                      rightCustomButtons.isNotEmpty()
-                  )
-                }
-              val customRowRestingHeight =
-                (
-                  maxOf(
-                    if (!isPortrait && leftCustomButtons.isNotEmpty()) {
-                      measured(bottomHeights.leftCustomRow, CustomButtonsRowFallbackHeight)
-                    } else {
-                      0.dp
-                    },
-                    if ((!isPortrait && rightCustomButtons.isNotEmpty()) ||
-                      (isPortrait && customButtons.isNotEmpty())
-                    ) {
-                      measured(bottomHeights.rightCustomRow, CustomButtonsRowFallbackHeight)
-                    } else {
-                      0.dp
-                    },
-                  ) - CustomButtonsRowInsetVertical * 2
-                ).coerceAtLeast(0.dp)
               // Keep the skip marker anchored at its resting clearance above the bottom controls
               // cluster whether controls are visible or hidden (#986).
-              val skipChipBottomOffset =
-                bottomClusterTop +
-                  if (hasCustomRowInOrientation) {
-                    customButtonsGap + customRowRestingHeight + spacing.smaller
-                  } else {
-                    spacing.smaller
-                  }
+              val skipChipBottomOffset = bottomClusterTop + spacing.smaller
 
               val skipChipVisible =
                 currentSkippableSegment != null &&
@@ -1802,127 +1746,6 @@ fun PlayerControls(
                       }
 
                       else -> {}
-                    }
-                  }
-                }
-              }
-
-              AnimatedVisibility(
-                visible = showLandscapeLeftCustomButtons,
-                enter = controlsMotion.left.enter,
-                exit = controlsMotion.left.exit,
-                modifier =
-                  navigationStartPaddingModifier
-                    .constrainAs(customLeftButtonsRef) {
-                      start.linkTo(parent.start, customRowEdgeMargin)
-                      bottom.linkTo(parent.bottom, customRowBottomOffset)
-                      width = Dimension.preferredWrapContent
-                      height = Dimension.wrapContent
-                    }.onSizeChanged { if (it.height > 0) bottomHeights.leftCustomRow = it.height },
-              ) {
-                Row(
-                  horizontalArrangement = Arrangement.spacedBy(12.dp),
-                  verticalAlignment = Alignment.CenterVertically,
-                  modifier =
-                    Modifier
-                      .horizontalScroll(leftCustomButtonsScrollState)
-                      .padding(horizontal = CustomButtonsRowInsetHorizontal, vertical = CustomButtonsRowInsetVertical),
-                ) {
-                  leftCustomButtons.forEach { button ->
-                    key(button.id) {
-                      CustomControlButton(
-                        label = button.label,
-                        liquidGlass = enableLiquidGlass,
-                        onClick = {
-                          resetControlsTimestamp.value = System.currentTimeMillis()
-                          viewModel.callCustomButton(button.id)
-                        },
-                        onLongClick = {
-                          resetControlsTimestamp.value = System.currentTimeMillis()
-                          viewModel.callCustomButtonLongPress(button.id)
-                        },
-                      )
-                    }
-                  }
-                }
-              }
-
-              AnimatedVisibility(
-                visible = showLandscapeRightCustomButtons,
-                enter = controlsMotion.right.enter,
-                exit = controlsMotion.right.exit,
-                modifier =
-                  navigationEndPaddingModifier
-                    .constrainAs(customRightButtonsRef) {
-                      end.linkTo(parent.end, customRowEdgeMargin)
-                      bottom.linkTo(parent.bottom, customRowBottomOffset)
-                      width = Dimension.preferredWrapContent
-                      height = Dimension.wrapContent
-                    }.onSizeChanged { if (it.height > 0) bottomHeights.rightCustomRow = it.height },
-              ) {
-                Row(
-                  horizontalArrangement = Arrangement.spacedBy(12.dp),
-                  verticalAlignment = Alignment.CenterVertically,
-                  modifier =
-                    Modifier
-                      .horizontalScroll(rightCustomButtonsScrollState, reverseScrolling = true)
-                      .padding(horizontal = CustomButtonsRowInsetHorizontal, vertical = CustomButtonsRowInsetVertical),
-                ) {
-                  rightCustomButtons.forEach { button ->
-                    key(button.id) {
-                      CustomControlButton(
-                        label = button.label,
-                        liquidGlass = enableLiquidGlass,
-                        onClick = {
-                          resetControlsTimestamp.value = System.currentTimeMillis()
-                          viewModel.callCustomButton(button.id)
-                        },
-                        onLongClick = {
-                          resetControlsTimestamp.value = System.currentTimeMillis()
-                          viewModel.callCustomButtonLongPress(button.id)
-                        },
-                      )
-                    }
-                  }
-                }
-              }
-
-              AnimatedVisibility(
-                visible = showPortraitCustomButtons,
-                enter = controlsMotion.bottom.enter,
-                exit = controlsMotion.bottom.exit,
-                modifier =
-                  navigationHorizontalPaddingModifier
-                    .constrainAs(customButtonsPortraitRef) {
-                      start.linkTo(parent.start, customRowEdgeMargin)
-                      end.linkTo(parent.end, customRowEdgeMargin)
-                      bottom.linkTo(parent.bottom, customRowBottomOffset)
-                      width = Dimension.fillToConstraints
-                      height = Dimension.wrapContent
-                    }.onSizeChanged { if (it.height > 0) bottomHeights.rightCustomRow = it.height },
-              ) {
-                Row(
-                  horizontalArrangement = Arrangement.spacedBy(12.dp),
-                  verticalAlignment = Alignment.CenterVertically,
-                  modifier =
-                    Modifier
-                      .horizontalScroll(portraitCustomButtonsScrollState)
-                      .padding(horizontal = CustomButtonsRowInsetHorizontal, vertical = CustomButtonsRowInsetVertical),
-                ) {
-                  customButtons.forEach { button ->
-                    key(button.id) {
-                      CustomControlButton(
-                        label = button.label,
-                        liquidGlass = enableLiquidGlass,
-                        onClick = {
-                          resetControlsTimestamp.value = System.currentTimeMillis()
-                          viewModel.callCustomButton(button.id)
-                        },
-                        onLongClick = {
-                          resetControlsTimestamp.value = System.currentTimeMillis()
-                          viewModel.callCustomButtonLongPress(button.id)
-                        },
-                      )
                     }
                   }
                 }
@@ -2759,15 +2582,10 @@ private class BottomClusterHeights {
   var rightButtons by mutableIntStateOf(UNMEASURED_HEIGHT)
   var seekbar by mutableIntStateOf(UNMEASURED_HEIGHT)
   var playback by mutableIntStateOf(UNMEASURED_HEIGHT)
-  var leftCustomRow by mutableIntStateOf(UNMEASURED_HEIGHT)
-  var rightCustomRow by mutableIntStateOf(UNMEASURED_HEIGHT)
 }
 
 // Used until a layer is first laid out: one 48dp touch-target row.
 private val BottomClusterFallbackRowHeight = 48.dp
-private val CustomButtonsRowInsetHorizontal = 8.dp
-private val CustomButtonsRowInsetVertical = 8.dp
-private val CustomButtonsRowFallbackHeight = 36.dp + CustomButtonsRowInsetVertical * 2
 
 private val FullScreenScrimBrush =
   Brush.verticalGradient(

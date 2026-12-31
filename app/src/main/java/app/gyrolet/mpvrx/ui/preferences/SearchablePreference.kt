@@ -1504,15 +1504,6 @@ object SearchablePreferences {
       // Advanced preferences
       add(
         SearchablePreference(
-          titleRes = R.string.pref_custom_lua_title,
-          summaryRes = R.string.pref_custom_lua_summary,
-          keywords = listOf("lua", "js", "javascript", "custom", "button", "code", "player", "overlay", "script"),
-          category = "Player",
-          screen = CustomButtonScreen,
-        ),
-      )
-      add(
-        SearchablePreference(
           titleRes = R.string.pref_advanced,
           summaryRes = R.string.pref_advanced_summary,
           keywords = listOf("advanced", "mpv", "config", "logs", "debug"),
@@ -1558,24 +1549,6 @@ object SearchablePreferences {
         SearchablePreference(
           titleRes = R.string.pref_advanced_input_conf,
           keywords = listOf("input", "conf", "keybindings", "shortcuts", "keys", "controls"),
-          category = "Advanced",
-          screen = AdvancedPreferencesScreen,
-        ),
-      )
-      add(
-        SearchablePreference(
-          titleRes = R.string.pref_enable_lua_scripts_title,
-          summaryRes = R.string.pref_enable_lua_scripts_summary,
-          keywords = listOf("scripts", "lua", "js", "javascript", "enable", "load", "plugin"),
-          category = "Advanced",
-          screen = AdvancedPreferencesScreen,
-        ),
-      )
-      add(
-        SearchablePreference(
-          titleRes = R.string.pref_manage_lua_scripts_title,
-          summaryRes = R.string.pref_manage_lua_scripts_summary,
-          keywords = listOf("scripts", "lua", "js", "javascript", "manage", "select", "plugin"),
           category = "Advanced",
           screen = AdvancedPreferencesScreen,
         ),
@@ -2343,16 +2316,6 @@ object SearchablePreferences {
           SearchEntrySpec(R.string.pref_enable_p2p_streaming_title, listOf("p2p", "torrent", "streaming", "enable")),
         )
       }
-      addSearchEntries(
-        category = "Advanced",
-        screen = CustomButtonScreen,
-        anchorItemIndex = 0,
-        SearchEntrySpec(
-          R.string.pref_custom_buttons_title,
-          listOf("custom", "buttons", "lua", "player", "script"),
-          R.string.pref_custom_lua_title,
-        ),
-      )
 
       if (app.gyrolet.mpvrx.BuildConfig.ENABLE_YTDLP) {
         addSearchEntries(
@@ -2642,16 +2605,6 @@ object SearchablePreferences {
           R.string.ui_template,
           listOf("screenshot", "filename", "template"),
           R.string.ui_filename_template,
-        ),
-      )
-      addSearchEntries(
-        category = "Advanced",
-        screen = CustomButtonScreen,
-        anchorItemIndex = 0,
-        SearchEntrySpec(
-          R.string.ui_button_title,
-          listOf("custom", "button", "title", "name"),
-          R.string.pref_custom_lua_title,
         ),
       )
       MusicTab.entries.forEach { tab ->
@@ -2996,7 +2949,7 @@ object SearchablePreferences {
         titleRes = R.string.pref_advanced,
         keywords =
           listOf(
-            "language backup restore storage folder mpv config input conf lua scripts logs verbose history cache fonts",
+            "language backup restore storage folder mpv config input conf logs verbose history cache fonts",
             "network streaming cookies proxy user agent configuration editor",
           ),
         category = "Advanced",
