@@ -3721,40 +3721,6 @@ fun AudioPlayerControls(
               horizontalArrangement = Arrangement.spacedBy(centerSpacing),
             ) {
               if (false) {
-                ExpressiveConnectedBarButton(
-                  index = 0,
-                  itemCount = centerCount,
-                  height = barHeight,
-                  selected = false,
-                  onClick = {
-                    onOpenSheet(Sheets.AudiobookRewind)
-                    actionHaptics.confirm()
-                  },
-                ) { tint ->
-                  Icon(
-                    Icons.RoundedFilled.Replay,
-                    contentDescription = stringResource(R.string.audiobook_smart_rewind),
-                    tint = tint,
-                    modifier = Modifier.size(iconSize),
-                  )
-                }
-                ExpressiveConnectedBarButton(
-                  index = 1,
-                  itemCount = centerCount,
-                  height = barHeight,
-                  selected = timer != null,
-                  onClick = {
-                    onOpenSheet(Sheets.AudiobookSleepTimer)
-                    actionHaptics.confirm()
-                  },
-                ) { tint ->
-                  Icon(
-                    Icons.RoundedFilled.Timer,
-                    contentDescription = stringResource(R.string.audiobook_sleep_timer),
-                    tint = tint,
-                    modifier = Modifier.size(iconSize),
-                  )
-                }
               } else {
                 ExpressiveConnectedBarButton(
                   index = 0,

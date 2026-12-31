@@ -753,7 +753,7 @@ private fun PlayerSheetContent(
         onShowSheet = onShowSheet,
         onDismissRequest = onDismissRequest,
       )
-{
+
         // Observe playlist updates
         val playlist by viewModel.playlistItems.collectAsState()
         val isAudioOnly by viewModel.isAudioOnly.collectAsState()
@@ -889,6 +889,7 @@ private fun PlayerSheetContent(
         onDismissRequest = onDismissRequest,
       )
     }
+    else -> {}
   }
 }
 
