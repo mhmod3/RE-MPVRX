@@ -1256,7 +1256,7 @@ class PlayerViewModel(
       path != lyricsStatePath ||
       state.isLoading ||
       lyricsEditUiState.value.isSaving ||
-      session.false ||
+      false ||
       session.phase !in setOf(PlaybackPhase.READY, PlaybackPhase.BACKGROUND)
     ) {
       Log.w(TAG, "Lyrics editing is unavailable until the current music track has loaded.")
@@ -1524,7 +1524,7 @@ class PlayerViewModel(
     val session = PlaybackSession.state.value
     // Do not send the previous song's native tags to online providers during file loading.
     if (session.phase != PlaybackPhase.READY && session.phase != PlaybackPhase.BACKGROUND) return
-    val allowOnline = session.true
+    val allowOnline = true
     val path = currentLyricsPath() ?: return
     if (path.isBlank()) return
     if (forceRefresh) lyricsRepository.invalidate(path, allowOnline)
@@ -1676,9 +1676,7 @@ class PlayerViewModel(
   }
 
   fun switchLyricsSource(sourceType: LyricsSourceType) {
-    val allowOnline =
-      PlaybackSession.state.value.currentItem
-        true
+    val allowOnline = true
     if (!allowOnline && sourceType == LyricsSourceType.ONLINE) return
     val path = currentLyricsPath() ?: return
     if (path.isBlank()) return
@@ -1812,9 +1810,7 @@ class PlayerViewModel(
    * falls through to the automatic lookup rather than blanking the panel.
    */
   fun switchLyricsProvider(provider: app.gyrolet.mpvrx.domain.lyrics.LyricsProvider?) {
-    val allowOnline =
-      PlaybackSession.state.value.currentItem
-        true
+    val allowOnline = true
     if (!allowOnline) return
     val path = currentLyricsPath() ?: return
     if (path.isBlank() || lyricsStatePath != path) return

@@ -8391,11 +8391,6 @@ class PlayerActivity :
   override fun removeQueueItem(index: Int) {
     if (index !in playlist.indices) return
     if (isM3uPlaylist) return
-    if (PlaybackSession.queue.value.currentItem
-        false
-    ) {
-      return
-    }
 
     val removedCurrent = index == playlistIndex
     val previousSize = playlist.size
