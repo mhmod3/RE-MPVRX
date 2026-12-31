@@ -310,7 +310,6 @@ object AiIntegrationScreen : ScrollableSettingsScreen {
               .settingsScaffoldPadding(padding)
               .then(settingsHighlight),
         ) {
-          item(key = "offline-tinyasr") { OfflineTinyASRCard() }
           if (app.gyrolet.mpvrx.BuildConfig.IS_PLAY_STORE_BUILD) return@LazyColumn
 
           item {
@@ -335,7 +334,7 @@ object AiIntegrationScreen : ScrollableSettingsScreen {
                 },
                 summary = {
                   Text(
-                    stringResource(R.string.tiny_optional_ai),
+                    stringResource(R.string.ai_enabled_summary),
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                   )
                 },

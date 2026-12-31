@@ -25,7 +25,6 @@ import app.gyrolet.mpvrx.repository.ai.GroqClient
 import app.gyrolet.mpvrx.repository.ai.OpenAiClient
 import app.gyrolet.mpvrx.repository.ai.OpenCodeClient
 import app.gyrolet.mpvrx.repository.ai.OpenRouterClient
-import app.gyrolet.mpvrx.repository.ai.RealtimeSubtitleService
 import app.gyrolet.mpvrx.repository.ai.TogetherClient
 import app.gyrolet.mpvrx.repository.subtitle.OnlineSubtitleFileStore
 import app.gyrolet.mpvrx.repository.subtitle.OnlineSubtitleOrchestrator
@@ -81,7 +80,6 @@ val domainModule =
         compatible = true,
       )
     }
-    single { RealtimeSubtitleService(androidContext(), get()) }
     single {
       AiService(
         androidContext(),

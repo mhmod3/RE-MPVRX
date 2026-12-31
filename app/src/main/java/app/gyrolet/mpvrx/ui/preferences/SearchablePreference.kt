@@ -1815,25 +1815,6 @@ object SearchablePreferences {
       )
       add(
         SearchablePreference(
-          titleRes = R.string.search_stt_title,
-          summary = "Offline captions, synced lyrics and language packs",
-          keywords =
-            listOf(
-              "speech",
-              "stt",
-              "transcription",
-              "tinyasr",
-              "audio",
-              "language",
-              "voice",
-              "speech to text",
-            ),
-          category = "AI",
-          screen = AiIntegrationScreen,
-        ),
-      )
-      add(
-        SearchablePreference(
           titleRes = R.string.pref_translation_section,
           summary = "Translate external subtitles using AI with auto-translate target languages",
           keywords = listOf("translation", "translate", "subtitle", "language", "auto", "target"),
@@ -2396,8 +2377,6 @@ object SearchablePreferences {
         screen = AiIntegrationScreen,
         anchorItemIndex = 0,
         SearchEntrySpec(R.string.pref_ai_enabled_title, listOf("ai", "enable", "disable", "features")),
-        SearchEntrySpec(R.string.pref_stt_title, listOf("speech", "text", "realtime", "subtitle", "transcription")),
-        SearchEntrySpec(R.string.pref_audio_language_title, listOf("speech", "audio", "language", "detect")),
         SearchEntrySpec(
           R.string.pref_enable_translation_title,
           listOf("subtitle", "translation", "enable", "language"),
@@ -2628,11 +2607,6 @@ object SearchablePreferences {
           R.string.pref_custom_format_prompt_label,
           listOf("ai", "custom", "subtitle", "format", "prompt"),
           R.string.pref_override_instructions_title,
-        ),
-        SearchEntrySpec(
-          R.string.ui_real_time_model,
-          listOf("speech", "transcription", "stt", "model"),
-          R.string.search_stt_title,
         ),
         SearchEntrySpec(
           R.string.pref_verify_key,
@@ -3006,7 +2980,7 @@ object SearchablePreferences {
         keywords =
           listOf(
             "enable provider opencode groq openai anthropic openrouter together api key model verify",
-            "rename subtitle format translation speech text stt realtime tinyasr language output prompt custom auto translate",
+            "rename subtitle format translation language output prompt custom auto translate",
           ),
         category = "AI",
         screen = AiIntegrationScreen,
@@ -3070,7 +3044,6 @@ object SearchablePreferences {
   // Play builds omit AI, P2P and lyrics translation, so their settings must not surface.
   private fun SearchablePreference.isAvailable(): Boolean =
     !app.gyrolet.mpvrx.BuildConfig.IS_PLAY_STORE_BUILD ||
-      (screen == AiIntegrationScreen && titleRes == R.string.search_stt_title) ||
       (screen != AiIntegrationScreen && titleRes?.let(playStoreHiddenTitles::contains) != true)
 
   internal fun forScreens(screens: Set<Screen>): List<SearchablePreference> =

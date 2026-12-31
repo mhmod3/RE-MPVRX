@@ -151,43 +151,6 @@ class AiService(
       client.generateContent(apiKey, model, instruction, userInput, options).map { it.text }
     }
 
-  suspend fun translateRealtimeCues(
-    texts: List<String>,
-    targetLanguage: String,
-  ): Result<List<String>> =
-    withContext(Dispatchers.IO) {
-      if (texts.isEmpty()) return@withContext Result.success(emptyList())
-      if (targetLanguage.isBlank()) return@withContext Result.success(texts)
-
-      val input =
-        texts
-          .mapIndexed { index, text ->
-            "[CUE_$index] ${text.replace(Regex("\\s+"), " ").trim()}"
-          }.joinToString("\n")
-      val instruction =
-        "TARGET LANGUAGE: $targetLanguage\n" +
-          "Translate each cue independently. Return exactly one line per cue using the unchanged " +
-          "[CUE_n] marker followed by its translation. Preserve cue order and do not add commentary."
-
-      generateWithAi(input, AiTask.TRANSLATE, instruction).mapCatching { response ->
-        val cleaned = response.replace(Regex("<think>.*?</think>", RegexOption.DOT_MATCHES_ALL), "").trim()
-        val marker = Regex("^\\s*\\[CUE_(\\d+)]\\s*(.+?)\\s*$")
-        val translated = MutableList<String?>(texts.size) { null }
-        cleaned.lineSequence().forEach { line ->
-          val match = marker.matchEntire(line) ?: return@forEach
-          val index = match.groupValues[1].toIntOrNull() ?: return@forEach
-          val value = match.groupValues[2].trim()
-          if (index in translated.indices && value.isNotBlank()) translated[index] = value
-        }
-
-        if (texts.size == 1 && translated[0] == null && cleaned.isNotBlank() && !cleaned.contains("[CUE_")) {
-          translated[0] = cleaned
-        }
-        check(translated.all { !it.isNullOrBlank() }) { "AI returned an incomplete real-time subtitle translation" }
-        translated.map { requireNotNull(it) }
-      }
-    }
-
   private fun generationOptionsFor(task: AiTask): AiGenerationOptions =
     when (task) {
       AiTask.RENAME -> AiGenerationOptions(maxTokens = 1024, temperature = 0.1)

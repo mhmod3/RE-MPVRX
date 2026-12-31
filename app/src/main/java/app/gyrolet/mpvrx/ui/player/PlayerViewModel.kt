@@ -55,8 +55,6 @@ import app.gyrolet.mpvrx.preferences.YtdlPreferences
 import app.gyrolet.mpvrx.repository.IntroDbLookupOutcome
 import app.gyrolet.mpvrx.repository.IntroDbLookupRequest
 import app.gyrolet.mpvrx.repository.IntroDbRepository
-import app.gyrolet.mpvrx.repository.ai.RealtimeMediaInput
-import app.gyrolet.mpvrx.repository.ai.RealtimeSubtitleRequest
 import app.gyrolet.mpvrx.repository.lyrics.PlaybackLyricsSnapshot
 import app.gyrolet.mpvrx.repository.subtitle.OnlineSubtitle
 import app.gyrolet.mpvrx.repository.subtitle.OnlineSubtitleOrchestrator
@@ -213,7 +211,6 @@ class PlayerViewModel(
   private val json: Json by inject()
   private val playbackBookmarkDao: app.gyrolet.mpvrx.database.dao.PlaybackBookmarkDao by inject()
   private val aiService: app.gyrolet.mpvrx.repository.ai.AiService by inject()
-  private val realtimeSubtitleService: app.gyrolet.mpvrx.repository.ai.RealtimeSubtitleService by inject()
   private val wyzieRepository: WyzieSearchRepository by inject()
   private val onlineSubtitleOrchestrator: OnlineSubtitleOrchestrator by inject()
   private val introDbRepository: IntroDbRepository by inject()
@@ -265,27 +262,8 @@ class PlayerViewModel(
   private val _translationStatus = MutableStateFlow("")
   val translationStatus: StateFlow<String> = _translationStatus.asStateFlow()
 
-  private val _isRealtimeSubsActive = MutableStateFlow(false)
-  val isRealtimeSubsActive: StateFlow<Boolean> = _isRealtimeSubsActive.asStateFlow()
-
-  private val _realtimeSubsLanguage = MutableStateFlow("")
-  val realtimeSubsLanguage: StateFlow<String> = _realtimeSubsLanguage.asStateFlow()
-
-  private val _realtimeSubsProgress = MutableStateFlow(0f)
-  val realtimeSubsProgress: StateFlow<Float> = _realtimeSubsProgress.asStateFlow()
-
-  private val _realtimeSubsStatus = MutableStateFlow("")
-  val realtimeSubsStatus: StateFlow<String> = _realtimeSubsStatus.asStateFlow()
-
   private val _torrentState = MutableStateFlow<TorrentStreamingState>(TorrentStreamingState.Idle)
   val torrentState: StateFlow<TorrentStreamingState> = _torrentState.asStateFlow()
-
-  private var realtimeSrtFile: java.io.File? = null
-  private var realtimeSubtitleTrackId: Int? = null
-  private var tinyCaptionAudioId: Int? = null
-  private var realtimeSubtitleSessionId = 0L
-  private var realtimePlaybackGeneration = -1L
-  private val realtimeSubtitleUpdateMutex = Mutex()
 
   private var playlistMetadataJob: Job? = null
   private var controlsVisibleForPolling = false
@@ -1659,7 +1637,6 @@ class PlayerViewModel(
 
     lyricsLoadJob =
       viewModelScope.launch(Dispatchers.IO) {
-        val cached = if (!forceRefresh && !forceOnline) transcriptFile(song = true)?.takeIf { it.isFile } else null
         val sources =
           try {
             lyricsRepository.loadLyricsForTrack(
@@ -1668,7 +1645,7 @@ class PlayerViewModel(
               artist = artist,
               durationSeconds = duration,
               forceRefresh = forceRefresh,
-              allowOnline = allowOnline && cached == null,
+              allowOnline = allowOnline,
               forceOnline = forceOnline,
               album = album,
               isrc = isrc,
@@ -1692,26 +1669,15 @@ class PlayerViewModel(
         val stillCurrentPath = currentLyricsPath()
         if (!PlaybackSession.isCurrentGeneration(generation) || stillCurrentPath != path) return@launch
 
-        val generated = if (cached != null && !sources.hasSavedEdits) {
-          try {
-            app.gyrolet.mpvrx.utils.media.LyricsUtils.parseLyrics(cached.readText(), LyricsSourceType.LOCAL)
-              .takeIf { it.isValid() }?.copy(generatedOffline = true)
-          } catch (_: java.io.IOException) {
-            null
-          }
-        } else null
         ensureActive()
-        if (cached != null && cached != transcriptFile(song = true)) return@launch
-        val result = if (generated == null) sources else sources.copy(
-          activeLyrics = generated, selectedSource = LyricsSourceType.LOCAL,
-        )
+        val result = sources
         val activeIndex =
           app.gyrolet.mpvrx.utils.media.LyricsUtils.getActiveLineIndex(
             syncedLines = result.activeLyrics?.synced,
             positionMs = (precisePosition.value * 1000).toLong(),
             offsetMs = 0,
           )
-        val autoTranslate = generated == null && allowOnline && audioPreferences.lyricsAutoTranslate.get()
+        val autoTranslate = allowOnline && audioPreferences.lyricsAutoTranslate.get()
         val defaultTargetLang = audioPreferences.lyricsTargetLanguage.get().ifBlank { "en" }
 
         lyricsUiState.value =
@@ -3265,8 +3231,6 @@ class PlayerViewModel(
 
   /** Stops every ViewModel path that can read or write libmpv during native teardown. */
   fun onMpvCoreStopping() {
-    offlineJob?.cancel()
-    stopRealtimeSubtitles(showToastMessage = false)
     mpvCoreReadyState.value = false
     isMpvReadyForCustomButtons = false
     val _ = runCatching { syncplayManager.clearPlayerBindings() }
@@ -3381,47 +3345,6 @@ class PlayerViewModel(
         launch { PlaybackSession.propInt["duration"].collect { _duration.value = it } }
         launch { PlaybackSession.propInt["volume-max"].collect { volumeBoostCapState.value = it } }
         launch {
-          var wasSeeking = false
-          PlaybackSession.propBoolean["seeking"].collect { seeking ->
-            when {
-              seeking == true -> {
-                wasSeeking = true
-                if (_isRealtimeSubsActive.value) realtimeSubtitleService.onSeekStarted()
-              }
-              wasSeeking -> {
-                wasSeeking = false
-                if (_isRealtimeSubsActive.value) {
-                  val positionMs =
-                    (
-                      (PlaybackSession.getPropertyDouble("time-pos") ?: _precisePosition.value.toDouble()) *
-                        1000
-                    ).toLong()
-                  realtimeSubtitleService.seekTo(positionMs)
-                }
-              }
-            }
-          }
-        }
-        launch {
-          audioTracks
-            .map { tracks -> tracks.firstOrNull(TrackNode::isSelected)?.id }
-            .distinctUntilChanged()
-            .drop(1)
-            .collect { selectedId ->
-              withContext(Dispatchers.Main) {
-                if (selectedId != null && lyricsUiState.value.originalLyrics?.generatedOffline == true) {
-                  lastLyricsLoadRequest = null
-                  loadLyricsForCurrentTrack()
-                }
-                val localId = tinyCaptionAudioId
-                if (localId != null && localId != selectedId) {
-                  stopRealtimeSubtitles(showToastMessage = false)
-                  showToast("Audio changed. Choose the spoken language before restarting TinyASR.")
-                }
-              }
-            }
-        }
-        launch {
           PlaybackSession.queue
             .map { it.repeatMode }
             .distinctUntilChanged()
@@ -3501,7 +3424,6 @@ class PlayerViewModel(
     cancelScrubSeeks()
     isGestureSeeking = false
     lastScrubTarget = Double.NaN
-    offlineJob?.cancel()
     lyricsLoadJob?.cancel()
     lyricsLoadJob = null
     lyricsTranslateJob?.cancel()
@@ -3509,7 +3431,6 @@ class PlayerViewModel(
     lastLyricsLoadRequest = null
     lyricsStatePath = null
     lyricsUiState.value = LyricsUiState()
-    stopRealtimeSubtitles(showToastMessage = false)
     introLookupJob?.cancel()
     // PlaybackSession is process-wide, while this ViewModel can be recreated. Clear both halves of
     // the timeline so a stopped file's last position cannot be rendered beside the incoming file's
@@ -4687,331 +4608,6 @@ class PlayerViewModel(
       cacheDir.delete()
     }
     showToast("Translation cancelled")
-  }
-
-  val offlineSeconds = MutableStateFlow(0L)
-  val offlineProgress = MutableStateFlow<String?>(null)
-  private var offlineJob: Job? = null
-
-  internal fun canTranslateTranscript() = aiPreferences.enabled.get() && aiPreferences.subtitleTranslationEnabled.get()
-
-  internal fun transcriptFile(song: Boolean, english: Boolean = false): java.io.File? {
-    val media = currentLyricsPath() ?: return null
-    val tracks = audioTracks.value
-    val aid = getTrackSelectionId("aid")
-    val selected = tracks.firstOrNull { it.id == aid } ?: return null
-    val key = app.gyrolet.mpvrx.repository.ai.Tiny.TrackKey(
-      selected.externalFilename.orEmpty(), tracks.offlineGroup(selected).indexOf(selected),
-    )
-    return app.gyrolet.mpvrx.repository.ai.Tiny.output(appContext, media, key, song, english)
-  }
-
-  fun toggleOfflineGeneration(song: Boolean, live: Boolean = false, english: Boolean = false, reuse: Boolean = false, detect: Boolean = false) {
-    if (offlineProgress.value != null) {
-      offlineJob?.cancel()
-      return
-    }
-    if (!app.gyrolet.mpvrx.repository.ai.Tiny.available) return showToast("TinyASR is unavailable in this build")
-    val language = app.gyrolet.mpvrx.repository.ai.asrLanguage(appContext)
-    val model = app.gyrolet.mpvrx.repository.ai.asrModel(appContext, language)
-    val output = transcriptFile(song, english) ?: return showToast("Select an audio track first")
-    if (!detect && !reuse && (!model.isFile || !java.io.File(model.parentFile, "silero_vad.onnx").isFile)) {
-      return showToast("Download TinyASR ($language) in Settings → Speech & AI")
-    }
-    val generation = PlaybackSession.state.value.generation
-    val media = currentLyricsPath() ?: return showToast("No media loaded")
-    val aid = getTrackSelectionId("aid")
-    val tracks = audioTracks.value
-    val selected = tracks.firstOrNull { it.id == aid } ?: return showToast("Select an audio track first")
-    val external = selected.external == true
-    val path = if (external) selected.externalFilename ?: return showToast("Audio file unavailable") else media
-    val source = android.net.Uri.parse(mpvPathToUriMap[path] ?: path)
-    if (source.scheme !in listOf(null, "file", "content")) return showToast("Open a local file for offline transcription")
-    val group = tracks.offlineGroup(selected)
-    val ordinal = group.indexOf(selected)
-    if (!reuse && english && !canTranslateTranscript()) {
-      return showToast("Enable subtitle translation and configure a provider in Speech & AI")
-    }
-    if (live) {
-      startCaptionSession(
-        if (english) "English" else "",
-        RealtimeMediaInput(source.toString(), audioTrackOrdinal = ordinal, expectedTracks = group.size),
-        language, aid,
-      )
-      return
-    }
-    fun stillPlaying() = PlaybackSession.state.value.generation == generation &&
-      currentLyricsPath() == media && getTrackSelectionId("aid") == aid
-
-    offlineJob = viewModelScope.launch {
-      offlineSeconds.value = 0L
-      offlineProgress.value = appContext.getString(if (detect) R.string.tiny_detecting else R.string.tiny_transcribing_on_device)
-      try {
-        if (detect) {
-          val start = (precisePosition.value * 1000).toLong().coerceAtLeast(0)
-          val code = withContext(Dispatchers.IO) {
-            app.gyrolet.mpvrx.repository.ai.Tiny.detect(
-              appContext, RealtimeMediaInput(source.toString(), audioTrackOrdinal = ordinal, expectedTracks = group.size), start,
-            )
-          }
-          if (stillPlaying()) {
-            if (code == null) showToast("No confident language match")
-            else {
-              appContext.getSharedPreferences("tinyasr", 0).edit().putString("language", code).apply()
-              showToast("Detected $code · Manage packs in Speech & AI")
-            }
-          }
-          return@launch
-        }
-        val transcript = withContext(Dispatchers.IO) {
-          if (reuse) return@withContext output.readText()
-          app.gyrolet.mpvrx.repository.ai.Tiny.generate(appContext, source, model, song, language, ordinal, group.size) {
-            if (!stillPlaying()) error("Media or audio track changed")
-            offlineSeconds.value = it
-            offlineProgress.value = appContext.getString(R.string.tiny_processed, it)
-          }
-        }
-        if (!stillPlaying()) return@launch
-        val text = if (english && !reuse) {
-          offlineProgress.value = "Translating to English"
-          aiService.translateSubtitle(transcript, "English", "srt").getOrThrow()
-        } else transcript
-        if (!stillPlaying()) return@launch
-        if (!reuse) withContext(Dispatchers.IO) { app.gyrolet.mpvrx.repository.ai.Tiny.store(output, text) }
-        if (!stillPlaying()) return@launch
-        if (song) {
-          val parsed = app.gyrolet.mpvrx.utils.media.LyricsUtils.parseLyrics(text, LyricsSourceType.LOCAL).copy(generatedOffline = true)
-          check(parsed.isValid()) { "Could not read generated lyrics" }
-          lyricsLoadJob?.cancel()
-          lyricsTranslateJob?.cancel()
-          lyricsStatePath = media
-          lyricsStateGeneration = generation
-          lyricsUiState.value = lyricsUiState.value.copy(
-            lyrics = parsed, originalLyrics = parsed, selectedSource = LyricsSourceType.LOCAL,
-            isLoading = false, isTranslating = false, isTranslationActive = false, errorMessage = null,
-            syncOffsetMs = 0,
-            activeLineIndex = app.gyrolet.mpvrx.utils.media.LyricsUtils.getActiveLineIndex(
-              syncedLines = parsed.synced, positionMs = (precisePosition.value * 1000).toLong(), offsetMs = 0,
-            ),
-          )
-          showToast("Generated lyrics loaded")
-        } else {
-          val file = output
-          val title = if (english) "TinyASR ($language → English)" else "TinyASR ($language)"
-          if (!stillPlaying() || !PlaybackSession.addSubtitleTrack(file.absolutePath, "select", title, generation)) {
-            error("Could not attach generated subtitles")
-          }
-          markManualSubtitleSelection()
-          PlaybackSession.setPropertyDouble("sub-delay", 0.0)
-          showToast("Generated subtitles loaded")
-        }
-      } catch (e: kotlinx.coroutines.CancellationException) {
-        throw e
-      } catch (e: Exception) {
-        showToast(e.message ?: "Transcription failed")
-      } catch (e: LinkageError) {
-        showToast("TinyASR is unavailable on this device")
-      } finally {
-        offlineProgress.value = null
-      }
-    }
-  }
-
-  private fun startCaptionSession(targetLanguage: String, mediaInput: RealtimeMediaInput?, localLanguage: String, aid: Int) {
-    if (mediaInput == null) {
-      showToast(appContext.getString(R.string.realtime_subtitles_media_unavailable))
-      return
-    }
-    val videoDurationMs = (_preciseDuration.value * 1000f).toLong()
-    if (videoDurationMs <= 0) {
-      showToast(appContext.getString(R.string.subtitle_generation_duration_unknown))
-      return
-    }
-
-    stopRealtimeSubtitles(showToastMessage = false)
-    val sessionId = ++realtimeSubtitleSessionId
-    val sourceLanguage = localLanguage
-    val resolvedTargetLanguage = targetLanguage.trim().takeIf(String::isNotBlank)
-    val startPositionMs = (_precisePosition.value * 1000f).toLong().coerceIn(0L, videoDurationMs)
-    val playbackGeneration = PlaybackSession.state.value.generation
-    realtimeSrtFile = java.io.File.createTempFile("realtime_subs_", ".srt", appContext.cacheDir)
-    realtimeSubtitleTrackId = null
-    tinyCaptionAudioId = aid
-    realtimePlaybackGeneration = playbackGeneration
-
-    _isRealtimeSubsActive.value = true
-    _realtimeSubsLanguage.value = resolvedTargetLanguage ?: sourceLanguage
-    _realtimeSubsProgress.value = 0f
-
-    realtimeSubtitleService.start(
-      request =
-        RealtimeSubtitleRequest(
-          mediaInput = mediaInput,
-          videoDurationMs = videoDurationMs,
-          startPositionMs = startPositionMs,
-          sourceLanguage = sourceLanguage,
-          targetLanguage = resolvedTargetLanguage,
-          audioStillSelected = { getTrackSelectionId("aid") == aid },
-        ),
-      scope = viewModelScope,
-      positionProvider = { (_precisePosition.value * 1000f).toLong() },
-      onProgress = { progress ->
-        if (sessionId != realtimeSubtitleSessionId ||
-          playbackGeneration != PlaybackSession.state.value.generation
-        ) {
-          return@start
-        }
-        _realtimeSubsProgress.value = progress.chunkIndex.toFloat() / progress.totalChunks.coerceAtLeast(1)
-        _realtimeSubsStatus.value = progress.stage
-      },
-      onNewContent = { srtContent ->
-        updateRealtimeSubtitleContent(sessionId, playbackGeneration, srtContent)
-      },
-      onComplete = {
-        if (sessionId != realtimeSubtitleSessionId ||
-          playbackGeneration != PlaybackSession.state.value.generation
-        ) {
-          return@start
-        }
-        _isRealtimeSubsActive.value = false
-        _realtimeSubsProgress.value = 0f
-        _realtimeSubsStatus.value = ""
-        showToast(appContext.getString(R.string.realtime_subtitles_complete))
-      },
-      onError = { error ->
-        if (sessionId != realtimeSubtitleSessionId ||
-          playbackGeneration != PlaybackSession.state.value.generation
-        ) {
-          return@start
-        }
-        _isRealtimeSubsActive.value = false
-        _realtimeSubsProgress.value = 0f
-        _realtimeSubsStatus.value = ""
-        Log.e(TAG, "Real-time subtitles failed: $error")
-        showToast(appContext.getString(R.string.realtime_subtitles_failed))
-      },
-    )
-  }
-
-  private fun updateRealtimeSubtitleContent(
-    sessionId: Long,
-    playbackGeneration: Long,
-    content: String,
-  ) {
-    viewModelScope.launch(Dispatchers.IO) {
-      try {
-        realtimeSubtitleUpdateMutex.withLock {
-          if (sessionId != realtimeSubtitleSessionId ||
-            playbackGeneration != PlaybackSession.state.value.generation
-          ) {
-            return@withLock
-          }
-          val file = realtimeSrtFile ?: return@withLock
-          FileOutputStream(file, false).use { output ->
-            output.write(content.toByteArray())
-            output.fd.sync()
-          }
-          if (sessionId != realtimeSubtitleSessionId ||
-            playbackGeneration != PlaybackSession.state.value.generation
-          ) {
-            return@withLock
-          }
-
-          val path = file.absolutePath
-          var trackId = realtimeSubtitleTrackId ?: findRealtimeSubtitleTrackId(path)
-          if (trackId == null) {
-            withContext(Dispatchers.Main) {
-              PlaybackSession.command("sub-add", path, "select", appContext.getString(R.string.realtime_subtitles_label))
-            }
-            trackId = awaitRealtimeSubtitleTrackId(path, sessionId, playbackGeneration)
-            if (sessionId != realtimeSubtitleSessionId ||
-              playbackGeneration != PlaybackSession.state.value.generation
-            ) {
-              trackId?.let { staleTrackId ->
-                withContext(Dispatchers.Main) {
-                  PlaybackSession.command("sub-remove", staleTrackId.toString())
-                }
-              }
-              return@withLock
-            }
-            if (trackId == null) throw IllegalStateException("mpv did not expose the live subtitle track")
-            realtimeSubtitleTrackId = trackId
-          } else {
-            withContext(Dispatchers.Main) {
-              PlaybackSession.command("sub-reload", trackId.toString())
-            }
-          }
-        }
-      } catch (cancellation: kotlinx.coroutines.CancellationException) {
-        throw cancellation
-      } catch (error: Exception) {
-        withContext(Dispatchers.Main) {
-          if (sessionId == realtimeSubtitleSessionId && playbackGeneration == PlaybackSession.state.value.generation) {
-            realtimeSubtitleService.stop()
-            _isRealtimeSubsActive.value = false
-            _realtimeSubsProgress.value = 0f
-            _realtimeSubsStatus.value = ""
-            Log.e(TAG, "Could not update live subtitles", error)
-            showToast(appContext.getString(R.string.realtime_subtitles_update_failed))
-          }
-        }
-      }
-    }
-  }
-
-  private suspend fun awaitRealtimeSubtitleTrackId(
-    path: String,
-    sessionId: Long,
-    playbackGeneration: Long,
-  ): Int? =
-    withTimeoutOrNull(5_000L) {
-      var pollDelayMs = 50L
-      while (
-        currentCoroutineContext().isActive &&
-        sessionId == realtimeSubtitleSessionId &&
-        playbackGeneration == PlaybackSession.state.value.generation
-      ) {
-        findRealtimeSubtitleTrackId(path)?.let { return@withTimeoutOrNull it }
-        delay(pollDelayMs)
-        pollDelayMs = (pollDelayMs * 2).coerceAtMost(200L)
-      }
-      null
-    }
-
-  private fun findRealtimeSubtitleTrackId(path: String): Int? {
-    val count = PlaybackSession.getPropertyInt("track-list/count")
-    if (count != null) {
-      for (index in 0 until count) {
-        if (PlaybackSession.getPropertyString("track-list/$index/type") != "sub") continue
-        if (PlaybackSession.getPropertyString("track-list/$index/external-filename") != path) continue
-        return PlaybackSession.getPropertyInt("track-list/$index/id")
-      }
-    }
-    return subtitleTracks.value.firstOrNull { it.externalFilename == path }?.id
-  }
-
-  fun stopRealtimeSubtitles(showToastMessage: Boolean = true) {
-    tinyCaptionAudioId = null
-    val wasActive = _isRealtimeSubsActive.value
-    val subtitlePath = realtimeSrtFile?.absolutePath
-    realtimeSubtitleSessionId++
-    realtimeSubtitleService.stop()
-    if (realtimePlaybackGeneration == PlaybackSession.state.value.generation) {
-      (realtimeSubtitleTrackId ?: subtitlePath?.let(::findRealtimeSubtitleTrackId))?.let { trackId ->
-        val _ = runCatching { PlaybackSession.command("sub-remove", trackId.toString()) }
-      }
-    }
-    _isRealtimeSubsActive.value = false
-    _realtimeSubsLanguage.value = ""
-    _realtimeSubsProgress.value = 0f
-    _realtimeSubsStatus.value = ""
-    realtimePlaybackGeneration = -1L
-    realtimeSrtFile?.delete()
-    realtimeSrtFile = null
-    realtimeSubtitleTrackId = null
-    if (showToastMessage && wasActive) {
-      showToast(appContext.getString(R.string.realtime_subtitles_stopped))
-    }
   }
 
   private fun saveTranslatedSubtitle(
@@ -8845,11 +8441,6 @@ class PlayerViewModel(
     // viewModelScope is auto-cancelled by ViewModel, but the following
     // resources are not coroutine-scoped and need explicit release.
     // See issue 2.1 in the leak audit.
-
-    // Stop the realtime subtitle service and delete its temp .srt file.
-    // Without this the file lingers in cacheDir until the system reclaims
-    // it, and the service may keep an active session open.
-    val _ = runCatching { stopRealtimeSubtitles(showToastMessage = false) }
 
     // The metadataCache (Pair<String, String> entries) is small and
     // bounded at 100 entries, so it is not urgent to clear, but clearing
