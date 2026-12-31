@@ -823,17 +823,19 @@ private fun PlayerSheetContent(
       )
     }
 
-    Sheets.AudioOutput ->
+    Sheets.AudioOutput -> {
       AudioOutputSheet(
         onDismissRequest = onDismissRequest,
         onOpenAudioInfo = { onShowSheet(Sheets.AudioProperties) },
       )
+    }
 
-    Sheets.AudioProperties ->
+    Sheets.AudioProperties -> {
       AudioPropertiesSheet(
         onDismissRequest = onDismissRequest,
         onOpenOutput = { onShowSheet(Sheets.AudioOutput) },
       )
+    }
 
     Sheets.VisualizerStyle -> {
       val audioPreferences = koinInject<app.gyrolet.mpvrx.preferences.AudioPreferences>()
