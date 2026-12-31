@@ -36,6 +36,9 @@ Every removal is a full deletion (code, resources, manifest entries, Gradle depe
 - **TinyASR / Speech-to-Subtitle:** remove completely, including on-device generated lyrics (`Tiny.kt`, `TinyCaptions.kt`, `Realtime*`, `OfflineTinyASRCard`, and their use in `PlayerViewModel` and lyric UI). It is entangled with `PlayerViewModel` offline/translation functions, so it needs its own change.
 - **Sora:** keep the library because Config Editor uses `MpvScriptEditor` (a Sora wrapper). Remove the script-editing screens (`CustomButtonScreen`, `LuaScriptEditorScreen`) and the Lua Scripts management screen.
 - **Lua Scripts (decided: remove all):** touchpoints to clean up together: `LuaScriptsScreen`, `LuaScriptEditorScreen`, `CustomButtonScreen`, `ui/lua/LuaScriptsUi.kt`, the player panel `LuaScriptsPanel` and `Panels.LuaScripts` (`PlayerPanels`, `PlayerSheets`, `PlayerEnums`), `MoreSheet` Scripts entry, `PlayerActivity` script sync and `handleLuaInvocation` (around the `syncScripts`/`user-data/mpvrx` code), `MPVView` script gate, `AdvancedPreferences.enableLuaScripts` / `selectedLuaScripts`, `ScreenNavigation` routes, `TvSettingsPolicy`, and their search entries and anchors. Changes the mpv startup path, so it needs a dedicated PR.
+  - Keep `MpvScriptAssets.installStatisticsScript` and `stats.lua`: the statistics overlay loads it, and it is not a user script.
+  - `ScriptCurlBridge` and `handleLuaInvocation` (`user-data/mpvrx` dispatcher) exist only for user scripts; remove them with Lua.
+  - Custom buttons in `PlayerViewModel` span about 2820–3900 (state, `setupCustomButtons`, `reloadCustomButtonsScript`) and `PlayerPreferences.customButtons`; remove them together with `CustomButtonScreen`.
 
 ### Known leftovers (to clean up with their owning feature)
 - `assets/mpv/stats.lua` still observes `user-data/mpvrx/statistics-language`. It is inert without the property and will be removed with the statistics overlay refactor.
