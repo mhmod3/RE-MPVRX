@@ -27,7 +27,7 @@ import androidx.compose.ui.graphics.luminance
  * - Selected text/icons use the surface content color for contrast against the tint.
  * - Unselected segments are transparent and use the secondary surface content color.
  * - The outer border uses the theme's outline color at low opacity so it stays subtle
- *   across all dynamic themes (Aurora, Nord, Dracula, Catppuccin, etc.).
+ *   across all themes (Lavender, Dynamic, Catppuccin).
  */
 @Composable
 fun themedSegmentedButtonColors(

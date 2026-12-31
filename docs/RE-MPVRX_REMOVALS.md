@@ -21,6 +21,7 @@ Every removal is a full deletion (code, resources, manifest entries, Gradle depe
 | TinyASR (on-device speech-to-text) | `repository/ai/Tiny.kt`, `TinyCaptions.kt`, `TimedText.java`, `Realtime*` (3 files), `ui/preferences/OfflineTinyASRCard.kt`, `ui/player/OfflineAction.kt`, `ui/player/OfflineTracks.kt`, `cpp/asr.cpp`, `assets/tinyasr-models.json`, `assets/TinyASR-LICENSE.txt`, `TinyCaptionTest`, the `mpvrx_asr` CMake/cargo block, and the Rust CI step. Also removed: generated offline lyrics (`Lyrics.generatedOffline`), the Captions action in the subtitle sheet, the live-caption status line, `AiService.translateRealtimeCues`, and the `tiny_*` and `realtime_subtitles_*` strings. Details in the "TinyASR removed" section. |
 | Statistics translation pipeline | `ui/player/StatisticsTranslations.kt`, `PlaybackSession.updateStatisticsLanguage`, its calls in `App` and `MPVView`, and `values/stats.xml`'s `stats_lua_labels` array with its 250 `stats_lua_*` label strings. The Lua overlay falls back to English when no labels are supplied (`labels[text] or text`). |
 | Syncplay | The whole synchronized-room client. Details in the "Syncplay removed" section. |
+| Extra colour themes | 29 of the 32 `AppTheme` entries, with their `theme_*` string resources. Kept: Lavender (the default), Dynamic (Material You), Catppuccin. AMOLED Pure Black stays as the separate `amoled_mode` switch. A stored theme that no longer exists falls back to the default through `getEnum`'s `IllegalArgumentException` catch, so nothing breaks on upgrade. |
 
 ### Pending (Level 1)
 - AI Integration (providers, subtitle translation, renaming)
@@ -28,7 +29,6 @@ Every removal is a full deletion (code, resources, manifest entries, Gradle depe
 - Audiobook Library
 - Jellyfin client
 - Navidrome / Subsonic client
-- Themes beyond Default, Dynamic, AMOLED Pure Black, Catppuccin
 
 ### Decisions recorded (not yet implemented)
 - **Sora:** keep the library because Config Editor uses `MpvScriptEditor` (a Sora wrapper). Remove the script-editing screens (`CustomButtonScreen`, `LuaScriptEditorScreen`) and the Lua Scripts management screen.
