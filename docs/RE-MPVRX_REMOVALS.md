@@ -32,6 +32,10 @@ Every removal is a full deletion (code, resources, manifest entries, Gradle depe
 - Navidrome / Subsonic client
 - Themes beyond Default, Dynamic, AMOLED Pure Black, Catppuccin
 
+### Decisions recorded (not yet implemented)
+- **TinyASR / Speech-to-Subtitle:** remove completely, including on-device generated lyrics (`Tiny.kt`, `TinyCaptions.kt`, `Realtime*`, `OfflineTinyASRCard`, and their use in `PlayerViewModel` and lyric UI). It is entangled with `PlayerViewModel` offline/translation functions, so it needs its own change.
+- **Sora:** keep the library because Config Editor uses `MpvScriptEditor` (a Sora wrapper). Remove only the script-editing entry points (`CustomButtonScreen`, `LuaScriptEditorScreen`). Whether Lua script management stays is still open.
+
 ### Known leftovers (to clean up with their owning feature)
 - `assets/mpv/stats.lua` still observes `user-data/mpvrx/statistics-language`. It is inert without the property and will be removed with the statistics overlay refactor.
 - `CHANGE_WIFI_MULTICAST_STATE` is kept because `LocalServerDiscovery` uses it.
