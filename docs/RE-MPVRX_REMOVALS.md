@@ -20,11 +20,11 @@ Every removal is a full deletion (code, resources, manifest entries, Gradle depe
 | Ambient Mode (video) | Glow, YouTube, Cinema, Echo, Mirror, and Ambilight styles. Details in the "Ambient Mode removed" section. |
 | TinyASR (on-device speech-to-text) | `repository/ai/Tiny.kt`, `TinyCaptions.kt`, `TimedText.java`, `Realtime*` (3 files), `ui/preferences/OfflineTinyASRCard.kt`, `ui/player/OfflineAction.kt`, `ui/player/OfflineTracks.kt`, `cpp/asr.cpp`, `assets/tinyasr-models.json`, `assets/TinyASR-LICENSE.txt`, `TinyCaptionTest`, the `mpvrx_asr` CMake/cargo block, and the Rust CI step. Also removed: generated offline lyrics (`Lyrics.generatedOffline`), the Captions action in the subtitle sheet, the live-caption status line, `AiService.translateRealtimeCues`, and the `tiny_*` and `realtime_subtitles_*` strings. Details in the "TinyASR removed" section. |
 | Statistics translation pipeline | `ui/player/StatisticsTranslations.kt`, `PlaybackSession.updateStatisticsLanguage`, its calls in `App` and `MPVView`, and `values/stats.xml`'s `stats_lua_labels` array with its 250 `stats_lua_*` label strings. The Lua overlay falls back to English when no labels are supplied (`labels[text] or text`). |
+| Syncplay | The whole synchronized-room client. Details in the "Syncplay removed" section. |
 
 ### Pending (Level 1)
 - AI Integration (providers, subtitle translation, renaming)
 - Speech-to-Subtitle (cloud and Whisper)
-- Syncplay
 - Audiobook Library
 - Jellyfin client
 - Navidrome / Subsonic client
@@ -106,6 +106,19 @@ Ambient is the video backdrop that projects the frame's colors into the area aro
 - **Kept, different features:** Audio "ambient mode" (`audioAmbientMode`, the music player's cover-color background, its search entries and strings); Liquid Glass `Highlight.Ambient` and `LiquidGlassHighlightStyle.Ambient`; `osdOverlayAttached` (the statistics page still uses it to decide where to draw); the thermal reading shown in the statistics diagnostics.
 - Kept `VideoAspectGeometry.currentEffectiveDisplayAspect`, which the video zoom stops use. Its comments no longer name Ambient.
 
+## Syncplay removed
+Syncplay is the synchronized-room client. Removed completely, with no flag.
+- Deleted the `domain/syncplay/` package: `SyncplayManager` (connection, handshake, ping, room state, player-binding hooks), `SyncplayClient` (the JSON-over-TCP transport), `SyncplayMessages` (the protocol data classes), `SyncplayEndpoint` (host and port parsing and validation), and `SyncplayCredentialsStore` (the saved server, username, room, and password preferences).
+- Deleted `ui/browser/networkstreaming/SyncplayPanel.kt`, the server form, room status, and user list.
+- Network Streaming loses its third tab: `NetworkTab.SYNC_PLAY` and its pager branch are gone, so the tabs are Local Network and Media. The top bar search button is no longer hidden on any tab, so `onSearchClick` is a plain `{ isSearching = true }`.
+- `PlayerViewModel` loses the `syncplayManager` injection, the `hostedInBrowser` binding block (`playbackStateProvider`, `fileInfoProvider`, `onRemotePause`, `onRemoteSeek`), the two helpers `currentSyncplayPlaybackState` and `currentSyncplayFileInfo`, and every `updatePlayerState` / `updateFileInfo` push from the pause, resume, seek, scrub, gesture, frame-seek, chapter, and skip-marker paths. Those paths keep their mpv calls and their audio-focus handling; only the room broadcast is gone.
+- Cleanups the removal forced: `seekBy` no longer captures the `commandForGenerationIf` result, since only the room push read it. `seekFromScrub` no longer derives `pausedAfterRelease`, which only fed the room push. `seekPastSkipSegment` keeps its `label` lookup.
+- The player controls lose the "Syncplay: room (n users)" badge in both `TopLeftPlayerControlsLandscape` and `TopPlayerControlsPortrait`, with their `SyncplayManager` lookups and the now-unused `collectAsState` imports (and `koinInject` in the portrait file).
+- `App` no longer calls `onAppForegrounded` / `onAppBackgrounded`, and `DomainModule` no longer registers `SyncplayManager`.
+- `strings.xml`: removed all 22 `syncplay_*` strings, including the connection-failure explanations, the connect/disconnect labels, and the player badge format.
+- Not removed: the Jellyfin and device-sync names that contain "Play"/"Playlist" (`syncPlaybackPosition`, `SyncPlaylist`, `syncPlaylistFromSession`). They belong to the Jellyfin client and the device-sync engine, not to Syncplay.
+- Follow-up, same as the other feature removals: `website/content/docs/advanced/syncplay.mdx` and its entry in `meta.ts` still describe the feature. README and CHANGELOG are untouched, as in the earlier phases.
+
 ## CI workflow trimmed
 - `.github/workflows/build.yml` now has one job that builds `assembleStandardRelease -PtargetAbi=arm64-v8a` and uploads the arm64-v8a APK. The FongMi, No Vulkan, Play Store APK, and Play Store bundle matrix entries, the universal/x86/x86_64/armeabi-v7a outputs, the flavor-output checks, and the APK signing step are gone.
 - The `prepare` job (upstream-only CI version allocation and rollback dispatch) and the `deliver-update` job (publishing to the upstream `mpvRx-updates` repository) are removed.
@@ -127,3 +140,4 @@ Android does not let one app read another app's private data, so settings cannot
 
 ## Verification status
 The sandbox has no JDK/Android SDK, and Gradle/Maven hosts are not reachable, so these changes have not been compiled locally. CI is the first build check. Static checks run locally: no dangling `R.string` references (except `android.R.string`), no unused imports in edited Kotlin files, and no remaining references to the removed classes.
+For the Syncplay removal, the extra check was a repo-wide `grep -i syncplay` over Kotlin, Gradle, XML, and ProGuard files. Nothing matches except `syncPlaybackPosition`, `SyncPlaylist`, and `syncPlaylistFromSession`, which are Jellyfin and device-sync names, and `website/` + `CHANGELOG.md`, which stay for now.
