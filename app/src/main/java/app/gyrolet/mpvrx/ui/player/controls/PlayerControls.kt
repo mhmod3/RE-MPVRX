@@ -375,7 +375,7 @@ internal fun AudioPlayerScreen(
         subtitleSelectionIndicator = viewModel::subtitleSelectionIndicator,
         onRemoveSubtitle = viewModel::removeSubtitle,
         decoder = decoder,
-        onUpdateDecoder = { PlaybackSession.setPropertyString("hwdec", it.value) },
+        onUpdateDecoder = { d -> PlaybackSession.setPropertyString("hwdec", d.value) },
         speed = playbackSpeed ?: playerPreferences.defaultSpeed.get(),
         onSpeedChange = { PlaybackSession.setPropertyFloat("speed", it.toFixed(2)) },
         onAddSpeedPreset = { playerPreferences.speedPresets += it.toFixed(2).toString() },
