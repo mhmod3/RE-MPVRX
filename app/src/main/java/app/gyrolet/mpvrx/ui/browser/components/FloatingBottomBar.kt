@@ -114,7 +114,6 @@ fun BrowserBottomBar(
   isSelectionMode: Boolean,
   onCopyClick: () -> Unit,
   onMoveClick: () -> Unit,
-  onDownscaleClick: () -> Unit = {},
   onRenameClick: () -> Unit,
   onDeleteClick: () -> Unit,
   onAddToPlaylistClick: () -> Unit,
@@ -127,7 +126,6 @@ fun BrowserBottomBar(
   modifier: Modifier = Modifier,
   showCopy: Boolean = true,
   showMove: Boolean = true,
-  showDownscale: Boolean = false,
   showRename: Boolean = true,
   showDelete: Boolean = true,
   showAddToPlaylist: Boolean = true,
@@ -148,7 +146,6 @@ fun BrowserBottomBar(
 
   var lastShowCopy by remember { mutableStateOf(showCopy) }
   var lastShowMove by remember { mutableStateOf(showMove) }
-  var lastShowDownscale by remember { mutableStateOf(showDownscale) }
   var lastShowRename by remember { mutableStateOf(showRename) }
   var lastShowDelete by remember { mutableStateOf(showDelete) }
   var lastShowAddToPlaylist by remember { mutableStateOf(showAddToPlaylist) }
@@ -161,7 +158,6 @@ fun BrowserBottomBar(
   if (isSelectionMode) {
     lastShowCopy = showCopy
     lastShowMove = showMove
-    lastShowDownscale = showDownscale
     lastShowRename = showRename
     lastShowDelete = showDelete
     lastShowAddToPlaylist = showAddToPlaylist
@@ -174,7 +170,6 @@ fun BrowserBottomBar(
 
   val effectiveShowCopy = if (isSelectionMode) showCopy else lastShowCopy
   val effectiveShowMove = if (isSelectionMode) showMove else lastShowMove
-  val effectiveShowDownscale = if (isSelectionMode) showDownscale else lastShowDownscale
   val effectiveShowRename = if (isSelectionMode) showRename else lastShowRename
   val effectiveShowDelete = if (isSelectionMode) showDelete else lastShowDelete
   val effectiveShowAddToPlaylist = if (isSelectionMode) showAddToPlaylist else lastShowAddToPlaylist
@@ -228,7 +223,6 @@ fun BrowserBottomBar(
         listOf(
           effectiveShowCopy,
           effectiveShowMove,
-          effectiveShowDownscale,
           effectiveShowRename,
           effectiveShowPlayNext,
           effectiveShowAddToQueue,
@@ -357,14 +351,6 @@ fun BrowserBottomBar(
               onMoveClick,
               Icons.RoundedFilled.DriveFileMove,
               stringResource(R.string.snapshot_move),
-              layoutParams.buttonSize,
-              layoutParams.iconSize,
-            )
-            BrowserBottomBarButton(
-              effectiveShowDownscale,
-              onDownscaleClick,
-              Icons.RoundedFilled.FitScreen,
-              stringResource(R.string.ui_compressor),
               layoutParams.buttonSize,
               layoutParams.iconSize,
             )

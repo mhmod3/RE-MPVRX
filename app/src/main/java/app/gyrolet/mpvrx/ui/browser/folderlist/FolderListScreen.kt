@@ -1304,7 +1304,6 @@ object FolderListScreen : Screen {
               if (isSearchSelectionMode) searchVideoSelectionManager.isSingleSelection
               else selectionManager.isSingleSelection && !BuildConfig.SCOPED_STORAGE_ONLY,
             showDelete = isSearchSelectionMode || !BuildConfig.SCOPED_STORAGE_ONLY,
-            showDownscale = false,
             showAddToPlaylist = false,
             modifier = Modifier.padding(bottom = 0.dp),
           )

@@ -104,7 +104,6 @@ import app.gyrolet.mpvrx.ui.browser.dialogs.FileSystemSortDialog
 import app.gyrolet.mpvrx.ui.browser.dialogs.FolderPickerDialog
 import app.gyrolet.mpvrx.ui.browser.dialogs.FolderTransfer
 import app.gyrolet.mpvrx.ui.browser.dialogs.RenameDialog
-import app.gyrolet.mpvrx.ui.browser.dialogs.VideoCompressorOverlay
 import app.gyrolet.mpvrx.ui.browser.dialogs.rememberBrowserSortDialogOpen
 import app.gyrolet.mpvrx.ui.browser.dialogs.rememberSelectionInfoAction
 import app.gyrolet.mpvrx.ui.browser.dialogs.toPlaylistCandidates
@@ -258,7 +257,6 @@ fun FileSystemBrowserScreen(path: String? = null) {
   var deleteDialogOpen by rememberSaveable { mutableStateOf(false) }
   val renameDialogOpen = rememberSaveable { mutableStateOf(false) }
   val addToPlaylistDialogOpen = rememberSaveable { mutableStateOf(false) }
-  val compressorDialogOpen = rememberSaveable { mutableStateOf(false) }
 
   // FAB visibility for scroll-based hiding
   val isFabVisible = remember { mutableStateOf(true) }
@@ -1125,7 +1123,6 @@ fun FileSystemBrowserScreen(path: String? = null) {
             treePickerLauncher.launch(null)
           }
         },
-        onDownscaleClick = { compressorDialogOpen.value = true },
         onRenameClick = { renameDialogOpen.value = true },
         onDeleteClick = { deleteDialogOpen = true },
         onAddToPlaylistClick = { addToPlaylistDialogOpen.value = true },
@@ -1141,8 +1138,6 @@ fun FileSystemBrowserScreen(path: String? = null) {
         unpinSelected = onlyVideosSelected && selectedVideos.all { it.path in pinnedVideoPaths },
         pinLabelRes = R.string.ui_pin_videos,
         unpinLabelRes = R.string.ui_unpin_videos,
-        showDownscale =
-          selectedVideos.isNotEmpty() && selectedVideos.none { it.isAudio } && selectedFolders.isEmpty(),
         showRename =
           selectionManager.isSingleSelection &&
             (!app.gyrolet.mpvrx.BuildConfig.SCOPED_STORAGE_ONLY || onlyVideosSelected),
@@ -1225,25 +1220,6 @@ fun FileSystemBrowserScreen(path: String? = null) {
         }
 
         null -> Unit
-      }
-    }
-
-    // Video Compressor Overlay (for file system browser)
-    if (compressorDialogOpen.value) {
-      if (selectedVideos.isNotEmpty() && selectedVideos.none { it.isAudio }) {
-        VideoCompressorOverlay(
-          isOpen = true,
-          videos = selectedVideos,
-          onDismiss = {
-            compressorDialogOpen.value = false
-            selectionManager.clear()
-            viewModel.refresh()
-          },
-        )
-      } else {
-        LaunchedEffect(Unit) {
-          compressorDialogOpen.value = false
-        }
       }
     }
 

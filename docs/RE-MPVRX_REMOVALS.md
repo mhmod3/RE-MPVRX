@@ -16,12 +16,12 @@ Every removal is a full deletion (code, resources, manifest entries, Gradle depe
 | Google Cast | `ui/cast/` package (all 9 files), Cast player button and its layout migration, `CastPlaybackController` wiring in `PlayerActivity`, Cast/MediaRouter activities, `MediaTransferReceiver`, `OPTIONS_PROVIDER` meta-data, `play-services-cast-framework` dependency and version catalog entries, `cast_expanded_controls` menu, the Cast open-source credit, Cast icon, and Cast strings. |
 | All languages except English | `values-ar`, `values-de`, `values-es`, `values-fr`, `values-hi`, `values-ja`, `values-pt-rBR`, `values-ru`, `values-uk`, `values-zh-rCN`. |
 | In-app language picker | `AppLanguage` enum and its list item in Advanced settings, its search entries and anchors (indices of later Advanced items shifted by one), `pref_app_language_*` strings (except the restart button label, still used by settings import). |
+| Video Compressor | `ui/browser/dialogs/VideoCompressor*` and `CompressorPresetModels` (3 files), its overlay in the file browser, media library, video list and media info screens, the bottom-bar compressor button (`onDownscaleClick`/`showDownscale`), the media-info compressor button, the "compressor" folder emblem, and `compressor_*` / `ui_compressor` / `ui_movies_compressor` strings. Kept `compressor_volume` (used by the audio output sheet) and `media3-transformer` (used by clip export). |
 | Statistics translation pipeline | `ui/player/StatisticsTranslations.kt`, `PlaybackSession.updateStatisticsLanguage`, its calls in `App` and `MPVView`, and `values/stats.xml`'s `stats_lua_labels` array with its 250 `stats_lua_*` label strings. The Lua overlay falls back to English when no labels are supplied (`labels[text] or text`). |
 
 ### Pending (Level 1)
 - Anime4K (presets, tiers, 4K/8K guard, thermal throttling)
 - Ambient Mode (GLOW, FRAME_EXTEND, shader cache)
-- Video Compressor
 - Sora Code Editor (keep Config Editor)
 - Custom User Buttons (Lua/JS runtime, Lua modules)
 - AI Integration (providers, subtitle translation, renaming)

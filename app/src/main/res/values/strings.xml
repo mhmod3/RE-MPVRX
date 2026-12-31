@@ -1316,10 +1316,6 @@
     <item quantity="one">Rename %1$d File</item>
     <item quantity="other">Rename %1$d Files</item>
   </plurals>
-  <string name="compressor_original_fps">Original - %1$d</string>
-  <string name="compressor_version">Compressor v%1$s</string>
-  <string name="compressor_device">Device: %1$s %2$s</string>
-  <string name="compressor_android_version">Android: %1$s</string>
   <string name="hdr_screen_output_update">HDR Screen Output: %1$s</string>
   <string name="ambient_style_update">Ambient Style: %1$s</string>
   <string name="online_subtitle_episode">Episode %1$d</string>
@@ -1333,8 +1329,6 @@
   <string name="ui_no_recent_video">No recently played video</string>
   <string name="ui_quick_play_direct_hint">Tap to play all songs, hold to resume the last audio</string>
   <string name="ui_add_button">Add button</string>
-  <string name="compressor_start_batch">Start Batch Compression</string>
-  <string name="compressor_start">Start Compression</string>
   <string name="pref_add_language">Add Language</string>
   <string name="player_hdr_shaders_unavailable">HDR Toys shaders unavailable</string>
   <string name="player_anime4k_unavailable">Anime4K shaders unavailable</string>
@@ -1430,7 +1424,6 @@
   <string name="ui_no_playlists_found">No playlists found</string>
   <string name="ui_recently_played_disabled">Recently Played is disabled</string>
   <string name="ui_no_recently_played_videos">No recently played videos</string>
-  <string name="compressor_failed">Compression failed</string>
   <string name="sort_view_options">Sort &amp; View Options</string>
   <string name="ui_view_options">View Options</string>
   <string name="ambient_glow">Glow</string>
@@ -1461,29 +1454,7 @@
   <string name="search_category_gestures">Gestures</string>
   <string name="search_category_player">Player</string>
   <string name="search_category_subtitles">Subtitles</string>
-  <string name="compressor_reduction_percent">−%1$d%%</string>
-  <string name="compressor_add_preset">Add preset</string>
-  <string name="compressor_default_audio">Default audio</string>
-  <string name="compressor_default_video">Default video</string>
-  <string name="compressor_defaults">Defaults</string>
-  <string name="compressor_delete_preset">Delete preset</string>
-  <string name="compressor_preset_configs">Preset configs</string>
-  <string name="compressor_reset_audio_defaults">Reset audio defaults</string>
-  <string name="compressor_reset_presets">Reset presets</string>
-  <string name="compressor_reset_video_defaults">Reset video defaults</string>
-  <string name="compressor_settings">Compressor settings</string>
-  <string name="compressor_show_target_size_presets">Show target size presets</string>
-  <string name="compressor_size_ratio">Target size ratio (0 - 1)</string>
-  <string name="compressor_storage_saved">Show total storage saved</string>
-  <string name="compressor_target_fps">Target frame rate</string>
-  <string name="compressor_target_preset_name">Preset name</string>
-  <string name="compressor_target_preset_size_mb">Target size (MB)</string>
-  <string name="compressor_target_resolution">Target resolution</string>
-  <string name="compressor_target_size_presets_title">Target size preset</string>
-  <string name="compressor_total_saved">Total storage saved: %1$s</string>
   <string name="compressor_volume">Volume</string>
-  <string name="compressor_volume_hint" formatted="false">100% is the original audio level. Above 100% amplifies the audio.</string>
-  <string name="compressor_zero_keeps_original">0 keeps the original value.</string>
   <string name="generic_minutes_short">%1$dm</string>
   <string name="player_horizontal_flip_on">Horizontal flip on</string>
   <string name="player_horizontal_flip_off">Horizontal flip off</string>
@@ -1843,10 +1814,8 @@
   <string name="ui_sort_by">Sort by</string>
   <string name="ui_media_types">Media types</string>
   <string name="ui_loading_video_info">Loading video info</string>
-  <string name="ui_compressor">Compressor</string>
   <string name="ui_save_to">Save to</string>
   <string name="ui_current_folder">Current folder</string>
-  <string name="ui_movies_compressor">Movies/Compressor</string>
   <string name="ui_estimated">Estimated</string>
   <string name="ui_change_video_quality">Change Video Quality</string>
   <string name="ui_target_size_presets">Target Size Presets</string>

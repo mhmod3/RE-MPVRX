@@ -78,7 +78,6 @@ import app.gyrolet.mpvrx.ui.browser.dialogs.FileOperationProgressDialog
 import app.gyrolet.mpvrx.ui.browser.dialogs.FolderPickerDialog
 import app.gyrolet.mpvrx.ui.browser.dialogs.FolderTransfer
 import app.gyrolet.mpvrx.ui.browser.dialogs.RenameDialog
-import app.gyrolet.mpvrx.ui.browser.dialogs.VideoCompressorOverlay
 import app.gyrolet.mpvrx.ui.browser.dialogs.VideoSortDialog
 import app.gyrolet.mpvrx.ui.browser.dialogs.rememberBrowserSortDialogOpen
 import app.gyrolet.mpvrx.ui.browser.dialogs.rememberSelectionInfoAction
@@ -242,7 +241,6 @@ fun MediaLibraryContent(forceAudio: Boolean = false) {
       }
     }
 
-  val compressorDialogOpen = rememberSaveable { mutableStateOf(false) }
   val folderPickerOpen = rememberSaveable { mutableStateOf(false) }
   val operationType = remember { mutableStateOf<CopyPasteOps.OperationType?>(null) }
   val progressDialogOpen = rememberSaveable { mutableStateOf(false) }
@@ -761,17 +759,11 @@ fun MediaLibraryContent(forceAudio: Boolean = false) {
             treePickerLauncher.launch(null)
           }
         },
-        onDownscaleClick = { compressorDialogOpen.value = true },
         onRenameClick = { renameDialogOpen.value = true },
         onDeleteClick = { deleteDialogOpen.value = true },
         onAddToPlaylistClick = { addToPlaylistDialogOpen.value = true },
         showCopy = true,
         showMove = true,
-        showDownscale =
-          selectionManager.getSelectedItems().let { items ->
-            items.isNotEmpty() &&
-              items.none { it.isAudio }
-          },
         showRename = selectionManager.selectedCount > 0,
         modifier = Modifier.padding(bottom = 0.dp),
       )
@@ -883,21 +875,6 @@ fun MediaLibraryContent(forceAudio: Boolean = false) {
         viewModel.refresh()
       },
     )
-  }
-
-  if (compressorDialogOpen.value) {
-    val selectedVideos = selectionManager.getSelectedItems()
-    if (selectedVideos.isNotEmpty() && selectedVideos.none { it.isAudio }) {
-      VideoCompressorOverlay(
-        isOpen = true,
-        videos = selectedVideos,
-        onDismiss = {
-          compressorDialogOpen.value = false
-          selectionManager.clear()
-          viewModel.refresh()
-        },
-      )
-    }
   }
 
   // Move to Secure Folder — confirm (skippable via "don't ask again"), then progress
