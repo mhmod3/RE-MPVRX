@@ -388,11 +388,6 @@ internal fun AudioPlayerScreen(
         onSeekToChapter = {
           chapters.getOrNull(it)?.let(viewModel::seekToPlaybackChapter)
         },
-        onSpeedChange = {
-          PlaybackSession.setPropertyFloat("speed", it.toFixed(2))
-        },
-        onAddSpeedPreset = { playerPreferences.speedPresets += it.toFixed(2).toString() },
-        onRemoveSpeedPreset = { playerPreferences.speedPresets -= it.toFixed(2).toString() },
         speedPresets = sortedSpeedPresets,
         onStartSleepTimer = viewModel::startTimer,
         onOpenPanel = onOpenPanel,
@@ -1032,7 +1027,7 @@ fun PlayerControls(
               chapters.getOrNull(it)?.let(viewModel::seekToPlaybackChapter)
             },
             decoder = decoder,
-            onUpdateDecoder = { PlaybackSession.setPropertyString("hwdec", it.value) },
+            onUpdateDecoder = { d -> PlaybackSession.setPropertyString("hwdec", d.value) },
             speed = playbackSpeed ?: playerPreferences.defaultSpeed.get(),
             onSpeedChange = { PlaybackSession.setPropertyFloat("speed", it.toFixed(2)) },
             onAddSpeedPreset = { playerPreferences.speedPresets += it.toFixed(2).toString() },
@@ -2405,7 +2400,7 @@ fun PlayerControls(
             chapters.getOrNull(it)?.let(viewModel::seekToPlaybackChapter)
           },
           decoder = decoder,
-          onUpdateDecoder = { PlaybackSession.setPropertyString("hwdec", it.value) },
+          onUpdateDecoder = { d -> PlaybackSession.setPropertyString("hwdec", d.value) },
           speed = playbackSpeed ?: playerPreferences.defaultSpeed.get(),
           onSpeedChange = { PlaybackSession.setPropertyFloat("speed", it.toFixed(2)) },
           onAddSpeedPreset = { playerPreferences.speedPresets += it.toFixed(2).toString() },
