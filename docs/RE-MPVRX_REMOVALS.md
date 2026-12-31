@@ -44,7 +44,7 @@ Every removal is a full deletion (code, resources, manifest entries, Gradle depe
 - `CHANGE_WIFI_MULTICAST_STATE` is kept because `LocalServerDiscovery` uses it.
 
 ## Anime4K removed
-- Deleted: `domain/anime4k/` (manager and shader catalog), `ui/player/anime4k/` (playback helpers and UI state), and `assets/shaders/anime4k/` (all 25 GLSL files).
+- Deleted: `domain/anime4k/` (manager and shader catalog), `ui/player/anime4k/` (playback helpers and UI state), and `assets/shaders/anime4k/` (all 22 GLSL files).
 - Decoder settings: removed the Anime4K switch, the "shader options" group (4K toggle, quality, darken, thin, deblur), the GPU Next incompatibility warning, and the Anime4K branch of the Vulkan toggle. Removed the `DecoderPreferences` Anime4K keys. Stored values stay in the preference file but are no longer read.
 - Player: removed the Anime4K presets section from the More sheet, both the narrow and the wide layouts. Removed `PlayerViewModel.selectAnime4KMode` and the `anime4KUiState` flow, the `MPVView` shader application, and the live renderer-switch triggers.
 - Smart Render Backend is kept. `selectRenderBackend` no longer takes an Anime4K input, so the Anime4K-only fallback (gpu-next without Vulkan falls back to gpu/opengl) is gone. The normal gpu-next/opengl and gpu/opengl paths are unchanged.
