@@ -15,17 +15,8 @@ import app.gyrolet.mpvrx.domain.hdr.MpvShaderRuntime
 import app.gyrolet.mpvrx.domain.torrent.TorrentStreamingEngine
 import app.gyrolet.mpvrx.network.AndroidCookieJar
 import app.gyrolet.mpvrx.network.SharedHttpClient
-import app.gyrolet.mpvrx.preferences.AiPreferences
 import app.gyrolet.mpvrx.repository.GitHubContributorsRepository
 import app.gyrolet.mpvrx.repository.IntroDbRepository
-import app.gyrolet.mpvrx.repository.ai.AiClient
-import app.gyrolet.mpvrx.repository.ai.AiService
-import app.gyrolet.mpvrx.repository.ai.AnthropicClient
-import app.gyrolet.mpvrx.repository.ai.GroqClient
-import app.gyrolet.mpvrx.repository.ai.OpenAiClient
-import app.gyrolet.mpvrx.repository.ai.OpenCodeClient
-import app.gyrolet.mpvrx.repository.ai.OpenRouterClient
-import app.gyrolet.mpvrx.repository.ai.TogetherClient
 import app.gyrolet.mpvrx.repository.subtitle.OnlineSubtitleFileStore
 import app.gyrolet.mpvrx.repository.subtitle.OnlineSubtitleOrchestrator
 import app.gyrolet.mpvrx.repository.subtitlehub.MpvRxSubtitleHubRepository
@@ -58,42 +49,6 @@ val domainModule =
     single { OnlineSubtitleOrchestrator(get<WyzieSearchRepository>(), get<MpvRxSubtitleHubRepository>()) }
     single { IntroDbRepository(get(), get(), androidContext()) }
     single { GitHubContributorsRepository(get(), get(), androidContext()) }
-    single { OpenCodeClient(get(), get()) }
-    single { GroqClient(get(), get()) }
-    single { OpenAiClient(get(), get()) }
-    single { AnthropicClient(get(), get()) }
-    single { OpenRouterClient(get(), get()) }
-    single { TogetherClient(get(), get()) }
-    single<AiClient>(named("opencode")) { OpenCodeClient(get(), get()) }
-    single<AiClient>(named("groq")) { GroqClient(get(), get()) }
-    single<AiClient>(named("openai")) { OpenAiClient(get(), get()) }
-    single<AiClient>(named("anthropic")) { AnthropicClient(get(), get()) }
-    single<AiClient>(named("openrouter")) { OpenRouterClient(get(), get()) }
-    single<AiClient>(named("together")) { TogetherClient(get(), get()) }
-    single<AiClient>(named("custom_openai")) {
-      val preferences = get<AiPreferences>()
-      OpenAiClient(
-        get(),
-        get(),
-        baseUrl = { preferences.customOpenAiBaseUrl.get() },
-        providerName = "Custom OpenAI-compatible",
-        compatible = true,
-      )
-    }
-    single {
-      AiService(
-        androidContext(),
-        get<AiPreferences>(),
-        get<AiClient>(named("opencode")),
-        get<AiClient>(named("groq")),
-        get<AiClient>(named("openai")),
-        get<AiClient>(named("anthropic")),
-        get<AiClient>(named("openrouter")),
-        get<AiClient>(named("together")),
-        get<AiClient>(named("custom_openai")),
-        get<Json>(),
-      )
-    }
     single {
       app.gyrolet.mpvrx.data.lyrics
         .LrcLibApiService(get())

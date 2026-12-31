@@ -36,7 +36,6 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.basicMarquee
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.combinedClickable
-import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -61,7 +60,6 @@ import androidx.compose.foundation.layout.systemBarsIgnoringVisibility
 import androidx.compose.foundation.layout.union
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.windowInsetsPadding
-import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.ExperimentalMaterial3Api
@@ -81,7 +79,6 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.Stable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.derivedStateOf
-import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableIntStateOf
@@ -89,7 +86,6 @@ import androidx.compose.runtime.mutableLongStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
-import androidx.compose.runtime.setValue
 import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -124,7 +120,6 @@ import app.gyrolet.mpvrx.R
 import app.gyrolet.mpvrx.presentation.components.LocalPlaybackSheets
 import app.gyrolet.mpvrx.domain.torrent.TorrentStreamingState
 import app.gyrolet.mpvrx.preferences.AdvancedPreferences
-import app.gyrolet.mpvrx.preferences.AiPreferences
 import app.gyrolet.mpvrx.preferences.AppearancePreferences
 import app.gyrolet.mpvrx.preferences.AudioPreferences
 import app.gyrolet.mpvrx.preferences.BrowserPreferences
@@ -135,8 +130,6 @@ import app.gyrolet.mpvrx.preferences.PlayerButton
 import app.gyrolet.mpvrx.preferences.PlayerPreferences
 import app.gyrolet.mpvrx.preferences.allPlayerButtons
 import app.gyrolet.mpvrx.preferences.preference.collectAsState
-import app.gyrolet.mpvrx.preferences.preference.minusAssign
-import app.gyrolet.mpvrx.preferences.preference.plusAssign
 import app.gyrolet.mpvrx.ui.components.SwipeDismissibleToast
 import app.gyrolet.mpvrx.ui.icons.Icon
 import app.gyrolet.mpvrx.ui.icons.Icons
@@ -183,7 +176,6 @@ import app.gyrolet.mpvrx.ui.player.controls.components.ResumedFromPlayerUpdate
 import app.gyrolet.mpvrx.ui.player.controls.components.ScrollInProgressTracker
 import app.gyrolet.mpvrx.ui.player.controls.components.SeekbarWithTimers
 import app.gyrolet.mpvrx.ui.player.controls.components.TextPlayerUpdate
-import app.gyrolet.mpvrx.ui.player.controls.components.TrackScrollInProgress
 import app.gyrolet.mpvrx.ui.player.controls.components.VolumeSlider
 import app.gyrolet.mpvrx.ui.player.controls.components.asPlayerButtonBackground
 import app.gyrolet.mpvrx.ui.player.controls.components.playerButtonContentColor
@@ -212,6 +204,10 @@ import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.withContext
 import org.koin.compose.koinInject
 import kotlin.math.abs
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.setValue
+import app.gyrolet.mpvrx.preferences.preference.minusAssign
+import app.gyrolet.mpvrx.preferences.preference.plusAssign
 
 @Suppress("CompositionLocalAllowlist")
 val LocalPlayerButtonsClickEvent = staticCompositionLocalOf { {} }
@@ -448,9 +444,7 @@ fun PlayerControls(
   val isTelevision = DeviceFormFactor.isTelevision(LocalContext.current)
   val advancedPreferences = koinInject<AdvancedPreferences>()
   val appearancePreferences = koinInject<AppearancePreferences>()
-  val aiPreferences = koinInject<AiPreferences>()
   val showMediaExtensions by koinInject<BrowserPreferences>().showExtensionField.collectAsState()
-  val aiEnabled by aiPreferences.enabled.collectAsState()
   val liquidGlassPreference by appearancePreferences.liquidGlassEnabled.collectAsState()
   val glassInAudio by appearancePreferences.liquidGlassInAudioPlayer.collectAsState()
   val liquidGlassInVideoPlayer by appearancePreferences.liquidGlassInVideoPlayer.collectAsState()
@@ -1473,10 +1467,6 @@ fun PlayerControls(
               val holdForMultipleSpeed by playerPreferences.holdForMultipleSpeed.collectAsState()
               val currentPlayerUpdate by viewModel.playerUpdate.collectAsState()
               val isHorizontalSeekActive = currentPlayerUpdate is PlayerUpdates.HorizontalSeek
-              val isTranslatingSub by viewModel.isTranslatingSub.collectAsState()
-              val translationProgress by viewModel.translationProgress.collectAsState()
-              val translationStatus by viewModel.translationStatus.collectAsState()
-              val translatingTrackName by viewModel.translatingTrackName.collectAsState()
 
               // Overlay visibility — Groups 2 & 5
               val showHoldSpeedOverlay by playerPreferences.showHoldSpeedOverlay.collectAsState()
@@ -2228,16 +2218,12 @@ fun PlayerControls(
                     enter = controlsMotion.left.enter,
                     exit = controlsMotion.left.exit,
                   ) {
-                    val showAiIndicators = aiEnabled
                     if (isPortrait) {
                       TopPlayerControlsPortrait(
                         mediaTitle = mediaTitle,
                         onBackPress = onBackPress,
                         onOpenSheet = onOpenSheet,
                         viewModel = viewModel,
-                        isTranslatingSub = showAiIndicators && isTranslatingSub,
-                        translationStatus = translationStatus,
-                        translatingTrackName = translatingTrackName,
                       )
                     } else {
                       TopLeftPlayerControlsLandscape(
@@ -2245,9 +2231,6 @@ fun PlayerControls(
                         onBackPress = onBackPress,
                         onOpenSheet = onOpenSheet,
                         viewModel = viewModel,
-                        isTranslatingSub = showAiIndicators && isTranslatingSub,
-                        translationStatus = translationStatus,
-                        translatingTrackName = translatingTrackName,
                       )
                     }
                   }

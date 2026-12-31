@@ -24,12 +24,9 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
-import androidx.compose.runtime.collectAsState as composeCollectAsState
-import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
-import androidx.compose.runtime.setValue
 import androidx.compose.ui.platform.LocalContext
 import app.gyrolet.mpvrx.R
 import app.gyrolet.mpvrx.domain.download.AppDownloadManager
@@ -46,7 +43,6 @@ import app.gyrolet.mpvrx.presentation.components.PlaybackSlide
 import app.gyrolet.mpvrx.presentation.crash.UiDiagnostics
 import app.gyrolet.mpvrx.repository.subtitle.OnlineSubtitleSearchMode
 import app.gyrolet.mpvrx.ui.browser.dialogs.subtitlePickerExtensions
-import app.gyrolet.mpvrx.ui.components.AppToast as Toast
 import app.gyrolet.mpvrx.ui.mediainfo.PlaybackMediaInfoSheet
 import app.gyrolet.mpvrx.ui.player.Decoder
 import app.gyrolet.mpvrx.ui.player.MediaCodecEmbed
@@ -89,6 +85,10 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import org.koin.compose.koinInject
+import androidx.compose.runtime.collectAsState as composeCollectAsState
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.setValue
+import app.gyrolet.mpvrx.ui.components.AppToast as Toast
 
 @Composable
 fun PlayerSheets(
@@ -331,16 +331,6 @@ private fun PlayerSheetContent(
         )
       }
 
-      val isTranslating by viewModel.isTranslatingSub.composeCollectAsState()
-      val translationProgress by viewModel.translationProgress.composeCollectAsState()
-      val translationStatus by viewModel.translationStatus.composeCollectAsState()
-      val translatingTrackId by viewModel.translatingTrackId.composeCollectAsState()
-      val translatingTrackName by viewModel.translatingTrackName.composeCollectAsState()
-      val aiPreferences = koinInject<app.gyrolet.mpvrx.preferences.AiPreferences>()
-      val aiEnabled by aiPreferences.enabled.collectAsState()
-      val translationEnabled by aiPreferences.subtitleTranslationEnabled.collectAsState()
-      val autoTranslateLanguages by aiPreferences.autoTranslateLanguages.collectAsState()
-
       val subtitlesOff = subtitles.none { isSubtitleSelected(it.id) }
 
       SubtitlesSheet(
@@ -370,16 +360,6 @@ private fun PlayerSheetContent(
         onOpenSubtitleSettings = { onOpenPanel(Panels.SubtitleSettings) },
         onOpenOnlineSearch = { onShowSheet(Sheets.OnlineSubtitleSearch) },
         onDismissRequest = onDismissRequest,
-        onTranslateSubtitle = { track, lang -> viewModel.translateSubtitle(track, lang) },
-        onCancelTranslation = { viewModel.cancelTranslation() },
-        isTranslating = isTranslating,
-        translationProgress = translationProgress,
-        translationStatus = translationStatus,
-        translationEnabled = aiEnabled && translationEnabled,
-        translatingTrackId = translatingTrackId,
-        translatingTrackName = translatingTrackName,
-        autoTranslateLanguages = autoTranslateLanguages,
-        aiEnabled = aiEnabled,
         subtitlesOff = subtitlesOff,
         onDisableSubtitles = {
           viewModel.disableSubtitles()

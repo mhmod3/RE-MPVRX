@@ -738,13 +738,6 @@ data class VideoListScreen(
             extension = if (extension != ".") extension else null,
           )
         }
-      } else if (selectionManager.selectedCount > 1) {
-        app.gyrolet.mpvrx.ui.browser.dialogs.BulkAiRenameDialog(
-          isOpen = true,
-          onDismiss = { renameDialogOpen.value = false },
-          onConfirm = { updates -> selectionManager.renameBulk(updates) },
-          selectedVideos = selectionManager.getSelectedItems(),
-        )
       }
     }
 

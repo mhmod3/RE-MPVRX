@@ -10,45 +10,36 @@
 package app.gyrolet.mpvrx.ui.player.controls.components.sheets
 
 import androidx.compose.foundation.background
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.interaction.collectIsPressedAsState
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.selection.toggleable
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.HorizontalDivider
-import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
-import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import app.gyrolet.mpvrx.R
-import app.gyrolet.mpvrx.presentation.components.AppPickerSheet
 import app.gyrolet.mpvrx.presentation.components.PlayerSheetAction
-import app.gyrolet.mpvrx.presentation.components.PlayerSheetSearchField
 import app.gyrolet.mpvrx.presentation.components.TrackSheet
 import app.gyrolet.mpvrx.ui.icons.Icons
 import app.gyrolet.mpvrx.ui.player.TrackNode
@@ -66,6 +57,8 @@ import app.gyrolet.mpvrx.ui.utils.rememberAppHaptics
 import kotlinx.collections.immutable.ImmutableList
 import kotlinx.collections.immutable.toImmutableList
 import java.util.Locale
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.setValue
 
 sealed class SubtitleItem {
   data class Track(
@@ -93,16 +86,6 @@ fun SubtitlesSheet(
   onRemoveSubtitle: (Int) -> Unit,
   onOpenOnlineSearch: () -> Unit,
   onDismissRequest: () -> Unit,
-  onTranslateSubtitle: (TrackNode, String) -> Unit,
-  onCancelTranslation: () -> Unit,
-  isTranslating: Boolean,
-  translationProgress: Float,
-  translationStatus: String,
-  translationEnabled: Boolean,
-  translatingTrackId: Int? = null,
-  translatingTrackName: String = "",
-  autoTranslateLanguages: String = "",
-  aiEnabled: Boolean = true,
   subtitlesOff: Boolean = false,
   onDisableSubtitles: () -> Unit = {},
   modifier: Modifier = Modifier,
@@ -136,194 +119,6 @@ fun SubtitlesSheet(
     }
 
   val rowShapes = remember(items) { playerConnectedEntryShapes(items) { it is SubtitleItem.Track } }
-
-  val configuredLanguages =
-    remember(autoTranslateLanguages) {
-      autoTranslateLanguages.split(",").filter { it.isNotBlank() }
-    }
-
-  val allLanguages =
-    remember {
-      listOf(
-        "Afrikaans",
-        "Arabic",
-        "Bengali",
-        "Bulgarian",
-        "Catalan",
-        "Chinese (Simplified)",
-        "Chinese (Traditional)",
-        "Croatian",
-        "Czech",
-        "Danish",
-        "Dutch",
-        "English",
-        "Estonian",
-        "Finnish",
-        "French",
-        "German",
-        "Greek",
-        "Gujarati",
-        "Hebrew",
-        "Hindi",
-        "Hungarian",
-        "Indonesian",
-        "Italian",
-        "Japanese",
-        "Kannada",
-        "Korean",
-        "Latvian",
-        "Lithuanian",
-        "Malay",
-        "Malayalam",
-        "Marathi",
-        "Norwegian",
-        "Persian",
-        "Polish",
-        "Portuguese",
-        "Punjabi",
-        "Romanian",
-        "Russian",
-        "Serbian",
-        "Slovak",
-        "Slovenian",
-        "Spanish",
-        "Swahili",
-        "Swedish",
-        "Tamil",
-        "Telugu",
-        "Thai",
-        "Turkish",
-        "Ukrainian",
-        "Urdu",
-        "Vietnamese",
-      )
-    }
-
-  val codeToName =
-    remember {
-      mapOf(
-        "en" to "English",
-        "es" to "Spanish",
-        "fr" to "French",
-        "de" to "German",
-        "it" to "Italian",
-        "pt" to "Portuguese",
-        "ru" to "Russian",
-        "zh" to "Chinese (Simplified)",
-        "ja" to "Japanese",
-        "ko" to "Korean",
-        "ar" to "Arabic",
-        "hi" to "Hindi",
-        "bn" to "Bengali",
-        "vi" to "Vietnamese",
-        "te" to "Telugu",
-        "ta" to "Tamil",
-        "ur" to "Urdu",
-        "tr" to "Turkish",
-        "pl" to "Polish",
-        "uk" to "Ukrainian",
-        "nl" to "Dutch",
-        "el" to "Greek",
-        "hu" to "Hungarian",
-        "sv" to "Swedish",
-        "cs" to "Czech",
-        "ro" to "Romanian",
-        "da" to "Danish",
-        "fi" to "Finnish",
-        "no" to "Norwegian",
-        "he" to "Hebrew",
-        "id" to "Indonesian",
-        "th" to "Thai",
-        "ms" to "Malay",
-        "fa" to "Persian",
-        "sk" to "Slovak",
-        "bg" to "Bulgarian",
-        "hr" to "Croatian",
-        "sr" to "Serbian",
-        "sl" to "Slovenian",
-        "et" to "Estonian",
-        "lv" to "Latvian",
-        "lt" to "Lithuanian",
-        "af" to "Afrikaans",
-        "sw" to "Swahili",
-      )
-    }
-
-  var langSearch by remember { mutableStateOf("") }
-  var showLanguagePicker by remember { androidx.compose.runtime.mutableStateOf<TrackNode?>(null) }
-
-  if (showLanguagePicker != null) {
-    val languagesToShow =
-      remember(configuredLanguages, langSearch) {
-        val source =
-          if (configuredLanguages.size >= 2) {
-            configuredLanguages.mapNotNull { codeToName[it] }
-          } else {
-            allLanguages
-          }
-        if (langSearch.isBlank()) {
-          source
-        } else {
-          source.filter { it.contains(langSearch, ignoreCase = true) }
-        }
-      }
-    AppPickerSheet(
-      onDismissRequest = {
-        showLanguagePicker = null
-        langSearch = ""
-      },
-      title =
-        androidx.compose.ui.res
-          .stringResource(app.gyrolet.mpvrx.R.string.ui_translate_to),
-      scrollContent = false,
-      actions = {
-        androidx.compose.material3.TextButton(onClick = {
-          showLanguagePicker = null
-          langSearch = ""
-        }) {
-          Text(
-            androidx.compose.ui.res
-              .stringResource(app.gyrolet.mpvrx.R.string.generic_cancel),
-          )
-        }
-      },
-    ) {
-      Column(verticalArrangement = Arrangement.spacedBy(MaterialTheme.spacing.small)) {
-        PlayerSheetSearchField(
-          query = langSearch,
-          onQueryChange = { langSearch = it },
-          placeholder =
-            androidx.compose.ui.res
-              .stringResource(app.gyrolet.mpvrx.R.string.ui_search_language),
-        )
-        LazyColumn(modifier = Modifier.height(280.dp)) {
-          items(languagesToShow, key = { it }) { lang ->
-            Text(
-              text = lang,
-              modifier =
-                Modifier
-                  .fillMaxWidth()
-                  .clickable {
-                      showLanguagePicker?.let { track -> onTranslateSubtitle(track, lang) }
-                    showLanguagePicker = null
-                    langSearch = ""
-                  }.padding(MaterialTheme.spacing.medium),
-            )
-          }
-          if (languagesToShow.isEmpty()) {
-            item {
-              Text(
-                androidx.compose.ui.res
-                  .stringResource(app.gyrolet.mpvrx.R.string.ui_no_languages_found),
-                color = MaterialTheme.colorScheme.outline,
-                modifier = Modifier.padding(MaterialTheme.spacing.medium),
-              )
-            }
-          }
-        }
-      }
-    }
-  }
 
   TrackSheet(
     onDismissRequest = onDismissRequest,
@@ -379,18 +174,6 @@ fun SubtitlesSheet(
               isExternal = track.external == true,
               onToggle = { onToggleSubtitle(track.id) },
               onRemove = { onRemoveSubtitle(track.id) },
-              onTranslate = {
-                if (translationEnabled) {
-                  if (configuredLanguages.size == 1) {
-                    val langName = codeToName[configuredLanguages.first()] ?: configuredLanguages.first()
-                    onTranslateSubtitle(track, langName)
-                  } else {
-                    showLanguagePicker = track
-                  }
-                }
-              },
-              translationEnabled = translationEnabled,
-              isCurrentlyTranslating = track.id == translatingTrackId,
             )
           }
           is SubtitleItem.Header -> {
@@ -471,40 +254,6 @@ fun SubtitlesSheet(
         TrackSyncRow(DelayType.Subtitle)
       }
 
-      if (aiEnabled && isTranslating) {
-        item(key = "translation_progress") {
-          Column(
-            modifier = Modifier.padding(horizontal = 20.dp, vertical = 12.dp),
-            verticalArrangement = Arrangement.spacedBy(8.dp),
-          ) {
-            Row(
-              verticalAlignment = Alignment.CenterVertically,
-              modifier = Modifier.fillMaxWidth(),
-            ) {
-              Text(
-                "${translationStatus.ifBlank {
-                  "Translating"
-                }} $translatingTrackName... ${(translationProgress * 100).toInt()}%",
-                style = MaterialTheme.typography.bodySmall,
-                color = MaterialTheme.colorScheme.primary,
-                modifier = Modifier.weight(1f),
-                maxLines = 2,
-                overflow = TextOverflow.Ellipsis,
-              )
-              PlayerSheetAction(
-                icon = Icons.RoundedFilled.Close,
-                label = stringResource(R.string.ui_cancel_translation),
-                onClick = onCancelTranslation,
-              )
-            }
-            LinearProgressIndicator(
-              progress = { translationProgress.coerceIn(0f, 1f) },
-              modifier = Modifier.fillMaxWidth(),
-            )
-          }
-        }
-      }
-
     },
   )
 }
@@ -518,9 +267,6 @@ fun SubtitleTrackRow(
   isExternal: Boolean,
   onToggle: () -> Unit,
   onRemove: () -> Unit,
-  onTranslate: () -> Unit,
-  translationEnabled: Boolean,
-  isCurrentlyTranslating: Boolean = false,
   modifier: Modifier = Modifier,
   shape: Shape = connectedShape(0, 1, ConnectedLayout.Vertical),
 ) {
@@ -577,26 +323,12 @@ fun SubtitleTrackRow(
           TrackBadgeFlow(badges = badges, selected = isSelected)
         }
         TrackCheck(isSelected)
-        if (isCurrentlyTranslating) {
-          androidx.compose.material3.CircularProgressIndicator(
-            modifier = Modifier.size(MaterialTheme.spacing.large),
-            strokeWidth = MaterialTheme.spacing.smaller,
-          )
-        }
       }
       if (isExternal) {
         Row(
           modifier = Modifier.padding(end = 8.dp),
           verticalAlignment = Alignment.CenterVertically,
         ) {
-          if (translationEnabled) {
-            PlayerSheetAction(
-              icon = Icons.RoundedFilled.Translate,
-              label = stringResource(R.string.ui_translate),
-              onClick = onTranslate,
-              enabled = !isCurrentlyTranslating,
-            )
-          }
           PlayerSheetAction(Icons.RoundedFilled.Delete, stringResource(R.string.ui_remove), onRemove)
         }
       }

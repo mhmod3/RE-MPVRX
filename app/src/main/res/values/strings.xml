@@ -877,8 +877,6 @@
   <string name="pref_section_gestures_controls">Gestures &amp; Controls</string>
   <string name="pref_section_storage">Storage</string>
   <string name="pref_section_ai">AI</string>
-  <string name="pref_section_ai_title">Speech &amp; AI</string>
-  <string name="pref_section_ai_summary">Offline captions and synced lyrics, optional text translation and renaming</string>
   <string name="pref_section_advanced">Advanced</string>
   <string name="pref_section_about">About</string>
 
@@ -1076,10 +1074,6 @@
   <!-- ═══════════════════════════════════════════════════════════ -->
   <!-- AI Integration                                             -->
   <!-- ═══════════════════════════════════════════════════════════ -->
-  <string name="pref_ai_features_section">Online text tools</string>
-  <string name="pref_ai_enabled_title">Use online text AI</string>
-  <string name="pref_ai_provider_section">Provider</string>
-  <string name="pref_ai_provider_title">AI Provider</string>
   <string name="pref_custom_openai_base_url_title">Custom OpenAI-compatible Base URL</string>
   <string name="pref_custom_openai_base_url_summary">Chat Completions base URL, e.g. https://example.com/v1. Do not include an API key.</string>
   <string name="pref_custom_openai_key_title">Custom provider API key</string>
@@ -1087,7 +1081,6 @@
   <string name="pref_custom_openai_model_title">Custom model ID</string>
   <string name="pref_custom_openai_model_summary">Enter a model ID or fetch the list, then check model access.</string>
   <string name="pref_custom_openai_check_endpoint">Check Endpoint</string>
-  <string name="pref_ai_cached_models_invalid">The saved model list could not be read. Fetch models again.</string>
   <string name="pref_api_config_section">API Configuration</string>
   <string name="pref_api_key_saved">API key saved on device</string>
   <string name="pref_hide_key">Hide Key</string>
@@ -1098,21 +1091,12 @@
   <string name="pref_fetch_models">Fetch Models</string>
   <string name="pref_verify_model_header">Verify Model</string>
   <string name="pref_check_model_access">Check Model Access</string>
-  <string name="pref_ai_features_subsection">Features</string>
-  <string name="pref_ai_rename_title">AI-Powered Rename</string>
-  <string name="pref_ai_rename_summary">Use AI to generate clean filenames for bulk rename operations</string>
-  <string name="pref_ai_search_title">AI Search</string>
-  <string name="pref_ai_search_summary">Auto-format video titles for Wyzie/SubHub subtitle search</string>
   <string name="subtitle_generation_duration_unknown">Video duration is unavailable</string>
-  <string name="pref_translation_section">Subtitle Translation</string>
-  <string name="pref_enable_translation_title">Enable Translation</string>
-  <string name="pref_enable_translation_summary">Translate external subtitles using AI</string>
   <string name="pref_custom_prompt_section">Custom Prompt</string>
   <string name="pref_override_instructions_title">Override Default Instructions</string>
   <string name="pref_custom_prompts_header">Custom Prompts</string>
   <string name="pref_custom_prompts_description">Blank fields use built-in instructions or your saved global prompt.</string>
   <string name="pref_custom_rename_prompt_label">Custom rename prompt</string>
-  <string name="pref_custom_translation_prompt_label">Custom subtitle translation prompt</string>
   <string name="pref_custom_format_prompt_label">Custom subtitle formatting prompt</string>
   <string name="pref_legacy_prompt_info">Legacy global prompt saved. It will be used whenever a task-specific prompt is empty.</string>
 
@@ -1128,8 +1112,6 @@
   <!-- Search Index Entries (SearchablePreference.kt)             -->
   <!-- ═══════════════════════════════════════════════════════════ -->
   <string name="search_api_key_config_title">API Key Configuration</string>
-  <string name="search_ai_model_selection_title">AI Model Selection</string>
-  <string name="search_custom_ai_prompts_title">Custom AI Prompts</string>
 
   <!-- ═══════════════════════════════════════════════════════════ -->
   <!-- Decoder Preferences                                        -->
@@ -1225,7 +1207,6 @@
   <string name="toast_cannot_share_video">Cannot share video: %1$s</string>
   <string name="toast_failed_to_refresh">Failed to refresh: %1$s</string>
   <string name="toast_failed_to_save_snapshot">Failed to save snapshot: %1$s</string>
-  <string name="toast_ai_format_failed">AI format failed: %1$s</string>
   <string name="toast_failed_to_load_models">Failed to load models: %1$s</string>
   <string name="pref_api_key_type">API Key: %1$s</string>
   <string name="pref_paste_api_key">Paste your %1$s</string>
@@ -1680,7 +1661,6 @@
   </plurals>
   <string name="ui_playlist_name">Playlist Name</string>
   <string name="ui_create">Create</string>
-  <string name="ui_ai_rename_is_disabled_enable_it_in_settings_ai_integration">AI Rename is disabled. Enable it in Settings → AI Integration.</string>
   <string name="ui_new_name">New name</string>
   <string name="ui_generate_previews">Generate Previews</string>
   <string name="ui_edit_connection">Edit Connection</string>
@@ -1704,7 +1684,6 @@
   <string name="ui_folder_name">Folder name</string>
   <string name="ui_go_back">Go back</string>
   <string name="ui_create_folder">Create folder</string>
-  <string name="ui_ai_is_thinking">AI is thinking...</string>
   <string name="ui_ai_rename">AI Rename</string>
   <string name="ui_fields">Fields</string>
   <string name="ui_sort_by">Sort by</string>
@@ -1959,10 +1938,8 @@
   <string name="ui_search_query_is_empty">Search query is empty</string>
   <string name="ui_remove">Remove</string>
   <string name="ui_now_playing">Now Playing</string>
-  <string name="ui_translate_to">Translate to...</string>
   <string name="ui_search_language">Search language…</string>
   <string name="ui_no_languages_found">No languages found</string>
-  <string name="ui_cancel_translation">Cancel translation</string>
   <string name="ui_translate">Translate</string>
   <string name="ui_pan_zoom">Pan &amp; Zoom</string>
   <string name="ui_decrease_zoom">Decrease zoom</string>
@@ -1994,14 +1971,8 @@
   <string name="ui_already_using_latest_version">Already using latest version</string>
   <string name="ui_no_upi_app_found">No UPI app found</string>
   <string name="ui_install_and_update_yt_dlp_for_streaming_support">Install and update yt-dlp for streaming support</string>
-  <string name="ui_instructions_for_ai_file_renaming">Instructions for AI file renaming...</string>
-  <string name="ui_instructions_for_ai_subtitle_translation">Instructions for AI subtitle translation...</string>
   <string name="ui_instructions_for_formatting_subtitle_search_queries">Instructions for formatting subtitle search queries...</string>
-  <string name="ui_subtitle_translation_can_be_a_bit_messy">Subtitle translation can be a bit messy. </string>
-  <string name="ui_auto_translate_target_languages">Auto-Translate Target Languages</string>
-  <string name="ui_when_translating_subtitles_if_1_language_is_configured_it_transl">One language translates directly; multiple languages open a picker.</string>
   <string name="ui_no_target_languages_configured">No target languages configured</string>
-  <string name="ui_search_languages">Search languages...</string>
   <string name="ui_refresh">Refresh</string>
   <string name="ui_dual_pane_view">Dual Pane View</string>
   <string name="ui_enable_dual_pane_layout_on_tablets_in_folder_view">Enable dual pane layout on tablets in folder view</string>
@@ -3374,5 +3345,4 @@
   <string name="dynamic_crop">Dynamic crop</string>
   <string name="dynamic_crop_summary">Enlarge letterboxed scenes in landscape and return to Fit for full frames.</string>
   <string name="dynamic_crop_config">Video geometry is controlled by mpv.conf.</string>
-  <string name="ai_enabled_summary">Send text to your provider for translation, file naming and search.</string>
 </resources>
