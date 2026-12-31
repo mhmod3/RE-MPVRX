@@ -169,8 +169,6 @@ enum class Sheets {
   PostProcessingConfig,
   MotionInterpolation,
   BookmarkEditor,
-  AudiobookRewind,
-  AudiobookSleepTimer,
   MediaInfo,
   AudioOutput,
 }
