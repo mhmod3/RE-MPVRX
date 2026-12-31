@@ -105,12 +105,28 @@ jobs:
 
       - name: Verify APK output
         run: |
-          set -euo pipefail
-          apk=$(ls app/build/outputs/apk/standard/release/app-standard-arm64-v8a-release*.apk | head -1)
+          set -uo pipefail
+          apk=$(ls app/build/outputs/apk/standard/release/app-standard-arm64-v8a-release*.apk 2>/dev/null | head -1)
+          if [ -z "$apk" ]; then
+            echo "::error title=APK missing::No arm64-v8a release APK was produced."
+            exit 1
+          fi
+          ls -l "$apk"
+          sdk="${ANDROID_HOME:-${ANDROID_SDK_ROOT:-/usr/local/lib/android/sdk}}"
+          apksigner=$(find "$sdk/build-tools" -name apksigner -type f 2>/dev/null | sort -V | tail -1)
+          if [ -z "$apksigner" ]; then
+            echo "::error title=apksigner missing::No apksigner found under $sdk/build-tools."
+            exit 1
+          fi
+          echo "Using $apksigner"
+          "$apksigner" verify --verbose --print-certs "$apk" > signer.txt 2>&1
+          rc=$?
+          cat signer.txt
           # An unsigned APK is refused by Android with "package appears to be invalid".
-          apksigner=$(ls -d "$ANDROID_HOME"/build-tools/*/apksigner | sort -V | tail -1)
-          "$apksigner" verify --print-certs "$apk" | tee signer.txt
-          grep -q "Verified using v2 scheme (APK Signature Scheme v2): true\|Verified using v3 scheme (APK Signature Scheme v3): true" signer.txt
+          if [ "$rc" -ne 0 ] || ! grep -Eq "scheme \(APK Signature Scheme v[23]\): true" signer.txt; then
+            echo "::error title=APK is not signed::$(tr '\n' ' ' < signer.txt | cut -c1-900)"
+            exit 1
+          fi
 
       - name: Upload arm64-v8a APK
         uses: actions/upload-artifact@v7
