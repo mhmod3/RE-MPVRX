@@ -315,6 +315,7 @@ class MediaInfoActivity : AppCompatActivity() {
         }
       }
     }
+  }
 
   private suspend fun shareMediaInfo(
     content: String,

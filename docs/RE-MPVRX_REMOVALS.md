@@ -50,6 +50,8 @@ Every removal is a full deletion (code, resources, manifest entries, Gradle depe
 - `.github/workflows/release.yml` (multi-flavor tag release publishing) and `scripts/deliver-ci-update.sh` (upstream update-repo delivery) are deleted.
 - The Rust step installs only `aarch64-linux-android`. It stays until TinyASR is removed.
 - Behaviour after this change: the APK is unsigned, because this fork has no signing secrets.
+- Build fix: removing the Video Compressor call site in `MediaInfoActivity.kt` also dropped the closing brace of the screen function. That broke `shareMediaInfo` and the `MediaInfoDetails` / `mediaInfoDisplayName` references. The brace is restored.
+- The build step now tees its output to `build.log`. On failure, Kotlin errors are published as file-level annotations (`::error file=...`), and the Gradle failure summary is published as a `Gradle failure` annotation. The log is also uploaded as an artifact.
 - Remaining upstream reference: `UpdateManager.kt` still holds `Riteshp2001/mpvRx-updates` URLs. The update feature is already disabled, and those constants go with its deletion.
 
 ## Settings migration

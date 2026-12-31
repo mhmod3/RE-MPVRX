@@ -57,7 +57,49 @@ jobs:
         run: chmod +x ./gradlew
 
       - name: Build release APK
-        run: ./gradlew assembleStandardRelease -PtargetAbi=arm64-v8a --build-cache --stacktrace --no-daemon --max-workers=2
+        shell: bash
+        run: |
+          set -o pipefail
+          ./gradlew assembleStandardRelease -PtargetAbi=arm64-v8a --build-cache --stacktrace --no-daemon --max-workers=2 2>&1 | tee build.log
+
+      - name: Surface build failure details
+        if: ${{ failure() }}
+        shell: bash
+        run: |
+          set -uo pipefail
+          test -f build.log || exit 0
+          # Kotlin and Gradle errors become file-level annotations, readable through the checks API
+          # (job logs are not reachable from outside GitHub).
+          python3 - <<'PY'
+          import re
+          import pathlib
+          log = pathlib.Path('build.log').read_text(encoding='utf-8', errors='replace').splitlines()
+          count = 0
+          for line in log:
+              line = line.rstrip('\r')
+              m = re.match(r'^e: file://(\S+?):(\d+):(\d+) (.*)$', line)
+              if m and count < 50:
+                  path = re.sub(r'^.*/RE-MPVRX/', '', m.group(1))
+                  print(f"::error file={path},line={m.group(2)},col={m.group(3)}::{m.group(4)}")
+                  count += 1
+          # Gradle's own failure summary, for errors that are not Kotlin diagnostics.
+          start = next((i for i, l in enumerate(log) if l.startswith('* What went wrong:')), None)
+          if start is not None:
+              block = [l.rstrip('\r') for l in log[start:start + 25]]
+              text = '%0A'.join(block).replace('\r', '')
+              print(f"::error title=Gradle failure::{text}")
+          print(f"Surfaced {count} Kotlin error(s)")
+          PY
+          exit 0
+
+      - name: Upload build log on failure
+        if: ${{ failure() }}
+        uses: actions/upload-artifact@v7
+        with:
+          name: build-log-${{ github.sha }}
+          path: build.log
+          if-no-files-found: ignore
+          retention-days: 14
 
       - name: Verify APK output
         run: |
