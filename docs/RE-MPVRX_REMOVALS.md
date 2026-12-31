@@ -138,6 +138,14 @@ Syncplay is the synchronized-room client. Removed completely, with no flag.
 ## Settings migration
 Android does not let one app read another app's private data, so settings cannot be copied directly from mpvRx. An export/import flow is planned as a separate change.
 
+## Restored: the chapter chip and the chapters/bookmarks button
+Not a removal. Recorded here because it reverses a default the upstream line set.
+- Cause: upstream commit `424eda54` ("ship lightweight defaults") trimmed the player's default control layout. It dropped `CURRENT_CHAPTER` from `top_right_controls` and `BOOKMARKS_CHAPTERS` from `portrait_bottom_controls`. Nothing was deleted: the buttons, the `ChaptersSheet`, the bookmark database, the `PlaybackBookmarkEditor`, the bookmark edit/delete actions, and the long-press gestures all survived. They were simply not in the default layout, so the player showed no entry point and the chapters sheet was unreachable on a phone unless the layout was customized by hand.
+- `AppearancePreferences`: `top_right_controls` defaults to `CURRENT_CHAPTER,AUDIO_TRACK,SUBTITLES,MORE_OPTIONS`, and `portrait_bottom_controls` puts `BOOKMARKS_CHAPTERS` back after `SUBTITLES`. `CAST` and `DECODER` stay out: Cast is deleted and the decoder button was not part of this restore.
+- Migration `bookmark_chapter_button_migration_complete`: an install that already stored a layout keeps its arrangement and gets the missing button appended once. Landscape gets `CURRENT_CHAPTER` in the top-right, portrait gets `BOOKMARKS_CHAPTERS` in the bottom row, and neither is added if the layout already has one of the two.
+- Behaviour change, deliberate: `CURRENT_CHAPTER` no longer hides itself in landscape when the file has no chapters. It falls back to the small bookmarks button, so a bookmark can always be created. The landscape chip still replaces it whenever a chapter is playing. This is the one place that differs from upstream.
+- Gestures that come back with the button: tap opens the chapter list, long-press creates a bookmark at the current position (then opens the bookmark editor). The seekbar already snaps a tap onto nearby chapter and bookmark stops, and the sheet's per-bookmark edit and delete buttons are unchanged.
+
 ## Verification status
 The sandbox has no JDK/Android SDK, and Gradle/Maven hosts are not reachable, so these changes have not been compiled locally. CI is the first build check. Static checks run locally: no dangling `R.string` references (except `android.R.string`), no unused imports in edited Kotlin files, and no remaining references to the removed classes.
 For the Syncplay removal, the extra check was a repo-wide `grep -i syncplay` over Kotlin, Gradle, XML, and ProGuard files. Nothing matches except `syncPlaybackPosition`, `SyncPlaylist`, and `syncPlaylistFromSession`, which are Jellyfin and device-sync names, and `website/` + `CHANGELOG.md`, which stay for now.

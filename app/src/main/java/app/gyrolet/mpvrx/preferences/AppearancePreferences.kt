@@ -216,7 +216,9 @@ class AppearancePreferences(
   val topRightControls =
     preferenceStore.getString(
       "top_right_controls",
-      "AUDIO_TRACK,SUBTITLES,MORE_OPTIONS",
+      // CURRENT_CHAPTER is the chapter chip in landscape: it shows the playing chapter's name and
+      // long-presses to add a playback bookmark. It hides itself when the file has no chapters.
+      "CURRENT_CHAPTER,AUDIO_TRACK,SUBTITLES,MORE_OPTIONS",
     )
 
   val bottomRightControls =
@@ -234,13 +236,17 @@ class AppearancePreferences(
   val portraitBottomControls =
     preferenceStore.getString(
       "portrait_bottom_controls",
-      "SCREEN_ROTATION,SWITCH_PLAYER_LAYOUT,AUDIO_TRACK,SUBTITLES,PLAYBACK_SPEED,BACKGROUND_PLAYBACK,LOCK_CONTROLS,MORE_OPTIONS",
+      // BOOKMARKS_CHAPTERS opens the chapter list and long-presses to add a bookmark, so portrait
+      // always has a chapters and bookmarks entry point, even for files without chapters.
+      "SCREEN_ROTATION,SWITCH_PLAYER_LAYOUT,AUDIO_TRACK,SUBTITLES,BOOKMARKS_CHAPTERS,PLAYBACK_SPEED,BACKGROUND_PLAYBACK,LOCK_CONTROLS,MORE_OPTIONS",
     )
 
   private val clipButtonMigrationComplete =
     preferenceStore.getBoolean("clip_button_migration_complete", false)
   private val switchPlayerLayoutButtonMigrationComplete =
     preferenceStore.getBoolean("switch_player_layout_button_migration_complete", false)
+  private val bookmarkChapterButtonMigrationComplete =
+    preferenceStore.getBoolean("bookmark_chapter_button_migration_complete", false)
 
   init {
     // The advanced Liquid Glass optics rely on modern Android rendering primitives. A restored
@@ -302,6 +308,34 @@ class AppearancePreferences(
         )
       }
       switchPlayerLayoutButtonMigrationComplete.set(true)
+    }
+
+    if (!bookmarkChapterButtonMigrationComplete.get()) {
+      // The chapter chip and the chapters/bookmarks button used to ship in the default layout.
+      // A stored layout keeps its arrangement, so add the missing entry point once instead of
+      // resetting the user's controls.
+      val chapterButtons = setOf(PlayerButton.CURRENT_CHAPTER, PlayerButton.BOOKMARKS_CHAPTERS)
+      val landscapeButtons =
+        listOf(topLeftControls, topRightControls, bottomRightControls, bottomLeftControls)
+          .flatMap { parseButtons(it.get(), mutableSetOf()) }
+          .toSet()
+      if (landscapeLayoutStored && landscapeButtons.none { it in chapterButtons }) {
+        topRightControls.set(
+          listOf(topRightControls.get(), PlayerButton.CURRENT_CHAPTER.name)
+            .filter(String::isNotBlank)
+            .joinToString(","),
+        )
+      }
+      if (portraitLayoutStored &&
+        parseButtons(portraitBottomControls.get(), mutableSetOf()).none { it in chapterButtons }
+      ) {
+        portraitBottomControls.set(
+          listOf(portraitBottomControls.get(), PlayerButton.BOOKMARKS_CHAPTERS.name)
+            .filter(String::isNotBlank)
+            .joinToString(","),
+        )
+      }
+      bookmarkChapterButtonMigrationComplete.set(true)
     }
   }
 
