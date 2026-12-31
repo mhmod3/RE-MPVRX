@@ -20,7 +20,6 @@ import android.view.KeyEvent
 import android.view.Surface
 import androidx.core.view.WindowInsetsCompat
 import app.gyrolet.mpvrx.BuildConfig
-import app.gyrolet.mpvrx.domain.anime4k.Anime4KManager
 import app.gyrolet.mpvrx.domain.hdr.HdrToysManager
 import app.gyrolet.mpvrx.domain.motion.MotionAvailability
 import app.gyrolet.mpvrx.domain.motion.MotionBackend
@@ -36,10 +35,6 @@ import app.gyrolet.mpvrx.preferences.PlayerPreferences
 import app.gyrolet.mpvrx.preferences.SubtitlesPreferences
 import app.gyrolet.mpvrx.preferences.YtdlPreferences
 import app.gyrolet.mpvrx.ui.player.PlayerActivity.Companion.TAG
-import app.gyrolet.mpvrx.ui.player.anime4k.applyAnime4KShaderChain
-import app.gyrolet.mpvrx.ui.player.anime4k.applyAnime4KStabilityOptions
-import app.gyrolet.mpvrx.ui.player.anime4k.clearAnime4KShaders
-import app.gyrolet.mpvrx.ui.player.anime4k.selectRuntimeStableAnime4K
 import app.gyrolet.mpvrx.ui.player.controls.components.panels.toColorHexString
 import app.gyrolet.mpvrx.ui.player.ytdlp.YtdlpManager
 import app.gyrolet.mpvrx.utils.device.VulkanCapabilities
@@ -80,7 +75,6 @@ class MPVView(
   private val mpvConfigCache: MpvConfigCache by inject()
   private val subtitlesPreferences: SubtitlesPreferences by inject()
   private val ytdlPreferences: YtdlPreferences by inject()
-  private val anime4kManager: Anime4KManager by inject()
   private val hdrToysManager: HdrToysManager by inject()
 
   var isExiting = false
@@ -201,7 +195,7 @@ class MPVView(
     // The core key deliberately ignores forceOpenGlFallback so a failed Vulkan attempt does not
     // invalidate the very key it is retrying under.
     val requestedBackend =
-      selectRenderBackend(inputs.mediaCodecEmbed, inputs.anime4kEnabled, inputs.gpuNextEnabled, inputs.vulkanCapable)
+      selectRenderBackend(inputs.mediaCodecEmbed, inputs.gpuNextEnabled, inputs.vulkanCapable)
     val scriptsKey = advancedPreferences.userScriptsConfigurationKey()
     // The audio output and passthrough are init options too; a reused core would keep the old ones.
     val audioKey = "${audioPreferences.audioOutput.get().name},${audioPreferences.audioPassthrough.get().name}"
@@ -330,7 +324,6 @@ class MPVView(
   private class InitInputs(
     val profile: String,
     val mediaCodecEmbed: Boolean,
-    val anime4kEnabled: Boolean,
     val gpuNextEnabled: Boolean,
     val vulkanCapable: Boolean,
     val hdrScreenOutputEnabled: Boolean,
@@ -379,7 +372,6 @@ class MPVView(
       mediaCodecEmbed = decoderPreferences.mediaCodecEmbed.get(),
       // These three are the inputs to the renderer choice. The choice itself is not precomputed
       // because it also depends on forceOpenGlFallback, which differs on the Vulkan retry attempt.
-      anime4kEnabled = decoderPreferences.enableAnime4K.get() && decoderPreferences.anime4kMode.get() != "OFF",
       gpuNextEnabled = decoderPreferences.gpuNext.get(),
       vulkanCapable =
         RendererBackendPolicy.canUseVulkan(
@@ -498,7 +490,6 @@ class MPVView(
     val backend =
       selectRenderBackend(
         inputs.mediaCodecEmbed,
-        inputs.anime4kEnabled,
         inputs.gpuNextEnabled,
         inputs.vulkanCapable && !forceOpenGlFallback,
       )
@@ -655,12 +646,6 @@ class MPVView(
     // libmpv is initialized here, but no file has been loaded yet. Unlike initOptions(),
     // it is safe to run change-list and shader property commands here.
     pendingStartupShaders?.let { selection ->
-      if (selection.backend.vo != MediaCodecEmbed.VO &&
-        !MpvConfigOverridePolicy.ownsAny(MpvConfigControlledFeatures.ANIME4K)
-      ) {
-        applyAnime4KShaders(selection.backend.vo, selection.backend.gpuApi)
-      }
-      // HDR Toys must be appended after Anime4K.
       if (!MpvConfigOverridePolicy.ownsAny(MpvConfigControlledFeatures.HDR_OUTPUT)) {
         // mpv.conf has now been read. A real VO override takes precedence over the predicted one.
         val output = PlaybackSession.getPropertyString("vo")?.takeUnless { it.isBlank() || it == "null" }
@@ -1157,14 +1142,6 @@ class MPVView(
     }
   }
 
-  fun applyAnime4KShaders() {
-    if (MpvConfigOverridePolicy.ownsAny(MpvConfigControlledFeatures.ANIME4K)) return
-    applyAnime4KShaders(
-      activeVo = PlaybackSession.getPropertyString("vo") ?: "",
-      activeGpuApi = PlaybackSession.getPropertyString("gpu-api") ?: "",
-    )
-  }
-
   /**
    * Copies bundled hdr-toys GLSL shaders to filesDir on first use, then appends
    * the chosen profile's shader chain to mpv's glsl-shaders list.
@@ -1186,75 +1163,6 @@ class MPVView(
   private fun hasHdrToysShaders(): Boolean =
     PlaybackSession.getPropertyString("glsl-shaders")?.contains("hdr-toys", ignoreCase = true) == true
 
-  private fun applyAnime4KShaders(
-    activeVo: String,
-    activeGpuApi: String,
-  ) {
-    runCatching {
-      // MediaCodec embed bypasses mpv's renderer; shaders would never reach the picture.
-      if (activeVo == MediaCodecEmbed.VO) return
-      val isGpuNext = activeVo == "gpu-next"
-      val useVulkan = activeGpuApi == "vulkan"
-
-      // ── Standard Anime4K (requires master switch) ─────────────────────────
-      val enabled = decoderPreferences.enableAnime4K.get()
-      if (!enabled) {
-        clearAnime4KShaders()
-        return
-      }
-
-      // Standard mode needs legacy gpu OR gpu-next+Vulkan
-      if (isGpuNext && !useVulkan) {
-        Log.w(TAG, "Skipping standard Anime4K — gpu-next without Vulkan")
-        return
-      }
-
-      val modeStr = decoderPreferences.anime4kMode.get()
-      if (modeStr == "OFF") {
-        clearAnime4KShaders()
-        return
-      }
-
-      // Parse user's selected mode
-      val mode =
-        try {
-          Anime4KManager.Mode.valueOf(modeStr)
-        } catch (e: IllegalArgumentException) {
-          Anime4KManager.Mode.OFF
-        }
-
-      val selection =
-        selectRuntimeStableAnime4K(
-          mode = mode,
-          quality = decoderPreferences.anime4kQuality.get(),
-          enableIn4k = decoderPreferences.anime4kIn4k.get(),
-        )
-      selection.reason?.let { reason ->
-        Log.i(TAG, "Anime4K thermal guard: $reason")
-      }
-      if (selection.mode == Anime4KManager.Mode.OFF) {
-        clearAnime4KShaders()
-        return
-      }
-
-      anime4kManager.setPostFilters(
-        darken = decoderPreferences.anime4kDarken.get(),
-        thin = decoderPreferences.anime4kThin.get(),
-        deblur = decoderPreferences.anime4kDeblur.get(),
-      )
-      if (applyAnime4KShaderChain(anime4kManager, selection.mode, selection.quality)) {
-        applyAnime4KStabilityOptions(useVulkan = useVulkan)
-      } else {
-        Log.w(
-          TAG,
-          "Anime4K shader chain is empty for mode=${selection.mode} quality=${selection.quality}",
-        )
-      }
-    }.onFailure {
-      Log.w(TAG, "Failed to apply Anime4K shaders", it)
-    }
-  }
-
   private fun preferredHwdecMode(usesVulkan: Boolean): String =
     RendererBackendPolicy.preferredHwdecMode(
       hardwareDecodingEnabled = decoderPreferences.tryHWDecoding.get(),
@@ -1263,7 +1171,7 @@ class MPVView(
     )
 
   /**
-   * FongMi build: moves the playing video to the renderer the gpu-next, Vulkan and Anime4K settings
+   * FongMi build: moves the playing video to the renderer the gpu-next and Vulkan settings
    * now select, without recreating the core. Null when the renderer already matches, else whether
    * mpv switched. Blocks while mpv rebuilds the output, so call it off the main thread.
    */
@@ -1283,7 +1191,6 @@ class MPVView(
           !PlaybackSession.decoderAvailability.value.let {
             it.generation == PlaybackSession.state.value.generation && it.embedUnavailable
           },
-        anime4kEnabled = decoderPreferences.enableAnime4K.get() && decoderPreferences.anime4kMode.get() != "OFF",
         gpuNextEnabled = decoderPreferences.gpuNext.get(),
         vulkanEnabled =
           RendererBackendPolicy.canUseVulkan(
@@ -1343,7 +1250,6 @@ class MPVView(
    */
   private fun selectRenderBackend(
     mediaCodecEmbed: Boolean,
-    anime4kEnabled: Boolean,
     gpuNextEnabled: Boolean,
     vulkanEnabled: Boolean,
   ): RenderBackendSelection {
@@ -1356,26 +1262,12 @@ class MPVView(
       )
     }
 
-    if (anime4kEnabled && gpuNextEnabled && !vulkanEnabled) {
-      return RenderBackendSelection(
-        vo = "gpu",
-        gpuApi = "opengl",
-        gpuContext = "android",
-        reason = "Anime4K with gpu-next but without Vulkan is unsupported: fallback to legacy gpu/opengl",
-      )
-    }
-
     if (gpuNextEnabled && vulkanEnabled) {
       return RenderBackendSelection(
         vo = "gpu-next",
         gpuApi = "vulkan",
         gpuContext = "androidvk",
-        reason =
-          if (anime4kEnabled) {
-            "Anime4K active with gpu-next and Vulkan enabled: keep gpu-next/vulkan path"
-          } else {
-            "gpu-next and Vulkan enabled: use gpu-next/vulkan"
-          },
+        reason = "gpu-next and Vulkan enabled: use gpu-next/vulkan",
       )
     }
 
@@ -1393,12 +1285,7 @@ class MPVView(
         vo = "gpu",
         gpuApi = "vulkan",
         gpuContext = "androidvk",
-        reason =
-          if (anime4kEnabled) {
-            "Anime4K active with legacy gpu and Vulkan enabled: use gpu/vulkan"
-          } else {
-            "Vulkan enabled with legacy gpu selected: use gpu/vulkan"
-          },
+        reason = "Vulkan enabled with legacy gpu selected: use gpu/vulkan",
       )
     }
 
@@ -1406,12 +1293,7 @@ class MPVView(
       vo = "gpu",
       gpuApi = "opengl",
       gpuContext = "android",
-      reason =
-        if (anime4kEnabled) {
-          "Anime4K active with legacy gpu selected: use gpu/opengl"
-        } else {
-          "gpu-next and Vulkan disabled: use gpu/opengl"
-        },
+      reason = "gpu-next and Vulkan disabled: use gpu/opengl",
     )
   }
 }

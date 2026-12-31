@@ -784,7 +784,7 @@ fun GestureHandler(
           var statisticsRemainder = 0f
           val statisticsLineHeight = 24.dp.toPx()
           val brightnessGestureSens = 0.001f
-          // Match the anime4k gesture feel, but snap to whole-number volume steps.
+          // Snap to whole-number volume steps.
           val volumeGestureSens = 0.1f
           val mpvVolumeGestureSens = 0.1f
           var subtitleDragStartY = startPosition.y

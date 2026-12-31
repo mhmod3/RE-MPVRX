@@ -59,7 +59,7 @@ internal data class DecoderAvailability(
     fun mayRecoverEmbed(startupFailed: Boolean, missingSurface: Boolean, terminal: Boolean): Boolean =
       startupFailed && !missingSurface && terminal
 
-    fun fallbackRenderer(gpuNext: Boolean, anime4k: Boolean): String =
-      if (gpuNext && !anime4k) "gpu-next" else "gpu"
+    fun fallbackRenderer(gpuNext: Boolean): String =
+      if (gpuNext) "gpu-next" else "gpu"
   }
 }

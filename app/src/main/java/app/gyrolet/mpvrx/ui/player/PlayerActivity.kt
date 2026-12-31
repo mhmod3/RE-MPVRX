@@ -79,7 +79,6 @@ import app.gyrolet.mpvrx.database.entities.PlaylistEntity
 import app.gyrolet.mpvrx.database.entities.PlaylistItemEntity
 import app.gyrolet.mpvrx.database.repository.NetworkStreamEntryRepository
 import app.gyrolet.mpvrx.databinding.PlayerLayoutBinding
-import app.gyrolet.mpvrx.domain.anime4k.Anime4KManager
 import app.gyrolet.mpvrx.domain.fonts.GoogleFontsRepository
 import app.gyrolet.mpvrx.domain.network.NetworkPlaybackUri
 import app.gyrolet.mpvrx.domain.playbackstate.repository.PlaybackStateRepository
@@ -1872,7 +1871,7 @@ class PlayerActivity :
   }
 
   /**
-   * FongMi build: gpu-next, Vulkan and Anime4K changes made while the player is open move the
+   * FongMi build: gpu-next and Vulkan changes made while the player is open move the
    * playing video to the new renderer instead of waiting for the core to be recreated.
    */
   private fun setupLiveRendererSwitch() {
@@ -1883,7 +1882,6 @@ class PlayerActivity :
         .drop(1)
         .collect {
           if (!canIssueMpvCommands()) return@collect
-          player.applyAnime4KShaders()
           viewModel.refreshHdrScreenOutputForCurrentVideo()
           PlaybackSession.applyDolbyVisionProfile7()
           viewModel.motionInterpolation.refresh()
@@ -1896,9 +1894,7 @@ class PlayerActivity :
         decoderPreferences.mediaCodecEmbed.changes(),
         decoderPreferences.gpuNext.changes(),
         decoderPreferences.useVulkan.changes(),
-        decoderPreferences.enableAnime4K.changes(),
-        decoderPreferences.anime4kMode.changes(),
-      ) { _, _, _, _, _ -> }
+      ) { _, _, _ -> }
         .drop(1)
         .collect {
           if (!canIssueMpvCommands()) return@collect
@@ -1907,7 +1903,6 @@ class PlayerActivity :
           if (switched) {
             // Shaders, HDR output, Dolby Vision handling and the motion core each depend on the
             // renderer: FEL reconstruction in particular only runs on gpu-next/Vulkan.
-            player.applyAnime4KShaders()
             viewModel.refreshHdrScreenOutputForCurrentVideo()
             PlaybackSession.applyDolbyVisionProfile7()
             viewModel.motionInterpolation.refresh()
@@ -3976,7 +3971,7 @@ class PlayerActivity :
         sourceDir = sourceDir,
         destinationDir = shadersDir,
         includeFile = { name -> name.substringAfterLast('.', "").lowercase() in shaderExtensions },
-        protectedNames = Anime4KManager.BUILT_IN_SHADER_FILES,
+        protectedNames = emptySet(),
         deleteMissing = true,
       )
 
@@ -5585,7 +5580,6 @@ class PlayerActivity :
         if (pendingVideoParamRefreshRequiresShaderReload) {
           pendingVideoParamRefreshRequiresShaderReload = false
           withContext(playbackRenderDispatcher) {
-            player.applyAnime4KShaders()
             viewModel.restartHdrScreenOutputAndAmbientIfActive()
           }
         }
@@ -5839,7 +5833,6 @@ class PlayerActivity :
     lifecycleScope.launch {
       withContext(playbackRenderDispatcher) {
         if (!PlaybackSession.isCurrentGeneration(loadGeneration)) return@withContext
-        player.applyAnime4KShaders()
         viewModel.restartHdrScreenOutputAndAmbientIfActive()
       }
     }

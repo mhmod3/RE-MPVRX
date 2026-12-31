@@ -1640,10 +1640,7 @@ object PlaybackSession : MPVLib.EventObserver {
     val previousDolbyOutput = if (DolbyVisionDirect.isBuildSupported &&
       !MpvConfigOverridePolicy.isOwnedByMpvConf("android-dolby-vision-output")
     ) MPVLib.getPropertyString("android-dolby-vision-output") else null
-    val target = DecoderAvailability.fallbackRenderer(
-      decoderPreferences.gpuNext.get(),
-      decoderPreferences.enableAnime4K.get() && decoderPreferences.anime4kMode.get() != "OFF",
-    )
+    val target = DecoderAvailability.fallbackRenderer(decoderPreferences.gpuNext.get())
     attemptedEmbedFallbackGeneration = generation
     ++pictureRecoveryRevision
     val availability = decoderAvailabilityState.value.forTrack(generation, track).failedEmbed()

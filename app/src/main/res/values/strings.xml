@@ -493,7 +493,7 @@
   <string name="pref_mpv_conf_override_decoder">Hardware decoder</string>
   <string name="pref_mpv_conf_override_decoder_summary">Overrides hardware decoder and tuning settings.</string>
   <string name="pref_mpv_conf_override_hdr_shaders">HDR output and shaders</string>
-  <string name="pref_mpv_conf_override_hdr_shaders_summary">Overrides HDR output, Anime4K, and shader settings.</string>
+  <string name="pref_mpv_conf_override_hdr_shaders_summary">Overrides HDR output and shader settings.</string>
   <string name="pref_mpv_conf_override_video_filters">Video filters</string>
   <string name="pref_mpv_conf_override_video_filters_summary">Overrides picture filters, debanding, and transforms.</string>
   <string name="pref_mpv_conf_override_video_geometry">Video geometry</string>
@@ -535,32 +535,6 @@
   <string name="pref_thumbnail_cache_clear_failed">Failed to clear thumbnail cache: %1$s</string>
   <string name="pref_advanced_enable_recently_played_title">Recently Played</string>
   <string name="pref_advanced_enable_recently_played_summary">Track and display recently played videos and playlists</string>
-  <string name="pref_anime4k_title">Anime4K Upscaling</string>
-  <string name="pref_anime4k_summary">Enable Anime4K upscaling filter</string>
-  <string name="pref_anime4k_incompatibility">Anime4K Incompatibility</string>
-  <string name="pref_anime4k_gpu_next_error">Anime4K needs legacy GPU or GPU Next with Vulkan. OpenGL uses legacy GPU.</string>
-  <string name="anime4k_mode_title">Anime4K Presets</string>
-  <string name="pref_anime4k_quality_title">Anime4K quality</string>
-  <!-- Anime4K Modes (Renamed to Presets in UI) -->
-  <string name="anime4k_mode_off">Off</string>
-  <string name="anime4k_mode_a">A</string>
-  <string name="anime4k_mode_b">B</string>
-  <string name="anime4k_mode_c">C</string>
-  <string name="anime4k_mode_a_plus">A+</string>
-  <string name="anime4k_mode_b_plus">B+</string>
-  <string name="anime4k_mode_c_plus">C+</string>
-  <string name="anime4k_mode_artcnn">ArtCNN</string>
-  <string name="anime4k_quality_fast">Fast</string>
-  <string name="anime4k_quality_balanced">Balanced</string>
-  <string name="anime4k_quality_high">High</string>
-  <string name="pref_anime4k_in_4k_title">Enable in 4K Videos</string>
-  <string name="pref_anime4k_in_4k_summary">Enable for 4K/8K video. May increase GPU load and heat.</string>
-  <string name="pref_anime4k_darken_title">Anime4K darken lines</string>
-  <string name="pref_anime4k_darken_summary">Adds line darkening after the main upscaler.</string>
-  <string name="pref_anime4k_thin_title">Anime4K thin lines</string>
-  <string name="pref_anime4k_thin_summary">Adds line thinning after the main upscaler.</string>
-  <string name="pref_anime4k_deblur_title">Anime4K deblur</string>
-  <string name="pref_anime4k_deblur_summary">Adds the DoG deblur pass before darken/thin, costs more GPU time.</string>
   <string name="pref_about_title">About</string>
   <string name="pref_about_summary">Acknowledgments, licenses</string>
   <string name="pref_about_oss_libraries">Libraries</string>
@@ -1214,7 +1188,6 @@
   <!-- ═══════════════════════════════════════════════════════════ -->
   <!-- Decoder Preferences                                        -->
   <!-- ═══════════════════════════════════════════════════════════ -->
-  <string name="pref_anime4k_link">github.com/bloc97/Anime4K</string>
 
   <!-- Motion interpolation (FongMi) -->
   <string name="motion_title">Motion interpolation</string>
@@ -1331,7 +1304,6 @@
   <string name="ui_add_button">Add button</string>
   <string name="pref_add_language">Add Language</string>
   <string name="player_hdr_shaders_unavailable">HDR Toys shaders unavailable</string>
-  <string name="player_anime4k_unavailable">Anime4K shaders unavailable</string>
   <string name="player_ambience_on">Ambience Mode: ON</string>
   <string name="player_ambience_off">Ambience Mode: OFF</string>
   <string name="player_ambient_battery_saver_on">Ambient: Battery Saver ON</string>
@@ -2143,7 +2115,6 @@
   <string name="ui_will_overwrite_existing_button">Will overwrite existing button</string>
   <string name="ui_drag_disabled">Drag disabled</string>
   <string name="ui_buttons_exported_successfully">Buttons exported successfully</string>
-  <string name="ui_anime4k_shaders_options">Anime4K Shaders Options</string>
   <string name="ui_script_name">Script name</string>
   <string name="ui_please_enter_a_file_name">Please enter a file name</string>
   <string name="ui_failed_to_open_output_stream">Failed to open output stream</string>
@@ -3072,7 +3043,6 @@
   <string name="oss_androidx_lifecycle_description">Lifecycle-aware state and ViewModel support for Compose screens.</string>
   <string name="oss_python_description">Embedded Python runtime for online media extraction.</string>
   <string name="oss_ytdlp_description">Online media extractor used for supported streaming links.</string>
-  <string name="oss_anime4k_description">Real-time upscaling and restoration shaders for animated video.</string>
   <string name="oss_hdr_toys_description">HDR tone-mapping, gamut-mapping, and transfer-function shaders.</string>
   <string name="pref_auto_backup_title">Automatic settings backup</string>
   <string name="pref_auto_backup_summary">Back up when the app backgrounds. Keeps seven copies in Configuration/Backup.</string>
