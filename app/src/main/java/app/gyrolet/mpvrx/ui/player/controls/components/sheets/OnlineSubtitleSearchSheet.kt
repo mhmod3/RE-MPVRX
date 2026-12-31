@@ -46,13 +46,11 @@ import androidx.compose.material3.TextButton
 import androidx.compose.material3.TextFieldDefaults
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.rememberSaveable
-import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -71,12 +69,10 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import app.gyrolet.mpvrx.R
-import app.gyrolet.mpvrx.preferences.AiPreferences
 import app.gyrolet.mpvrx.presentation.components.AppComboBoxChip
 import app.gyrolet.mpvrx.presentation.components.PlayerSheet
 import app.gyrolet.mpvrx.presentation.components.RemoteImage
 import app.gyrolet.mpvrx.presentation.components.TrackShape
-import app.gyrolet.mpvrx.repository.ai.AiService
 import app.gyrolet.mpvrx.repository.subtitle.OnlineSubtitle
 import app.gyrolet.mpvrx.repository.subtitle.subdlGroupEpisodeRange
 import app.gyrolet.mpvrx.repository.subtitle.withSelectedSubdlGroupEpisode
@@ -90,10 +86,9 @@ import app.gyrolet.mpvrx.ui.theme.spacing
 import app.gyrolet.mpvrx.utils.media.MediaInfoParser
 import kotlinx.collections.immutable.ImmutableList
 import kotlinx.collections.immutable.toImmutableList
-import kotlinx.coroutines.launch
-import org.koin.compose.koinInject
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.setValue
 import app.gyrolet.mpvrx.presentation.components.AppTextField as OutlinedTextField
-import app.gyrolet.mpvrx.ui.components.AppToast as Toast
 
 sealed class OnlineSubtitleItem {
   data class OnlineTrack(
@@ -173,10 +168,7 @@ fun OnlineSubtitleSearchSheet(
       val mediaInfo = remember(mediaTitle) { MediaInfoParser.parse(mediaTitle) }
       var searchQuery by rememberSaveable(mediaTitle) { mutableStateOf(mediaInfo.title) }
       var submittedQuery by rememberSaveable(mediaTitle) { mutableStateOf(mediaInfo.title) }
-      val aiPreferences = koinInject<AiPreferences>()
-      val aiService = koinInject<AiService>()
       val scope = rememberCoroutineScope()
-      var isAiFormatting by remember { mutableStateOf(false) }
 
       // Build the detected info string for display
       val detectedInfo =
@@ -207,42 +199,7 @@ fun OnlineSubtitleSearchSheet(
         keyboardController?.hide()
       }
 
-      fun formatWithAi() {
-        val input = if (searchQuery.isNotBlank()) searchQuery else mediaInfo.title
-        if (input.isBlank()) {
-          Toast
-            .makeText(
-              context,
-              context.getString(app.gyrolet.mpvrx.R.string.ui_search_query_is_empty),
-              Toast.LENGTH_SHORT,
-            ).show()
-          return
-        }
-        scope.launch {
-          isAiFormatting = true
-          aiService
-            .formatTitleForSubtitleSearch(input)
-            .onSuccess { formatted ->
-              searchQuery = formatted
-              submittedQuery = formatted
-              onSearchMedia(formatted)
-              keyboardController?.hide()
-            }.onFailure { e ->
-              Toast
-                .makeText(
-                  context,
-                  context.getString(
-                    R.string.toast_ai_format_failed,
-                    e.message ?: context.getString(R.string.generic_unknown_error),
-                  ),
-                  Toast.LENGTH_SHORT,
-                ).show()
-            }
-          isAiFormatting = false
-        }
-      }
-
-      val busy = isSearching || isDownloading || isSearchingMedia || isAiFormatting
+      val busy = isSearching || isDownloading || isSearchingMedia
       Row(
         modifier = Modifier.fillMaxWidth().padding(horizontal = 8.dp, vertical = if (isImeVisible) 0.dp else 8.dp),
         verticalAlignment = Alignment.CenterVertically,
@@ -309,11 +266,6 @@ fun OnlineSubtitleSearchSheet(
                   Icon(Icons.RoundedFilled.Refresh, contentDescription = null, modifier = Modifier.size(18.dp))
                   Spacer(Modifier.width(6.dp))
                   Text(detectedInfo, maxLines = 1, modifier = Modifier.basicMarquee())
-                }
-              }
-              if (aiPreferences.enabled.get() && aiPreferences.subtitleFormatWithAi.get()) {
-                TextButton(onClick = { formatWithAi() }, enabled = !busy) {
-                  Text(stringResource(R.string.pref_ai_search_title))
                 }
               }
             }

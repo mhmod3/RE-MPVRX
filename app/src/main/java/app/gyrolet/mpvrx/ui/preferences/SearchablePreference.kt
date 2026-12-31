@@ -1664,146 +1664,6 @@ object SearchablePreferences {
       )
 
       // AI / Intelligence
-      add(
-        SearchablePreference(
-          titleRes = R.string.pref_section_ai_title,
-          summary = "Offline speech recognition, optional text translation and renaming",
-          keywords =
-            listOf(
-              "ai",
-              "opencode",
-              "groq",
-              "openai",
-              "anthropic",
-              "together",
-              "openrouter",
-              "machine learning",
-              "intelligence",
-            ),
-          category = "AI",
-          screen = AiIntegrationScreen,
-          targetRes = R.string.pref_section_ai_title,
-        ),
-      )
-      add(
-        SearchablePreference(
-          titleRes = R.string.pref_ai_provider_title,
-          summary =
-            "Choose OpenCode, Groq, OpenAI, Anthropic, OpenRouter, Together, or a custom OpenAI-compatible provider",
-          keywords =
-            listOf(
-              "provider",
-              "opencode",
-              "groq",
-              "openai",
-              "anthropic",
-              "together",
-              "openrouter",
-              "custom",
-              "compatible",
-              "base url",
-              "local",
-              "offline",
-              "api",
-            ),
-          category = "AI",
-          screen = AiIntegrationScreen,
-        ),
-      )
-      add(
-        SearchablePreference(
-          titleRes = R.string.search_api_key_config_title,
-          summary = "Enter and verify your AI provider API key",
-          keywords = listOf("api key", "key", "authentication", "token", "verify", "opencode", "groq", "openai"),
-          category = "AI",
-          screen = AiIntegrationScreen,
-        ),
-      )
-      add(
-        SearchablePreference(
-          titleRes = R.string.pref_custom_openai_base_url_title,
-          summaryRes = R.string.pref_custom_openai_base_url_summary,
-          keywords =
-            listOf(
-              "custom",
-              "openai",
-              "compatible",
-              "base url",
-              "endpoint",
-              "self hosted",
-              "ollama",
-              "lm studio",
-            ),
-          category = "AI",
-          screen = AiIntegrationScreen,
-          targetRes = R.string.pref_ai_provider_title,
-        ),
-      )
-      add(
-        SearchablePreference(
-          titleRes = R.string.pref_custom_openai_key_title,
-          summaryRes = R.string.pref_custom_openai_key_summary,
-          keywords = listOf("custom", "openai", "api key", "authentication", "token"),
-          category = "AI",
-          screen = AiIntegrationScreen,
-          targetRes = R.string.pref_ai_provider_title,
-        ),
-      )
-      add(
-        SearchablePreference(
-          titleRes = R.string.pref_custom_openai_model_title,
-          summaryRes = R.string.pref_custom_openai_model_summary,
-          keywords = listOf("custom", "openai", "model id", "manual", "discovery"),
-          category = "AI",
-          screen = AiIntegrationScreen,
-          targetRes = R.string.pref_ai_provider_title,
-        ),
-      )
-      add(
-        SearchablePreference(
-          titleRes = R.string.search_ai_model_selection_title,
-          summary = "Fetch and select which AI model to use",
-          keywords = listOf("model", "llm", "opencode", "gpt", "claude", "mixtral", "deepseek", "selection"),
-          category = "AI",
-          screen = AiIntegrationScreen,
-        ),
-      )
-      add(
-        SearchablePreference(
-          titleRes = R.string.pref_ai_rename_title,
-          summary = "Use AI to generate clean filenames for bulk rename operations",
-          keywords = listOf("rename", "bulk", "filename", "clean", "ai", "organize"),
-          category = "AI",
-          screen = AiIntegrationScreen,
-        ),
-      )
-      add(
-        SearchablePreference(
-          titleRes = R.string.pref_ai_search_title,
-          summary = "Auto-format video titles for Wyzie/SubHub subtitle search",
-          keywords = listOf("subtitle", "search", "format", "wyzie", "subhub", "title", "ai"),
-          category = "AI",
-          screen = AiIntegrationScreen,
-        ),
-      )
-      add(
-        SearchablePreference(
-          titleRes = R.string.pref_translation_section,
-          summary = "Translate external subtitles using AI with auto-translate target languages",
-          keywords = listOf("translation", "translate", "subtitle", "language", "auto", "target"),
-          category = "AI",
-          screen = AiIntegrationScreen,
-        ),
-      )
-      add(
-        SearchablePreference(
-          titleRes = R.string.search_custom_ai_prompts_title,
-          summary = "Override default instructions for rename, translation, and formatting tasks",
-          keywords = listOf("prompt", "custom", "instructions", "override", "rename", "translate", "format"),
-          category = "AI",
-          screen = AiIntegrationScreen,
-        ),
-      )
 
       // Settings added after the original catalog. Keep route metadata beside each entry so
       // search coverage and exact lazy-list navigation cannot drift independently.
@@ -2335,25 +2195,6 @@ object SearchablePreferences {
         )
       }
 
-      addSearchEntries(
-        category = "AI",
-        screen = AiIntegrationScreen,
-        anchorItemIndex = 0,
-        SearchEntrySpec(R.string.pref_ai_enabled_title, listOf("ai", "enable", "disable", "features")),
-        SearchEntrySpec(
-          R.string.pref_enable_translation_title,
-          listOf("subtitle", "translation", "enable", "language"),
-        ),
-        SearchEntrySpec(
-          R.string.ui_auto_translate_target_languages,
-          listOf("subtitle", "translation", "target", "languages"),
-          R.string.pref_translation_section,
-        ),
-        SearchEntrySpec(
-          R.string.pref_override_instructions_title,
-          listOf("ai", "prompt", "override", "instructions", "custom"),
-        ),
-      )
 
       addSearchEntries(
         category = "Media Servers",
@@ -2550,41 +2391,6 @@ object SearchablePreferences {
         SearchEntrySpec(
           R.string.pref_floating_lyrics_title,
           listOf("floating", "lyrics", "overlay", "pill", "background"),
-        ),
-      )
-      addSearchEntries(
-        category = "AI",
-        screen = AiIntegrationScreen,
-        anchorItemIndex = 15,
-        SearchEntrySpec(
-          R.string.pref_custom_rename_prompt_label,
-          listOf("ai", "custom", "rename", "prompt"),
-          R.string.pref_override_instructions_title,
-        ),
-        SearchEntrySpec(
-          R.string.pref_custom_translation_prompt_label,
-          listOf("ai", "custom", "translation", "prompt"),
-          R.string.pref_override_instructions_title,
-        ),
-        SearchEntrySpec(
-          R.string.pref_custom_format_prompt_label,
-          listOf("ai", "custom", "subtitle", "format", "prompt"),
-          R.string.pref_override_instructions_title,
-        ),
-        SearchEntrySpec(
-          R.string.pref_verify_key,
-          listOf("ai", "api", "key", "verify"),
-          R.string.search_api_key_config_title,
-        ),
-        SearchEntrySpec(
-          R.string.pref_fetch_models,
-          listOf("ai", "model", "fetch"),
-          R.string.search_ai_model_selection_title,
-        ),
-        SearchEntrySpec(
-          R.string.pref_check_model_access,
-          listOf("ai", "model", "verify", "access"),
-          R.string.search_ai_model_selection_title,
         ),
       )
       addSearchEntries(
@@ -2928,17 +2734,6 @@ object SearchablePreferences {
         screen = FoldersPreferencesScreen,
       ),
       SearchablePreference(
-        titleRes = R.string.pref_section_ai_title,
-        summaryRes = R.string.pref_section_ai_summary,
-        keywords =
-          listOf(
-            "enable provider opencode groq openai anthropic openrouter together api key model verify",
-            "rename subtitle format translation language output prompt custom auto translate",
-          ),
-        category = "AI",
-        screen = AiIntegrationScreen,
-      ),
-      SearchablePreference(
         titleRes = R.string.pref_media_servers_title,
         summaryRes = R.string.pref_media_servers_summary,
         keywords = listOf("jellyfin seerr jellyseerr overseerr media server streaming remote music player"),
@@ -2997,7 +2792,7 @@ object SearchablePreferences {
   // Play builds omit AI, P2P and lyrics translation, so their settings must not surface.
   private fun SearchablePreference.isAvailable(): Boolean =
     !app.gyrolet.mpvrx.BuildConfig.IS_PLAY_STORE_BUILD ||
-      (screen != AiIntegrationScreen && titleRes?.let(playStoreHiddenTitles::contains) != true)
+      (titleRes?.let(playStoreHiddenTitles::contains) != true)
 
   internal fun forScreens(screens: Set<Screen>): List<SearchablePreference> =
     (staticPreferences + screenFallbackPreferences)

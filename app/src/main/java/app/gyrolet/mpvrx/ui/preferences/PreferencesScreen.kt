@@ -441,20 +441,6 @@ object PreferencesScreen : ScrollableSettingsScreen {
           ),
       ),
       SettingsSection(
-        title = stringResource(R.string.pref_section_ai),
-        tint = colorScheme.onTertiaryContainer,
-        iconContainerColor = colorScheme.tertiaryContainer,
-        items =
-          listOf(
-            SettingsDestination(
-              title = stringResource(R.string.pref_section_ai_title),
-              summary = stringResource(R.string.pref_section_ai_summary),
-              icon = Icons.RoundedFilled.AutoAwesome,
-              screen = AiIntegrationScreen,
-            ),
-          ),
-      ),
-      SettingsSection(
         title = stringResource(R.string.pref_section_advanced),
         tint = colorScheme.onPrimaryContainer,
         iconContainerColor = colorScheme.primaryContainer,
