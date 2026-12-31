@@ -54,9 +54,8 @@ class DecoderAvailabilityTest {
   }
 
   @Test
-  fun fallbackUsesGpuNextPreferenceUnlessAnime4kRequiresLegacyGpu() {
-    assertEquals("gpu-next", DecoderAvailability.fallbackRenderer(true, false))
-    assertEquals("gpu", DecoderAvailability.fallbackRenderer(false, false))
-    assertEquals("gpu", DecoderAvailability.fallbackRenderer(true, true))
+  fun fallbackFollowsGpuNextPreference() {
+    assertEquals("gpu-next", DecoderAvailability.fallbackRenderer(true))
+    assertEquals("gpu", DecoderAvailability.fallbackRenderer(false))
   }
 }

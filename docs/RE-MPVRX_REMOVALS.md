@@ -20,7 +20,6 @@ Every removal is a full deletion (code, resources, manifest entries, Gradle depe
 | Statistics translation pipeline | `ui/player/StatisticsTranslations.kt`, `PlaybackSession.updateStatisticsLanguage`, its calls in `App` and `MPVView`, and `values/stats.xml`'s `stats_lua_labels` array with its 250 `stats_lua_*` label strings. The Lua overlay falls back to English when no labels are supplied (`labels[text] or text`). |
 
 ### Pending (Level 1)
-- Anime4K (presets, tiers, 4K/8K guard, thermal throttling)
 - Ambient Mode (GLOW, FRAME_EXTEND, shader cache)
 - Sora Code Editor (keep Config Editor)
 - Custom User Buttons (Lua/JS runtime, Lua modules)
@@ -43,6 +42,19 @@ Every removal is a full deletion (code, resources, manifest entries, Gradle depe
 ### Known leftovers (to clean up with their owning feature)
 - `assets/mpv/stats.lua` still observes `user-data/mpvrx/statistics-language`. It is inert without the property and will be removed with the statistics overlay refactor.
 - `CHANGE_WIFI_MULTICAST_STATE` is kept because `LocalServerDiscovery` uses it.
+
+## Anime4K removed
+- Deleted: `domain/anime4k/` (manager and shader catalog), `ui/player/anime4k/` (playback helpers and UI state), and `assets/shaders/anime4k/` (all 25 GLSL files).
+- Decoder settings: removed the Anime4K switch, the "shader options" group (4K toggle, quality, darken, thin, deblur), the GPU Next incompatibility warning, and the Anime4K branch of the Vulkan toggle. Removed the `DecoderPreferences` Anime4K keys. Stored values stay in the preference file but are no longer read.
+- Player: removed the Anime4K presets section from the More sheet, both the narrow and the wide layouts. Removed `PlayerViewModel.selectAnime4KMode` and the `anime4KUiState` flow, the `MPVView` shader application, and the live renderer-switch triggers.
+- Smart Render Backend is kept. `selectRenderBackend` no longer takes an Anime4K input, so the Anime4K-only fallback (gpu-next without Vulkan falls back to gpu/opengl) is gone. The normal gpu-next/opengl and gpu/opengl paths are unchanged.
+- `DecoderAvailability.fallbackRenderer` takes only the gpu-next flag.
+- Removed `ThermalMonitor.shouldThrottleAnime4K` (it has no other caller). Thermal budgets are removed separately in Level 2.
+- mpv.conf override: removed the Anime4K feature set (`MpvConfigControlledFeatures.ANIME4K`). The HDR and shader override text no longer names Anime4K.
+- Removed 29 `anime4k_*` / `pref_anime4k_*` / `oss_anime4k_description` strings (none had remaining references), the Anime4K entry in the About open-source list, and the settings-search entries and anchors.
+- `protectedNames` in the shader sync is now `emptySet()`, because the built-in Anime4K shader names it protected no longer exist.
+- Tests: `DecoderAvailabilityTest` now checks the single-argument fallback. `PlaybackStatePersistenceTest` uses `custom-a.glsl` as its sample name instead of `anime4k.glsl`.
+- Kept: `PostProcessingShaderBuilder` says its Eden Denoise port is Anime4K-derived. That is attribution for the algorithm and stays.
 
 ## CI workflow trimmed
 - `.github/workflows/build.yml` now has one job that builds `assembleStandardRelease -PtargetAbi=arm64-v8a` and uploads the arm64-v8a APK. The FongMi, No Vulkan, Play Store APK, and Play Store bundle matrix entries, the universal/x86/x86_64/armeabi-v7a outputs, the flavor-output checks, and the APK signing step are gone.

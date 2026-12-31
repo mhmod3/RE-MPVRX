@@ -45,7 +45,6 @@ import androidx.compose.ui.text.style.TextDecoration
 import androidx.compose.ui.unit.dp
 import app.gyrolet.mpvrx.BuildConfig
 import app.gyrolet.mpvrx.R
-import app.gyrolet.mpvrx.domain.anime4k.Anime4KManager
 import app.gyrolet.mpvrx.domain.motion.MotionInterpolation
 import app.gyrolet.mpvrx.preferences.AdvancedPreferences
 import app.gyrolet.mpvrx.preferences.AppearancePreferences
@@ -88,7 +87,6 @@ object DecoderPreferencesScreen : ScrollableSettingsScreen {
     val profileConfigOwned = "profile" in configOwnedOptions
     val rendererBackendConfigOwned = setOf("gpu-api", "gpu-context").any(configOwnedOptions::contains)
     val decoderConfigOwned = MpvConfigControlledFeatures.HARDWARE_DECODER.any(configOwnedOptions::contains)
-    val shadersConfigOwned = MpvConfigControlledFeatures.ANIME4K.any(configOwnedOptions::contains)
     val debandingConfigOwned =
       setOf("vf", "deband", "deband-iterations", "deband-threshold", "deband-range", "deband-grain")
         .any(configOwnedOptions::contains)
@@ -100,7 +98,6 @@ object DecoderPreferencesScreen : ScrollableSettingsScreen {
     val isDeviceVulkanSupported = remember { VulkanCapabilities.isDeviceSupported(context) }
     val isVulkanSupported = BuildConfig.MPV_SUPPORTS_VULKAN && isDeviceVulkanSupported
     var showGpuNextWarning by remember { mutableStateOf(false) }
-    var anime4kExpanded by remember { mutableStateOf(false) }
     val mediaCodecEmbed by preferences.mediaCodecEmbed.collectAsState()
     val useVulkan by preferences.useVulkan.collectAsState()
 
@@ -198,9 +195,6 @@ object DecoderPreferencesScreen : ScrollableSettingsScreen {
               showGpuNextWarning = true
             } else {
               preferences.gpuNext.set(enabled)
-              if (enabled && !useVulkan) { // Only disable Anime4K if Vulkan is disabled
-                preferences.enableAnime4K.set(false)
-              }
             }
           },
           title = { Text(stringResource(R.string.pref_decoder_gpu_next_title)) },
@@ -224,30 +218,11 @@ object DecoderPreferencesScreen : ScrollableSettingsScreen {
               Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 Text(stringResource(R.string.pref_decoder_gpu_next_warning))
                 Text(stringResource(R.string.pref_decoder_gpu_next_purple_screen_fix))
-
-                Surface(
-                  color = MaterialTheme.colorScheme.errorContainer,
-                  shape = MaterialTheme.shapes.small,
-                ) {
-                  Column(modifier = Modifier.padding(8.dp)) {
-                    Text(
-                      text = stringResource(R.string.pref_anime4k_incompatibility),
-                      style = MaterialTheme.typography.titleSmall,
-                      color = MaterialTheme.colorScheme.onErrorContainer,
-                    )
-                    Text(
-                      text = stringResource(R.string.pref_anime4k_gpu_next_error),
-                      style = MaterialTheme.typography.bodySmall,
-                      color = MaterialTheme.colorScheme.onErrorContainer,
-                    )
-                  }
-                }
               }
             },
             confirmButton = {
               Button(onClick = {
                 preferences.gpuNext.set(true)
-                preferences.enableAnime4K.set(false) // Ensure Anime4K is disabled on confirmation
                 showGpuNextWarning = false
               }) {
                 Text(stringResource(R.string.pref_decoder_gpu_next_enable_anyway))
@@ -269,15 +244,6 @@ object DecoderPreferencesScreen : ScrollableSettingsScreen {
           onValueChange = { enabled ->
             if (isVulkanSupported) {
               preferences.useVulkan.set(enabled)
-              // When Vulkan is disabled, ensure Anime4K and GPU Next are not both enabled
-              if (!enabled) {
-                val anime4kEnabled = preferences.enableAnime4K.get()
-                val gpuNextEnabled = preferences.gpuNext.get()
-                if (anime4kEnabled && gpuNextEnabled) {
-                  // Disable GPU Next to keep Anime4K
-                  preferences.gpuNext.set(false)
-                }
-              }
             }
           },
           enabled = isVulkanSupported && !rendererBackendConfigOwned && !mediaCodecEmbed,
@@ -376,176 +342,6 @@ object DecoderPreferencesScreen : ScrollableSettingsScreen {
           },
         )
 
-        PreferenceDivider()
-
-        val enableAnime4K by preferences.enableAnime4K.collectAsState()
-        SwitchPreference(
-          modifier = Modifier.settingsSearchTarget(R.string.pref_anime4k_title),
-          value = enableAnime4K && !mediaCodecEmbed,
-          enabled = !shadersConfigOwned && !mediaCodecEmbed,
-          onValueChange = { enabled ->
-            preferences.enableAnime4K.set(enabled)
-            if (enabled && !useVulkan) {
-              preferences.gpuNext.set(false)
-            }
-            if (enabled) {
-              anime4kExpanded = true
-            }
-          },
-          title = { Text(stringResource(R.string.pref_anime4k_title)) },
-          summary = {
-            Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
-              if (mediaCodecEmbed) {
-                DecoderSettingNote(R.string.pref_decoder_mediacodec_embed_blocks)
-              } else {
-                Text(
-                  stringResource(R.string.pref_anime4k_summary),
-                  color = MaterialTheme.colorScheme.onSurfaceVariant,
-                )
-              }
-              Text(
-                text =
-                  androidx.compose.ui.res
-                    .stringResource(app.gyrolet.mpvrx.R.string.pref_anime4k_link),
-                color = MaterialTheme.colorScheme.primary,
-                style = MaterialTheme.typography.bodySmall,
-                textDecoration = TextDecoration.Underline,
-                modifier =
-                  Modifier.clickable {
-                    val intent = Intent(Intent.ACTION_VIEW, Uri.parse("https://github.com/bloc97/Anime4K"))
-                    context.startActivity(intent)
-                  },
-              )
-            }
-          },
-        )
-
-        if (!embeddedInPlayer && enableAnime4K && !shadersConfigOwned && !mediaCodecEmbed) {
-          val rotationState by animateFloatAsState(
-            targetValue = if (anime4kExpanded) 180f else 0f,
-            label = "anime4k_chevron_rotation",
-          )
-
-          PreferenceDivider()
-
-          Column(modifier = Modifier.fillMaxWidth()) {
-            Column {
-              Row(
-                modifier =
-                  Modifier
-                    .fillMaxWidth()
-                    .clickable { anime4kExpanded = !anime4kExpanded }
-                    .padding(
-                      horizontal = SettingsLayout.rowHorizontalPadding,
-                      vertical = SettingsLayout.rowVerticalPadding,
-                    ),
-                horizontalArrangement = Arrangement.SpaceBetween,
-                verticalAlignment = Alignment.CenterVertically,
-              ) {
-                Text(
-                  text =
-                    androidx.compose.ui.res.stringResource(
-                      app.gyrolet.mpvrx.R.string.ui_anime4k_shaders_options,
-                    ),
-                  style = MaterialTheme.typography.bodyLargeEmphasized,
-                  color = MaterialTheme.colorScheme.onSurface,
-                )
-                Icon(
-                  Icons.RoundedFilled.KeyboardArrowDown,
-                  contentDescription = if (anime4kExpanded) "Collapse" else "Expand",
-                  tint = MaterialTheme.colorScheme.onSurfaceVariant,
-                  modifier = Modifier.graphicsLayer { rotationZ = rotationState },
-                )
-              }
-
-              AnimatedVisibility(visible = anime4kExpanded) {
-                Column {
-                  val anime4kIn4k by preferences.anime4kIn4k.collectAsState()
-                  SwitchPreference(
-                    modifier = Modifier.settingsSearchTarget(R.string.pref_anime4k_in_4k_title),
-                    value = anime4kIn4k,
-                    onValueChange = { preferences.anime4kIn4k.set(it) },
-                    title = { Text(stringResource(R.string.pref_anime4k_in_4k_title)) },
-                    summary = {
-                      Text(
-                        stringResource(R.string.pref_anime4k_in_4k_summary),
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                      )
-                    },
-                  )
-
-                  PreferenceDivider()
-
-                  val anime4kQuality by preferences.anime4kQuality.collectAsState()
-                  ExpressivePreferenceItem {
-                    ListPreference(
-                      modifier = Modifier.settingsSearchTarget(R.string.pref_anime4k_quality_title),
-                      value = anime4kQuality,
-                      onValueChange = { preferences.anime4kQuality.set(it) },
-                      values = Anime4KManager.Quality.entries,
-                      valueToText = { AnnotatedString(context.getString(it.titleRes)) },
-                      title = { Text(stringResource(R.string.pref_anime4k_quality_title)) },
-                      summary = {
-                        Text(
-                          stringResource(anime4kQuality.titleRes),
-                          color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        )
-                      },
-                    )
-                  }
-
-                  PreferenceDivider()
-
-                  val anime4kDarken by preferences.anime4kDarken.collectAsState()
-                  SwitchPreference(
-                    modifier = Modifier.settingsSearchTarget(R.string.pref_anime4k_darken_title),
-                    value = anime4kDarken,
-                    onValueChange = { preferences.anime4kDarken.set(it) },
-                    title = { Text(stringResource(R.string.pref_anime4k_darken_title)) },
-                    summary = {
-                      Text(
-                        stringResource(R.string.pref_anime4k_darken_summary),
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                      )
-                    },
-                  )
-
-                  PreferenceDivider()
-
-                  val anime4kThin by preferences.anime4kThin.collectAsState()
-                  SwitchPreference(
-                    modifier = Modifier.settingsSearchTarget(R.string.pref_anime4k_thin_title),
-                    value = anime4kThin,
-                    onValueChange = { preferences.anime4kThin.set(it) },
-                    title = { Text(stringResource(R.string.pref_anime4k_thin_title)) },
-                    summary = {
-                      Text(
-                        stringResource(R.string.pref_anime4k_thin_summary),
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                      )
-                    },
-                  )
-
-                  PreferenceDivider()
-
-                  val anime4kDeblur by preferences.anime4kDeblur.collectAsState()
-                  SwitchPreference(
-                    modifier = Modifier.settingsSearchTarget(R.string.pref_anime4k_deblur_title),
-                    value = anime4kDeblur,
-                    onValueChange = { preferences.anime4kDeblur.set(it) },
-                    title = { Text(stringResource(R.string.pref_anime4k_deblur_title)) },
-                    summary = {
-                      Text(
-                        stringResource(R.string.pref_anime4k_deblur_summary),
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                      )
-                    },
-                  )
-                }
-              }
-            }
-          }
-        }
       }
       if (MotionInterpolation.isBuildSupported) {
         PreferenceSectionHeader(title = stringResource(R.string.motion_title))

@@ -1107,16 +1107,6 @@ object SearchablePreferences {
           screen = DecoderPreferencesScreen,
         ),
       )
-      add(
-        SearchablePreference(
-          titleRes = R.string.pref_anime4k_title,
-          summaryRes = R.string.pref_anime4k_summary,
-          keywords = listOf("anime4k", "upscale", "shader", "anime", "upscale"),
-          category = "Decoder",
-          screen = DecoderPreferencesScreen,
-        ),
-      )
-
       // Subtitle preferences
       add(
         SearchablePreference(
@@ -2169,34 +2159,9 @@ object SearchablePreferences {
         anchorItemIndex = 1,
         SearchEntrySpec(R.string.pref_decoder_profile_title, listOf("mpv", "profile", "fast", "quality", "decoder")),
         SearchEntrySpec(
-          R.string.pref_anime4k_in_4k_title,
-          listOf("anime4k", "4k", "upscale"),
-          R.string.pref_anime4k_title,
-        ),
-        SearchEntrySpec(
           R.string.pref_decoder_gpu_next_enable_title,
           listOf("gpu-next", "vulkan", "decoder", "enable"),
           R.string.pref_decoder_gpu_next_title,
-        ),
-        SearchEntrySpec(
-          R.string.pref_anime4k_quality_title,
-          listOf("anime4k", "quality", "shader"),
-          R.string.pref_anime4k_title,
-        ),
-        SearchEntrySpec(
-          R.string.pref_anime4k_darken_title,
-          listOf("anime4k", "darken", "lines"),
-          R.string.pref_anime4k_title,
-        ),
-        SearchEntrySpec(
-          R.string.pref_anime4k_thin_title,
-          listOf("anime4k", "thin", "lines"),
-          R.string.pref_anime4k_title,
-        ),
-        SearchEntrySpec(
-          R.string.pref_anime4k_deblur_title,
-          listOf("anime4k", "deblur", "sharp"),
-          R.string.pref_anime4k_title,
         ),
       )
       if (MotionInterpolation.isBuildSupported) {
@@ -2976,7 +2941,7 @@ object SearchablePreferences {
         keywords =
           listOf(
             "profile hardware software decoding mediacodec gpu next vulkan hdr sdr yuv420p",
-            "deband iterations threshold range grain brightness saturation gamma contrast hue sharpness anime4k restore upscale darken thin deblur",
+            "deband iterations threshold range grain brightness saturation gamma contrast hue sharpness",
           ),
         category = "Decoder",
         screen = DecoderPreferencesScreen,

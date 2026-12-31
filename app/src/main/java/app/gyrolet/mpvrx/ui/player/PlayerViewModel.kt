@@ -31,7 +31,6 @@ import androidx.lifecycle.viewModelScope
 import app.gyrolet.mpvrx.R
 import app.gyrolet.mpvrx.data.network.client.NetworkMimeTypes
 import app.gyrolet.mpvrx.data.network.proxy.NetworkStreamingProxy
-import app.gyrolet.mpvrx.domain.anime4k.Anime4KManager
 import app.gyrolet.mpvrx.domain.hdr.HdrToysManager
 import app.gyrolet.mpvrx.domain.lyrics.LyricsDraft
 import app.gyrolet.mpvrx.domain.lyrics.LyricsSourceType
@@ -65,11 +64,6 @@ import app.gyrolet.mpvrx.repository.subtitle.OnlineSubtitleSearchMode
 import app.gyrolet.mpvrx.repository.subtitle.OnlineSubtitleSearchRequest
 import app.gyrolet.mpvrx.repository.wyzie.WyzieSearchRepository
 import app.gyrolet.mpvrx.ui.player.ScriptCurlBridge
-import app.gyrolet.mpvrx.ui.player.anime4k.Anime4KUiState
-import app.gyrolet.mpvrx.ui.player.anime4k.applyAnime4KShaderChain
-import app.gyrolet.mpvrx.ui.player.anime4k.applyAnime4KStabilityOptions
-import app.gyrolet.mpvrx.ui.player.anime4k.clearAnime4KShaders
-import app.gyrolet.mpvrx.ui.player.anime4k.selectRuntimeStableAnime4K
 import app.gyrolet.mpvrx.ui.player.controls.components.panels.toColorHexString
 import app.gyrolet.mpvrx.ui.player.controls.components.sheets.EQ_MAX_DB
 import app.gyrolet.mpvrx.ui.player.controls.components.sheets.EQ_MIN_DB
@@ -215,7 +209,6 @@ class PlayerViewModel(
   private val aiPreferences: app.gyrolet.mpvrx.preferences.AiPreferences by inject()
   private val advancedPreferences: AdvancedPreferences by inject()
   private val decoderPreferences: DecoderPreferences by inject()
-  private val anime4kManager: Anime4KManager by inject()
   private val hdrToysManager: HdrToysManager by inject()
   private val json: Json by inject()
   private val playbackBookmarkDao: app.gyrolet.mpvrx.database.dao.PlaybackBookmarkDao by inject()
@@ -230,46 +223,6 @@ class PlayerViewModel(
   private val introMarkerCachePrefs by lazy {
     appContext.getSharedPreferences(INTRO_MARKER_CACHE_PREFS, Context.MODE_PRIVATE)
   }
-
-  private val initialAnime4KUiState
-    get() =
-      Anime4KUiState(
-        isEnabled = decoderPreferences.enableAnime4K.get(),
-        selectedMode = decoderPreferences.anime4kMode.get(),
-        usesGpuNext = decoderPreferences.gpuNext.get(),
-        usesVulkan = decoderPreferences.useVulkan.get(),
-        enableIn4k = decoderPreferences.anime4kIn4k.get(),
-      )
-
-  private val anime4KPreferenceState =
-    combine(
-      decoderPreferences.enableAnime4K.changes(),
-      decoderPreferences.anime4kMode.changes(),
-      decoderPreferences.gpuNext.changes(),
-      decoderPreferences.useVulkan.changes(),
-      decoderPreferences.anime4kIn4k.changes(),
-    ) { enabled, mode, gpuNext, useVulkan, enableIn4k ->
-      Anime4KUiState(
-        isEnabled = enabled,
-        selectedMode = mode,
-        usesGpuNext = gpuNext,
-        usesVulkan = useVulkan,
-        enableIn4k = enableIn4k,
-      )
-    }
-
-  val anime4KUiState =
-    anime4KPreferenceState
-      .combine(PlaybackSession.propInt["video-params/w"]) { state, width ->
-        state.copy(videoWidth = width ?: 0)
-      }.combine(PlaybackSession.propInt["video-params/h"]) { state, height ->
-        state.copy(videoHeight = height ?: 0)
-      }.distinctUntilChanged()
-      .stateIn(
-        scope = viewModelScope,
-        started = SharingStarted.WhileSubscribed(5_000),
-        initialValue = initialAnime4KUiState,
-      )
 
   // HTTP bridge for Lua/JS scripts — executes curl_request payloads via native libcurl
   private val scriptCurlBridge = ScriptCurlBridge(scope = viewModelScope)
@@ -8726,74 +8679,8 @@ class PlayerViewModel(
     applyHdrScreenOutput(requestedHdrScreenMode())
   }
 
-  fun selectAnime4KMode(mode: Anime4KManager.Mode) {
-    if (MpvConfigOverridePolicy.ownsAny(MpvConfigControlledFeatures.ANIME4K)) {
-      // Shader ownership sits with mpv.conf: the app must not fight it, but say so instead of
-      // silently ignoring the selection while the UI chip suggests otherwise.
-      playerUpdate.value =
-        PlayerUpdates.ShowText(appContext.getString(R.string.mpv_config_owned_message))
-      return
-    }
-    if (mode != Anime4KManager.Mode.OFF && MediaCodecEmbed.blocks(appContext, R.string.pref_anime4k_title)) return
-    // ArtCNN only hooks the LUMA plane, which HW+ frames don't have.
-    if (mode == Anime4KManager.Mode.ARTCNN &&
-      HwPlusGuard.blocks(appContext, R.string.anime4k_mode_artcnn) { selectAnime4KMode(mode) }
-    ) {
-      return
-    }
-    decoderPreferences.anime4kMode.set(mode.name)
-    viewModelScope.launch(Dispatchers.Default) {
-      runCatching {
-        val shouldRefreshShaderStack =
-          if (mode == Anime4KManager.Mode.OFF) {
-            clearAnime4KShaders()
-            true
-          } else {
-            val selection =
-              selectRuntimeStableAnime4K(
-                mode = mode,
-                quality = decoderPreferences.anime4kQuality.get(),
-                enableIn4k = decoderPreferences.anime4kIn4k.get(),
-              )
-            if (selection.mode == Anime4KManager.Mode.OFF) {
-              clearAnime4KShaders()
-              selection.reason?.let { reason ->
-                playerUpdate.value = PlayerUpdates.ShowText(reason)
-              }
-              true
-            } else {
-              anime4kManager.setPostFilters(
-                darken = decoderPreferences.anime4kDarken.get(),
-                thin = decoderPreferences.anime4kThin.get(),
-                deblur = decoderPreferences.anime4kDeblur.get(),
-              )
-              applyAnime4KShaderChain(anime4kManager, selection.mode, selection.quality).also { applied ->
-                if (applied) {
-                  applyAnime4KStabilityOptions(
-                    useVulkan = PlaybackSession.getPropertyString("gpu-api") == "vulkan",
-                  )
-                }
-              }
-            }
-          }
-
-        if (shouldRefreshShaderStack) {
-          restartHdrScreenOutputAndAmbientIfActive()
-        } else {
-          // The chain could not be built (shader files unavailable): the preference was
-          // already written, so tell the user instead of leaving a mode selected that
-          // nothing in mpv actually applied.
-          playerUpdate.value =
-            PlayerUpdates.ShowText(appContext.getString(R.string.player_anime4k_unavailable))
-        }
-      }.onFailure { error ->
-        Log.e(TAG, "Failed to apply Anime4K mode ${mode.name}", error)
-      }
-    }
-  }
-
   /**
-   * Called after Anime4K or file changes so HDR remains layered with the rest of
+   * Called after file changes so HDR remains layered with the rest of
    * the shader stack, then the ambient shader is moved back to the final pass.
    */
   fun restartHdrScreenOutputAndAmbientIfActive() {

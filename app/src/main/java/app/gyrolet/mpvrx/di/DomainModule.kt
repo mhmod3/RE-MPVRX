@@ -9,7 +9,6 @@
 
 package app.gyrolet.mpvrx.di
 
-import app.gyrolet.mpvrx.domain.anime4k.Anime4KManager
 import app.gyrolet.mpvrx.domain.fonts.GoogleFontsRepository
 import app.gyrolet.mpvrx.domain.hdr.HdrToysManager
 import app.gyrolet.mpvrx.domain.hdr.MpvShaderRuntime
@@ -50,7 +49,6 @@ val domainModule =
         cookieJar(get<AndroidCookieJar>())
       }
     }
-    single { Anime4KManager(androidContext()) }
     single<MpvShaderRuntime> { PlaybackSessionShaderRuntime }
     single { MpvConfigCache(androidContext(), get()) }
     single { HdrToysManager(androidContext(), get()) }

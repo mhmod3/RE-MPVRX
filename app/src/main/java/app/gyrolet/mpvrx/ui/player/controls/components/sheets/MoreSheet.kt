@@ -47,7 +47,6 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import app.gyrolet.mpvrx.R
-import app.gyrolet.mpvrx.domain.anime4k.Anime4KManager
 import app.gyrolet.mpvrx.preferences.AdvancedPreferences
 import app.gyrolet.mpvrx.preferences.AudioPreferences
 import app.gyrolet.mpvrx.preferences.DecoderPreferences
@@ -62,7 +61,6 @@ import app.gyrolet.mpvrx.ui.icons.Icons
 import app.gyrolet.mpvrx.ui.player.Debanding
 import app.gyrolet.mpvrx.ui.player.PlaybackSession
 import app.gyrolet.mpvrx.ui.player.VideoFilters
-import app.gyrolet.mpvrx.ui.player.anime4k.Anime4KUiState
 import app.gyrolet.mpvrx.ui.theme.AppConnectedControlShapeTokens
 import app.gyrolet.mpvrx.ui.theme.AppConnectedShapeTokens
 import app.gyrolet.mpvrx.ui.theme.ConnectedLayout
@@ -82,11 +80,8 @@ fun MoreSheet(
   onEnterLuaScriptsPanel: () -> Unit,
   onEnterEqualizerSheet: (() -> Unit)? = null,
   onEnterSettingsPanel: (() -> Unit)? = null,
-  anime4KUiState: Anime4KUiState,
-  onAnime4KModeSelected: (Anime4KManager.Mode) -> Unit,
   filtersEnabled: Boolean = true,
   equalizerEnabled: Boolean = true,
-  anime4KEnabled: Boolean = true,
   showStatistics: Boolean = true,
   modifier: Modifier = Modifier,
 ) {
@@ -193,9 +188,6 @@ fun MoreSheet(
         scriptsHighlighted = enableLuaScripts && selectedLuaScripts.isNotEmpty(),
         scriptsLabel = if (selectedLuaScripts.isEmpty()) "Scripts" else "Scripts (${selectedLuaScripts.size})",
         onEnterSettingsPanel = onEnterSettingsPanel,
-        anime4KUiState = anime4KUiState,
-        anime4KEnabled = anime4KEnabled,
-        onAnime4KModeSelected = onAnime4KModeSelected,
         onStatisticsPageSelected = { page ->
           PlaybackSession.setStatisticsPage(page)
         },
@@ -238,46 +230,6 @@ fun MoreSheet(
                 PlaybackSession.setStatisticsPage(page)
               },
               colors = playbackChipColors(),
-            )
-          }
-        }
-      }
-
-      // Standard Anime4K needs legacy gpu or gpu-next with Vulkan.
-      if (anime4KUiState.isAvailable) {
-        Text(
-          text = stringResource(R.string.anime4k_mode_title),
-          style = MaterialTheme.typography.labelLarge,
-          color = MaterialTheme.colorScheme.onSurfaceVariant,
-        )
-
-        if (anime4KUiState.isHighResolution && !anime4KUiState.enableIn4k) {
-          Text(
-            text =
-              androidx.compose.ui.res.stringResource(
-                app.gyrolet.mpvrx.R.string.ui_not_available_for_4k_8k_video,
-              ),
-            style = MaterialTheme.typography.bodySmall,
-            color = MaterialTheme.colorScheme.error,
-            modifier = Modifier.padding(bottom = 4.dp),
-          )
-        }
-
-        LazyRow(
-          horizontalArrangement = Arrangement.spacedBy(MaterialTheme.spacing.smaller),
-        ) {
-          itemsIndexed(Anime4KManager.Mode.entries, key = { _, mode -> mode.name }) { index, mode ->
-            FilterChip(
-              shape = connectedShape(index, Anime4KManager.Mode.entries.size, ConnectedLayout.Horizontal, tokens = AppConnectedControlShapeTokens),
-              label = { Text(stringResource(mode.titleRes)) },
-              selected = anime4KUiState.selectedMode == mode.name,
-              border = playbackFilterChipBorder(
-                selected = anime4KUiState.selectedMode == mode.name,
-                enabled = anime4KEnabled && (anime4KUiState.allowHighRes || mode == Anime4KManager.Mode.OFF),
-              ),
-              enabled = anime4KEnabled && (anime4KUiState.allowHighRes || mode == Anime4KManager.Mode.OFF),
-              colors = playbackChipColors(),
-              onClick = { onAnime4KModeSelected(mode) },
             )
           }
         }
@@ -330,9 +282,6 @@ private fun MoreOverlayBody(
   scriptsHighlighted: Boolean,
   scriptsLabel: String,
   onEnterSettingsPanel: (() -> Unit)?,
-  anime4KUiState: Anime4KUiState,
-  anime4KEnabled: Boolean,
-  onAnime4KModeSelected: (Anime4KManager.Mode) -> Unit,
   onStatisticsPageSelected: (Int) -> Unit,
 ) {
   val statsLabels =
@@ -343,9 +292,6 @@ private fun MoreOverlayBody(
         else -> stringResource(R.string.player_sheets_stats_page_chip, page)
       }
     }
-  val animeModes = Anime4KManager.Mode.entries
-  val animeLabels = animeModes.map { stringResource(it.titleRes) }
-  val animeSelectedIndex = animeModes.indexOfFirst { it.name == anime4KUiState.selectedMode }.coerceAtLeast(0)
 
   @Composable
   fun toolsColumn(scrollable: Boolean) {
@@ -424,34 +370,11 @@ private fun MoreOverlayBody(
           onSelect = onStatisticsPageSelected,
         )
       }
-      if (anime4KUiState.isAvailable) {
-        Text(
-          text = stringResource(R.string.anime4k_mode_title),
-          style = MaterialTheme.typography.labelLarge,
-          color = MaterialTheme.colorScheme.onSurfaceVariant,
-        )
-        if (anime4KUiState.isHighResolution && !anime4KUiState.enableIn4k) {
-          Text(
-            text = stringResource(R.string.ui_not_available_for_4k_8k_video),
-            style = MaterialTheme.typography.bodySmall,
-            color = MaterialTheme.colorScheme.error,
-          )
-        }
-        MoreOptionGrid(
-          labels = animeLabels,
-          selectedIndex = animeSelectedIndex,
-          columns = 2,
-          enabledFor = { index ->
-            anime4KEnabled && (anime4KUiState.allowHighRes || animeModes[index] == Anime4KManager.Mode.OFF)
-          },
-          onSelect = { index -> onAnime4KModeSelected(animeModes[index]) },
-        )
-      }
     }
   }
 
   BoxWithConstraints(Modifier.fillMaxWidth()) {
-    if (!showStatistics && !anime4KUiState.isAvailable) {
+    if (!showStatistics) {
       toolsColumn(scrollable = true)
     } else if (maxWidth >= 540.dp) {
       // Audio-sheet style: tools in their own column, options in a second column;

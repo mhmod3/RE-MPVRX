@@ -22,7 +22,7 @@ import app.gyrolet.mpvrx.utils.logging.Log
  *
  * Callers sample headroom at a low frequency (e.g. every 10 seconds) and use
  * the result to scale down GPU-intensive workloads — ambient shader sample
- * budgets, Anime4K quality tiers, frame-interpolation complexity — *before*
+ * budgets, frame-interpolation complexity — *before*
  * the OS is forced to hard-throttle CPU/GPU clocks.  Preventing thermal
  * throttling also prevents the visible frame-rate hitching and battery drain
  * that follow sustained SoC heat buildup.
@@ -104,13 +104,4 @@ object ThermalMonitor {
       headroom < 0.80f -> baselineBudget.coerceAtMost(12)
       else -> baselineBudget
     }
-
-  /**
-   * Returns **true** when the device's thermal state is severe enough that
-   * Anime4K should be reduced or disabled to avoid worsening throttling.
-   *
-   * Anime4K requires significant GPU shader compute (especially in HQ/UHQ
-   * modes) and is one of the largest contributors to thermal load.
-   */
-  fun shouldThrottleAnime4K(headroom: Float): Boolean = !headroom.isNaN() && headroom < 0.20f
 }

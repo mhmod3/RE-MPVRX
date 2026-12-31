@@ -1041,13 +1041,6 @@ internal val OPEN_SOURCE_LIBRARIES =
       url = "https://github.com/yt-dlp/yt-dlp",
     ),
     OpenSourceLibrary(
-      name = "Anime4K",
-      artifact = "Anime4K GLSL shaders",
-      descriptionRes = R.string.oss_anime4k_description,
-      license = "MIT",
-      url = "https://github.com/bloc97/Anime4K",
-    ),
-    OpenSourceLibrary(
       name = "HDR Toys",
       artifact = "hdr-toys GLSL shaders",
       descriptionRes = R.string.oss_hdr_toys_description,
