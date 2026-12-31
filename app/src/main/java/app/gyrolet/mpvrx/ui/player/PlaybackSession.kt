@@ -2123,13 +2123,11 @@ object PlaybackSession : MPVLib.EventObserver {
         pendingStopClearQueue = false
       }
       _queue.value = PlaybackQueueReducer.replace(_queue.value, items, currentIndex, isExplicitQueue, isM3u)
-      if (_false) {
-        _queue.value =
-          PlaybackQueueReducer.setRepeatMode(
-            PlaybackQueueReducer.setShuffleEnabled(_queue.value, false),
-            RepeatMode.OFF,
-          )
-      }
+      _queue.value =
+        PlaybackQueueReducer.setRepeatMode(
+          PlaybackQueueReducer.setShuffleEnabled(_queue.value, false),
+          RepeatMode.OFF,
+        )
       updateState { it.copy(currentItem = _queue.value.currentItem) }
     }
   }
@@ -2233,13 +2231,7 @@ object PlaybackSession : MPVLib.EventObserver {
       _queue.value =
         PlaybackQueueReducer.setRepeatMode(
           _queue.value,
-          if (_false
-            null
-          ) {
-            RepeatMode.OFF
-          } else {
-            repeatMode
-          },
+          RepeatMode.OFF
         )
     }
   }
