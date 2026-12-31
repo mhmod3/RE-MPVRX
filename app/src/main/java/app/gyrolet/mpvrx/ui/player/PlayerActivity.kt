@@ -2601,8 +2601,8 @@ class PlayerActivity :
         // for seconds (GPU teardown stalls on some drivers). The async viewModel.pause() queues
         // behind that teardown, letting the audio clock run on and the position drift seconds
         // past the pause point while the user is at Home (#1124). Same synchronous freeze as
-        // silenceAudioOnClose() uses on close; viewModel.pause() still runs for its syncplay
-        // update and audio-focus abandon, and setting pause again is idempotent.
+        // silenceAudioOnClose() uses on close; viewModel.pause() still runs for its audio-focus
+        // abandon, and setting pause again is idempotent.
         PlaybackSession.setPropertyBoolean("pause", true)
         saveVideoPlaybackState(fileName)
         viewModel.pause()

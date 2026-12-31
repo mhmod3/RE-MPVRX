@@ -36,8 +36,6 @@ import app.gyrolet.mpvrx.domain.lyrics.LyricsSourceType
 import app.gyrolet.mpvrx.domain.network.NetworkFile
 import app.gyrolet.mpvrx.domain.network.NetworkPlaybackUri
 import app.gyrolet.mpvrx.domain.network.XtreamPlaybackUri
-import app.gyrolet.mpvrx.domain.syncplay.SyncplayFile
-import app.gyrolet.mpvrx.domain.syncplay.SyncplayPlaybackState
 import app.gyrolet.mpvrx.domain.torrent.TorrentStreamingState
 import app.gyrolet.mpvrx.preferences.AdvancedPreferences
 import app.gyrolet.mpvrx.preferences.AudioChannels
@@ -121,7 +119,6 @@ import kotlinx.coroutines.withContext
 import kotlinx.coroutines.withTimeoutOrNull
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.json.Json
-import kotlinx.serialization.json.JsonPrimitive
 import org.koin.core.component.KoinComponent
 import org.koin.core.component.inject
 import java.io.File
@@ -145,8 +142,8 @@ private val gesturePropertyDispatcher = Dispatchers.IO.limitedParallelism(1)
 
 /**
  * @param hostedInBrowser the in-app music sheet adopts a core owned by [MediaPlaybackService]. It
- * never claims process-wide bindings (Syncplay, post-processing shaders, subtitle styling)
- * and only reads the core between [attachToDetachedPlayback] and [detachFromDetachedPlayback].
+ * never claims process-wide bindings (post-processing shaders, subtitle styling) and only reads the
+ * core between [attachToDetachedPlayback] and [detachFromDetachedPlayback].
  */
 @Suppress("TooManyFunctions")
 class PlayerViewModel(
@@ -210,7 +207,6 @@ class PlayerViewModel(
   private val wyzieRepository: WyzieSearchRepository by inject()
   private val onlineSubtitleOrchestrator: OnlineSubtitleOrchestrator by inject()
   private val introDbRepository: IntroDbRepository by inject()
-  val syncplayManager: app.gyrolet.mpvrx.domain.syncplay.SyncplayManager by inject()
   private val lyricsRepository: app.gyrolet.mpvrx.repository.lyrics.LyricsRepository by inject()
   private val lyricsTranslationService: app.gyrolet.mpvrx.data.lyrics.LyricsTranslationService by inject()
   private val introMarkerCachePrefs by lazy {
@@ -2375,7 +2371,6 @@ class PlayerViewModel(
       _pendingChapterSeek.value = PendingChapterSeek(PlaybackSession.state.value.generation, chapter.start)
       _precisePosition.value = target
       seekToExact(chapter.start.toDouble())
-      syncplayManager.updatePlayerState(chapter.start.toDouble(), paused ?: false, doSeek = true)
     }
   }
 
@@ -2691,35 +2686,6 @@ class PlayerViewModel(
           syncLyricsWithPlayback()
         }
     }
-    // Syncplay keeps one set of player bindings; the in-app sheet must not steal the player's.
-    if (!hostedInBrowser) {
-      syncplayManager.playbackStateProvider = { currentSyncplayPlaybackState() }
-      syncplayManager.fileInfoProvider = { currentSyncplayFileInfo() }
-      syncplayManager.onRemotePause = { shouldPause ->
-        viewModelScope.launch(playbackStateDispatcher) {
-          val currentlyPaused = PlaybackSession.getPropertyBoolean("pause") ?: false
-          if (currentlyPaused != shouldPause) {
-            if (!shouldPause) {
-              val focusGranted = withContext(Dispatchers.Main) { host?.requestAudioFocus() ?: false }
-              if (!focusGranted) return@launch
-            }
-            PlaybackSession.setPropertyBoolean("pause", shouldPause)
-            if (shouldPause) {
-              withContext(Dispatchers.Main) { host?.abandonAudioFocus() }
-            }
-          }
-        }
-      }
-      syncplayManager.onRemoteSeek = { pos ->
-        viewModelScope.launch(Dispatchers.IO) {
-          val currentPos = PlaybackSession.getPropertyDouble("time-pos") ?: 0.0
-          if (kotlin.math.abs(currentPos - pos) > 0.75) {
-            cancelScrubSeeks()
-            PlaybackSession.command("seek", pos.toString(), "absolute+exact")
-          }
-        }
-      }
-    }
 
     viewModelScope.launch(playbackStateDispatcher) {
       combine(
@@ -2801,8 +2767,6 @@ class PlayerViewModel(
           // the new duration is known.
           refreshChapterDerivedSegments(chapters.value)
           checkPendingIntroLookup()
-          syncplayManager.updateFileInfo(currentSyncplayFileInfo())
-
         }
       }
     }
@@ -3155,7 +3119,6 @@ class PlayerViewModel(
   /** Stops every ViewModel path that can read or write libmpv during native teardown. */
   fun onMpvCoreStopping() {
     mpvCoreReadyState.value = false
-    val _ = runCatching { syncplayManager.clearPlayerBindings() }
     mpvStateCollectorsJob?.cancel()
     mpvStateCollectorsJob = null
     androidSystemInfoBridgeJob?.cancel()
@@ -3375,56 +3338,12 @@ class PlayerViewModel(
 
   fun onVideoLoadCompleted() {
     _isOpeningMedia.value = false
-    syncplayManager.updateFileInfo(currentSyncplayFileInfo())
     applyEqualizerMpvFilters()
     if (isAudioOnly.value) loadLyricsForCurrentTrack()
   }
 
   fun updateTorrentState(state: TorrentStreamingState) {
     _torrentState.value = state
-  }
-
-  private fun currentSyncplayPlaybackState(): SyncplayPlaybackState =
-    SyncplayPlaybackState(
-      position =
-        runCatching { PlaybackSession.getPropertyDouble("time-pos") }.getOrNull()
-          ?: precisePosition.value.toDouble(),
-      paused =
-        runCatching { PlaybackSession.getPropertyBoolean("pause") }.getOrNull()
-          ?: (paused ?: true),
-    )
-
-  private fun currentSyncplayFileInfo(): SyncplayFile? {
-    val name =
-      listOfNotNull(
-        runCatching { PlaybackSession.getPropertyString("filename") }.getOrNull(),
-        currentMediaTitle,
-        runCatching { PlaybackSession.getPropertyString("media-title") }.getOrNull(),
-        runCatching { PlaybackSession.getPropertyString("stream-open-filename") }
-          .getOrNull()
-          ?.substringAfterLast('/'),
-        runCatching { PlaybackSession.getPropertyString("path") }
-          .getOrNull()
-          ?.substringAfterLast('/'),
-      ).map { it.trim() }
-        .firstOrNull { it.isNotBlank() }
-        ?: return null
-
-    val durationSeconds =
-      runCatching { PlaybackSession.getPropertyDouble("duration") }.getOrNull()?.takeIf { it > 0.0 }
-        ?: _preciseDuration.value.toDouble().takeIf { it > 0.0 }
-        ?: 0.0
-    val sizeBytes =
-      listOfNotNull(
-        runCatching { PlaybackSession.getPropertyDouble("file-size")?.toLong() }.getOrNull(),
-        runCatching { PlaybackSession.getPropertyDouble("stream-end")?.toLong() }.getOrNull(),
-      ).firstOrNull { it > 0L } ?: 0L
-
-    return SyncplayFile(
-      duration = durationSeconds,
-      name = name,
-      size = JsonPrimitive(sizeBytes),
-    )
   }
 
   private val doubleTapToSeekDuration: Int
@@ -4296,7 +4215,6 @@ class PlayerViewModel(
       // Reset subtitle hash when media changes.
       _videoHash.value = null
       scanLocalSubtitles(mediaTitle)
-      syncplayManager.updateFileInfo(currentSyncplayFileInfo())
 
       restoreSavedVideoAspect(showUpdate = false)
       skippedSegments.clear()
@@ -4373,11 +4291,6 @@ class PlayerViewModel(
     val seekTarget = SkipMarkerResolver.seekTarget(segment, currentDurationSeconds())
     cancelScrubSeeks()
     PlaybackSession.setPropertyDouble("time-pos", seekTarget)
-    syncplayManager.updatePlayerState(
-      seekTarget,
-      PlaybackSession.getPropertyBoolean("pause") ?: false,
-      doSeek = true,
-    )
     val label = appContext.getString(segment.type.labelRes)
     showToast(if (auto) appContext.getString(R.string.player_skip_automatic, label) else label)
   }
@@ -5202,10 +5115,8 @@ class PlayerViewModel(
           return@launch
         }
         PlaybackSession.setPropertyBoolean("pause", false)
-        syncplayManager.updatePlayerState(precisePosition.value.toDouble(), false, doSeek = false)
       } else {
         PlaybackSession.setPropertyBoolean("pause", true)
-        syncplayManager.updatePlayerState(precisePosition.value.toDouble(), true, doSeek = false)
         withContext(Dispatchers.Main) { host?.abandonAudioFocus() }
       }
     }
@@ -5214,7 +5125,6 @@ class PlayerViewModel(
   fun pause() {
     viewModelScope.launch(playbackStateDispatcher) {
       PlaybackSession.setPropertyBoolean("pause", true)
-      syncplayManager.updatePlayerState(precisePosition.value.toDouble(), true, doSeek = false)
       withContext(Dispatchers.Main) { host?.abandonAudioFocus() }
     }
   }
@@ -5229,7 +5139,6 @@ class PlayerViewModel(
         // Automatic resumes (screen unlock) must not replay a file that already ended.
         PlaybackSession.resumePlaybackUnlessAtEof()
       }
-      syncplayManager.updatePlayerState(precisePosition.value.toDouble(), false, doSeek = false)
     }
   }
 
@@ -5314,33 +5223,25 @@ class PlayerViewModel(
         val currentPos =
           PlaybackSession.getPropertyDouble("time-pos") ?: _precisePosition.value.toDouble()
         val reachesEnd = durationSeconds > 0.0 && currentPos + offset >= durationSeconds
-        val sent =
-          if (reachesEnd) {
-            // Keep the existing explicit EOF transition when skipping past the final frame.
-            PlaybackSession.commandForGenerationIf(
-              generation,
-              { true },
-              "seek",
-              "100",
-              "absolute-percent+exact",
-            )
-          } else {
-            PlaybackSession.commandForGenerationIf(
-              generation,
-              { true },
-              "seek",
-              offset.toString(),
-              if (shouldUsePreciseSeeking(durationSeconds)) "relative+exact" else "relative+keyframes",
-            )
-          }
-        lastTapSeekAtMs = android.os.SystemClock.elapsedRealtime()
-        if (sent) {
-          syncplayManager.updatePlayerState(
-            if (reachesEnd) durationSeconds else (currentPos + offset).coerceAtLeast(0.0),
-            paused ?: false,
-            doSeek = true,
+        if (reachesEnd) {
+          // Keep the existing explicit EOF transition when skipping past the final frame.
+          PlaybackSession.commandForGenerationIf(
+            generation,
+            { true },
+            "seek",
+            "100",
+            "absolute-percent+exact",
+          )
+        } else {
+          PlaybackSession.commandForGenerationIf(
+            generation,
+            { true },
+            "seek",
+            offset.toString(),
+            if (shouldUsePreciseSeeking(durationSeconds)) "relative+exact" else "relative+keyframes",
           )
         }
+        lastTapSeekAtMs = android.os.SystemClock.elapsedRealtime()
       }
   }
 
@@ -5404,12 +5305,9 @@ class PlayerViewModel(
     val target = clampSeekTarget(position.toDouble())
     cancelFrameSeek()
     lastScrubTarget = Double.NaN
-    val pausedAfterRelease =
-      if (videoThumbDragging) synchronized(scrubPlaybackLock) { scrubPlaybackWasPlaying?.not() } else null
     queueScrubSeek(target, isFinal = true, toEnd = reachesMediaEnd(target), relativeVideo = relativeVideo)
     videoThumbDragging = false
     _precisePosition.value = target.toFloat()
-    syncplayManager.updatePlayerState(target, pausedAfterRelease ?: paused ?: false, doSeek = true)
   }
 
   // Rex-style video scrubbing: freeze playback, preview whole seconds on the worker,
@@ -5461,7 +5359,6 @@ class PlayerViewModel(
     }
     lastScrubTarget = Double.NaN
     isGestureSeeking = false
-    if (target != null) syncplayManager.updatePlayerState(target, paused ?: false, doSeek = true)
   }
 
   /** Shows the swipe-seek chip, which follows the swipe's target in [precisePosition] by itself. */
@@ -5695,7 +5592,6 @@ class PlayerViewModel(
           }
         PlaybackSession.commandForGenerationIf(generation, { true }, "seek", target.toString(), mode)
       }
-    syncplayManager.updatePlayerState(target, paused ?: false, doSeek = true)
   }
 
   /**
@@ -6543,8 +6439,6 @@ class PlayerViewModel(
 
         if (!PlaybackSession.isCurrentGeneration(generation)) return@launch
         updateFrameInfo()
-        val actualPosition = PlaybackSession.getPropertyDouble("time-pos") ?: refinedPosition
-        syncplayManager.updatePlayerState(actualPosition, true, doSeek = true)
       }
   }
 
@@ -7864,7 +7758,7 @@ class PlayerViewModel(
   override fun onCleared() {
     releaseLyricsPublisher()
     if (hostedInBrowser) {
-      // The core, its shaders, subtitle styling and Syncplay bindings belong to the playback owner.
+      // The core, its shaders and subtitle styling belong to the playback owner.
       val _ = runCatching { metadataCache.evictAll() }
       return
     }
@@ -7880,7 +7774,6 @@ class PlayerViewModel(
     // here keeps the working set fresh for the next session.
     val _ = runCatching { metadataCache.evictAll() }
 
-    val _ = runCatching { syncplayManager.clearPlayerBindings() }
     val _ = runCatching { clearPostProcessingShaders() }
   }
 }

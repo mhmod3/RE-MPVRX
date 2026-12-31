@@ -95,10 +95,6 @@ val domainModule =
       )
     }
     single {
-      app.gyrolet.mpvrx.domain.syncplay
-        .SyncplayManager(androidContext())
-    }
-    single {
       app.gyrolet.mpvrx.data.lyrics
         .LrcLibApiService(get())
     }

@@ -21,7 +21,6 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -48,7 +47,6 @@ import app.gyrolet.mpvrx.ui.player.controls.components.fadingHorizontalScroll
 import app.gyrolet.mpvrx.ui.player.controls.components.playerButtonContentColor
 import app.gyrolet.mpvrx.ui.theme.spacing
 import dev.vivvvek.seeker.Segment
-import org.koin.compose.koinInject
 
 @Composable
 fun TopPlayerControlsPortrait(
@@ -108,40 +106,6 @@ fun TopPlayerControlsPortrait(
           )
           Text(
             text = "Translating ${translatingTrackName.ifBlank { "subs" }} ${translationStatus.ifBlank { "" }}",
-            style = MaterialTheme.typography.labelSmall,
-            maxLines = 1,
-            overflow = TextOverflow.Ellipsis,
-            color = MaterialTheme.colorScheme.tertiary,
-          )
-        }
-      }
-
-      val syncplayManager = org.koin.compose.koinInject<app.gyrolet.mpvrx.domain.syncplay.SyncplayManager>()
-      val syncplayState by syncplayManager.state.collectAsState()
-
-      androidx.compose.animation.AnimatedVisibility(
-        visible = syncplayState.isConnected,
-        enter = androidx.compose.animation.fadeIn() + androidx.compose.animation.slideInVertically { -it },
-        exit = androidx.compose.animation.fadeOut() + androidx.compose.animation.slideOutVertically { -it },
-      ) {
-        Row(
-          verticalAlignment = Alignment.CenterVertically,
-          modifier = Modifier.padding(start = 14.dp, top = 8.dp),
-          horizontalArrangement = Arrangement.spacedBy(4.dp),
-        ) {
-          Icon(
-            imageVector = Icons.RoundedFilled.CloudDownload,
-            contentDescription = null,
-            modifier = Modifier.size(14.dp),
-            tint = MaterialTheme.colorScheme.tertiary,
-          )
-          Text(
-            text =
-              stringResource(
-                R.string.syncplay_player_status,
-                syncplayState.room.orEmpty(),
-                syncplayState.users.size,
-              ),
             style = MaterialTheme.typography.labelSmall,
             maxLines = 1,
             overflow = TextOverflow.Ellipsis,
