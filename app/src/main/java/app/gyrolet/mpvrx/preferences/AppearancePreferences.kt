@@ -224,7 +224,8 @@ class AppearancePreferences(
   val bottomRightControls =
     preferenceStore.getString(
       "bottom_right_controls",
-      "PLAYLIST,ASPECT_RATIO,SWITCH_PLAYER_LAYOUT",
+      // Frame navigation and video zoom were part of this row before the lightweight defaults.
+      "FRAME_NAVIGATION,VIDEO_ZOOM,PLAYLIST,ASPECT_RATIO,SWITCH_PLAYER_LAYOUT",
     )
 
   val bottomLeftControls =
@@ -247,6 +248,8 @@ class AppearancePreferences(
     preferenceStore.getBoolean("switch_player_layout_button_migration_complete", false)
   private val bookmarkChapterButtonMigrationComplete =
     preferenceStore.getBoolean("bookmark_chapter_button_migration_complete", false)
+  private val frameNavigationZoomButtonMigrationComplete =
+    preferenceStore.getBoolean("frame_navigation_zoom_button_migration_complete", false)
 
   init {
     // The advanced Liquid Glass optics rely on modern Android rendering primitives. A restored
@@ -336,6 +339,26 @@ class AppearancePreferences(
         )
       }
       bookmarkChapterButtonMigrationComplete.set(true)
+    }
+
+    if (!frameNavigationZoomButtonMigrationComplete.get()) {
+      // Frame navigation and video zoom shipped in the default bottom-right row before the
+      // lightweight layout trimmed it. A stored layout keeps its arrangement, so add back only
+      // the ones it does not already carry somewhere, instead of resetting the user's controls.
+      val restoredButtons = listOf(PlayerButton.FRAME_NAVIGATION, PlayerButton.VIDEO_ZOOM)
+      val usedButtons =
+        listOf(topLeftControls, topRightControls, bottomRightControls, bottomLeftControls)
+          .flatMap { parseButtons(it.get(), mutableSetOf()) }
+          .toSet()
+      val missingButtons = restoredButtons.filterNot { it in usedButtons }
+      if (landscapeLayoutStored && missingButtons.isNotEmpty()) {
+        bottomRightControls.set(
+          (listOf(bottomRightControls.get()) + missingButtons.map { it.name })
+            .filter(String::isNotBlank)
+            .joinToString(","),
+        )
+      }
+      frameNavigationZoomButtonMigrationComplete.set(true)
     }
   }
 
