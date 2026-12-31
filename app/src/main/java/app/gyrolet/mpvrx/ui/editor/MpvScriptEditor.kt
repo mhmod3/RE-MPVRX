@@ -198,16 +198,8 @@ fun MpvScriptEditor(
     }
   }
 
-  val normalizedLanguage = remember(language) { language.lowercase() }
-  val isScriptLanguage = normalizedLanguage == "lua" || normalizedLanguage == "js" || normalizedLanguage == "javascript"
-  val commentToken =
-    remember(normalizedLanguage) {
-      when (normalizedLanguage) {
-        "lua" -> "--"
-        "js", "javascript" -> "//"
-        else -> "#"
-      }
-    }
+  // mpv.conf and input.conf both use '#' comments.
+  val commentToken = "#"
 
   fun jumpToRequestedLine() {
     targetLine.toIntOrNull()?.let {
@@ -369,29 +361,6 @@ fun MpvScriptEditor(
             monospace = true,
             onClick = { editor.insertText("$commentToken ", commentToken.length + 1) },
           )
-          if (isScriptLanguage) {
-            EditorToolChip(
-              label = "( )",
-              monospace = true,
-              onClick = { editor.insertText("()", 1) },
-            )
-            EditorToolChip(
-              label = "{ }",
-              monospace = true,
-              onClick = { editor.insertText("{}", 1) },
-            )
-            EditorToolChip(
-              label = "\" \"",
-              monospace = true,
-              onClick = { editor.insertText("\"\"", 1) },
-            )
-            EditorToolChip(
-              label = "=",
-              monospace = true,
-              onClick = { editor.insertText(" = ", 3) },
-            )
-          }
-
           EditorToolbarDivider()
 
           EditorToolChip(
@@ -708,8 +677,7 @@ private fun String.toTextMateLanguage(): Language {
   val normalizedLanguage = lowercase()
   val scopeName =
     when (normalizedLanguage) {
-      "lua" -> "source.lua"
-      "js", "javascript", "json" -> "source.js"
+      "json" -> "source.js"
       "xml" -> "text.xml"
       "mpv.conf", "mpv-conf", "mpv_config" -> "source.mpv.conf"
       "input.conf", "input-conf", "input_config" -> "source.mpv.input"
@@ -717,7 +685,6 @@ private fun String.toTextMateLanguage(): Language {
     }
   val completionMode =
     when (normalizedLanguage) {
-      "lua", "js", "javascript" -> MpvCompletionMode.SCRIPT
       "mpv.conf", "mpv-conf", "mpv_config" -> MpvCompletionMode.MPV_CONF
       "input.conf", "input-conf", "input_config" -> MpvCompletionMode.INPUT_CONF
       else -> null

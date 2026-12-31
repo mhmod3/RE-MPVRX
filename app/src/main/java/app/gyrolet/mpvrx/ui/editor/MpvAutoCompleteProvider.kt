@@ -14,7 +14,6 @@ import io.github.rosemoe.sora.lang.completion.CompletionPublisher
 import io.github.rosemoe.sora.lang.completion.SimpleCompletionItem
 
 enum class MpvCompletionMode {
-  SCRIPT,
   MPV_CONF,
   INPUT_CONF,
 }
@@ -88,7 +87,6 @@ object MpvAutoCompleteProvider {
 
   private fun completionsFor(mode: MpvCompletionMode): List<CompletionDef> =
     when (mode) {
-      MpvCompletionMode.SCRIPT -> documentedCompletions().js + mpvCompletions
       MpvCompletionMode.MPV_CONF -> mpvConfigCompletions
       MpvCompletionMode.INPUT_CONF -> inputConfCompletions
     }
@@ -202,7 +200,6 @@ object MpvAutoCompleteProvider {
     val entries: List<HelpEntry>,
     val config: List<CompletionDef>,
     val commands: List<CompletionDef>,
-    val js: List<CompletionDef>,
   )
 
   @Volatile
@@ -235,10 +232,6 @@ object MpvAutoCompleteProvider {
               CompletionItemKind.Keyword,
               commitSuffix = " ",
             )
-          },
-        js =
-          entries.filter { it.kind == HelpEntryKind.JS_API }.map { entry ->
-            createDef(entry.name, entry.signature, entry.description.take(200))
           },
       ).also { cachedDocCompletions = it }
     }

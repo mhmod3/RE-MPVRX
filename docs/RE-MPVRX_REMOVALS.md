@@ -22,7 +22,6 @@ Every removal is a full deletion (code, resources, manifest entries, Gradle depe
 | Statistics translation pipeline | `ui/player/StatisticsTranslations.kt`, `PlaybackSession.updateStatisticsLanguage`, its calls in `App` and `MPVView`, and `values/stats.xml`'s `stats_lua_labels` array with its 250 `stats_lua_*` label strings. The Lua overlay falls back to English when no labels are supplied (`labels[text] or text`). |
 
 ### Pending (Level 1)
-- Sora Code Editor (keep Config Editor)
 - AI Integration (providers, subtitle translation, renaming)
 - Speech-to-Subtitle (cloud and Whisper)
 - Syncplay
@@ -54,7 +53,14 @@ Removed completely, with no flag. Built-in mpv scripts still work.
 - Search and navigation: removed the Lua and custom-button search entries and their TV-policy and screen-navigation references. Advanced-screen item anchors after the removed Scripts section are renumbered by -2.
 - Strings: removed 34 unused `values/strings.xml` entries (Lua, scripts, and custom buttons). The 37 `stats.xml` strings are kept.
 - Deleted `MPVRX_CUSTOM_COMMANDS.md`, the scripting API guide for the removed `user-data/mpvrx` surface.
-- Follow-up (not in this batch): `MpvScriptEditor` still has Lua and JS completion and comment modes, and `MpvDocumentationRepository` still ships the Lua and JS API docs. Those are only used by script editing, so they can go with the editor cleanup. The website docs (`website/`) still describe custom commands and are outside this branch's scope.
+- Follow-up: the website docs (`website/`) still describe custom commands and are outside this branch's scope.
+- `MpvDocumentationRepository` keeps its JS API entries. `MpvHelpScreen` shows them, so they are not script-editor-only.
+
+## Sora script editing removed
+- `MpvScriptEditor`: removed the Lua and JS modes. That means the `( )`, `{ }`, quote, and `=` tool chips, the Lua `--` and JS `//` comment tokens, and the `lua`/`js`/`javascript` language mappings. The editor always uses `#` comments.
+- `MpvAutoCompleteProvider`: removed `MpvCompletionMode.SCRIPT` and the `js` completion list. Only the mpv.conf and input.conf completions remain.
+- Assets: removed the Lua TextMate grammar (`assets/textmate/lua`) and its `languages.json` entry. The JavaScript grammar stays, because `json` maps to `source.js`.
+- Kept: the Config Editor, which edits `mpv.conf` and `input.conf`, and the Sora library it uses.
 
 ## TinyASR removed
 - Scope: the whole on-device speech-to-text feature: file transcription to `.srt`/`.lrc`, near-live captions, the TinyLID language detector, and the offline lyrics generated from audio.
