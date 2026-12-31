@@ -84,6 +84,12 @@ Ambient is the video backdrop that projects the frame's colors into the area aro
 - The build step now tees its output to `build.log`. On failure, Kotlin errors are published as file-level annotations (`::error file=...`), and the Gradle failure summary is published as a `Gradle failure` annotation. The log is also uploaded as an artifact.
 - Remaining upstream reference: `UpdateManager.kt` still holds `Riteshp2001/mpvRx-updates` URLs. The update feature is already disabled, and those constants go with its deletion.
 
+## Release signing
+- Symptom: the phone said the app was not installed because the package appeared invalid. Cause: the release APK had no signature, because no `signingConfigs` existed and the fork has no signing secrets. Android refuses unsigned APKs.
+- Fix: `app/build.gradle.kts` adds the `forkRelease` signing config. It uses `app/re-mpvrx-release.p12`, a PKCS12 key that is committed on purpose. The `.gitignore` has an exception for that single file. Passwords are in the Gradle file. This is not a secret store key, and anyone can sign with it. It is used only so that each CI APK installs and updates over the previous one. Replace it with a repository secret if you ever publish.
+- CI: after the build, `Verify APK output` runs `apksigner verify` and fails the job if the APK is not signed with v2 or v3.
+- Target devices: Infinix X6525 (Smart 8), Unisoc T606/T616, arm64-v8a, Android 13. Its APK is arm64-v8a, `minSdk` is 26, and no `uses-feature` requirement blocks it.
+
 ## Settings migration
 Android does not let one app read another app's private data, so settings cannot be copied directly from mpvRx. An export/import flow is planned as a separate change.
 
