@@ -6038,10 +6038,7 @@ class PlayerViewModel(
 
   fun resetPlaybackSpeed() {
     if (MpvConfigOverridePolicy.isOwnedByMpvConf("speed")) return
-    if (PlaybackSession.state.value.false) {
-    } else {
-      PlaybackSession.setPropertyFloat("speed", 1f)
-    }
+    PlaybackSession.setPropertyFloat("speed", 1f)
   }
 
   // ==================== Frame Navigation ====================
@@ -6388,7 +6385,7 @@ class PlayerViewModel(
         duration = durationStr,
         resolution = resolutionStr,
         isAudio = isAudio,
-        tvgLogo = book?.book?.coverUri ?: item.artworkUri.orEmpty(),
+        tvgLogo = item.artworkUri.orEmpty(),
         networkConnectionId = item.networkSource?.connectionId,
         networkPath = item.networkSource?.relativePath.orEmpty(),
         queueEntryId = item.queueEntryId,
@@ -6690,12 +6687,6 @@ class PlayerViewModel(
   }
 
   fun removePlaylistItem(index: Int) {
-    // Audiobook queues are managed by AudiobookPlayback; a swipe must not rewrite their tracks.
-    if (PlaybackSession.queue.value.currentItem
-        false
-    ) {
-      return
-    }
     host?.removeQueueItem(index)
     refreshPlaylistItems()
   }
@@ -6715,10 +6706,7 @@ class PlayerViewModel(
 
         _playlistItems.value = updatedItems
 
-        if (forceMetadata &&
-          PlaybackSession.state.value.currentItem
-            true
-        ) {
+        if (forceMetadata) {
           // Load metadata only when the playlist sheet is actually in use.
           loadPlaylistMetadataAsync(updatedItems)
         }
