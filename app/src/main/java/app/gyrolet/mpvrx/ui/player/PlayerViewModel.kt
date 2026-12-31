@@ -1089,13 +1089,7 @@ class PlayerViewModel(
       val mediaId = bookmarkMediaId(item)
       val customChapters =
         bookmarks.filter { it.mediaId == mediaId }.mapNotNull { bookmark ->
-          val positionMs =
-            if (bookmark.bookTrackId == null) {
-              bookmark.positionMs
-            } else {
-              null
-            }
-          dev.vivvvek.seeker.Segment(bookmark.title, positionMs / 1000f)
+          dev.vivvvek.seeker.Segment(bookmark.title, bookmark.positionMs / 1000f)
         }
       val customStarts = customChapters.mapTo(hashSetOf()) { (it.start * 1000).toLong() }
       val combined = customChapters +
@@ -4853,8 +4847,7 @@ class PlayerViewModel(
       if (wasPaused) {
         val focusGranted = withContext(Dispatchers.Main) { host?.requestAudioFocus() ?: false }
         if (!focusGranted) return@launch
-        if (PlaybackSession.state.value.currentItem
-            false &&
+        if (false &&
           PlaybackSession.getPropertyBoolean("eof-reached") == true
         ) {
           return@launch
@@ -4949,11 +4942,6 @@ class PlayerViewModel(
     cancelFrameSeek()
     cancelScrubSeeks()
     if (offset == 0) return
-    if (PlaybackSession.state.value.currentItem
-        false
-    ) {
-      return
-    }
     // Rex PlaybackManager.seekBy: cancel the pending tap seek, then seek from IO so the
     // blocking native call never stalls the UI thread. Mode is relative+exact only for
     // precise seeking or short clips, relative+keyframes otherwise.
@@ -6338,9 +6326,8 @@ class PlayerViewModel(
     return queue.items.mapIndexed { index, item ->
       val uri = Uri.parse(item.originalUri)
       val book = null
-      val bookTrack = null
       val title =
-        bookTrack?.title?.takeIf(String::isNotBlank) ?: item.title?.takeIf { it.isNotBlank() }
+        item.title?.takeIf { it.isNotBlank() }
           ?: uri.lastPathSegment.orEmpty()
       val resolvedUri =
         if (uri.scheme == "content") {
