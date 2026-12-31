@@ -10,17 +10,20 @@
 package app.gyrolet.mpvrx.utils.media
 
 import android.content.Context
+import android.net.Uri
 import app.gyrolet.mpvrx.domain.network.NetworkPath
 import app.gyrolet.mpvrx.preferences.MpvConfigControlledFeatures
 import app.gyrolet.mpvrx.preferences.MpvConfigOverridePolicy
 import app.gyrolet.mpvrx.repository.NetworkRepository
 import app.gyrolet.mpvrx.ui.player.PlaybackSession
+import app.gyrolet.mpvrx.ui.player.resolveLocalPath
 import app.gyrolet.mpvrx.utils.logging.Log
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.withContext
+import `is`.xyz.mpv.Utils
 import org.koin.core.component.KoinComponent
 import org.koin.core.component.inject
 import java.io.File
@@ -71,12 +74,6 @@ object SubtitleOps : KoinComponent {
         Log.d(TAG, "Using active queue network source for subtitle discovery: $effectiveVideoFilePath")
       }
 
-      // Skip file descriptor URIs (these don't have a parent directory concept)
-      if (effectiveVideoFilePath.startsWith("fd://")) return@withContext
-
-      // For content:// URIs, we can't autoload (no access to parent directory)
-      if (effectiveVideoFilePath.startsWith("content://")) return@withContext
-
       // Check if this is a network file with connection ID (SMB/FTP/WebDAV via proxy)
       if (effectiveNetworkConnectionId != -1L) {
         // For network files, scan the directory using network client
@@ -96,16 +93,39 @@ object SubtitleOps : KoinComponent {
       if (isNetworkStream) {
         Log.d(TAG, "Skipping direct network subtitle autoload for: $effectiveVideoFilePath")
         return@withContext
-      } else {
-        // For local files, scan the directory
-        autoloadLocalSubtitles(effectiveVideoFilePath, videoFileName, expectedGeneration, selectFirst)
       }
+
+      // SAF documents, MediaStore items and detached descriptors carry no directory of their own,
+      // but they almost always name a real file this app can already read. Resolve first: bailing
+      // out here used to drop same-folder subtitles for anything opened as content:// or fd://.
+      val localVideoPath = resolveLocalVideoPath(effectiveVideoFilePath)
+      if (localVideoPath == null) {
+        Log.d(TAG, "Skipping subtitle autoload, no local path for: $effectiveVideoFilePath")
+        return@withContext
+      }
+      autoloadLocalSubtitles(localVideoPath, videoFileName, expectedGeneration, selectFirst)
     } catch (cancellation: CancellationException) {
       throw cancellation
     } catch (e: Exception) {
       Log.e(TAG, "Error loading subtitles", e)
     }
   }
+
+  /**
+   * Maps the URI forms mpv accepts onto a readable filesystem path, so directory discovery can run.
+   * Network streams are handled before this point and never reach it.
+   */
+  private fun resolveLocalVideoPath(path: String): String? =
+    when {
+      path.startsWith("fd://") ->
+        path
+          .removePrefix("fd://")
+          .toIntOrNull()
+          ?.let { descriptor -> runCatching { Utils.findRealPath(descriptor) }.getOrNull() }
+      path.startsWith('/') -> path
+      // file://, content:// (MediaStore and DocumentsContract) and anything else we can map.
+      else -> runCatching { Uri.parse(path).resolveLocalPath(appContext) }.getOrNull()
+    }
 
   /**
    * Autoload subtitles for network files (SMB/FTP/WebDAV)

@@ -102,9 +102,22 @@ fun applySubtitlePositions(
   primaryPosition: Int,
   secondaryPosition: Int = subtitlesPreferences.secondarySubPos.get(),
 ) {
-  val primary = clampSubtitlePosition(primaryPosition)
-  PlaybackSession.setPropertyInt("sub-pos", primary)
-  PlaybackSession.setPropertyInt("secondary-sub-pos", clampSubtitlePosition(secondaryPosition))
+  setSubtitlePositionIfChanged("sub-pos", clampSubtitlePosition(primaryPosition))
+  setSubtitlePositionIfChanged("secondary-sub-pos", clampSubtitlePosition(secondaryPosition))
+}
+
+/**
+ * libass lays the active cue out again on every position write, and the `sub-text` observer calls
+ * [applySubtitlePositions] once per subtitle line while a secondary track is visible. Writing a
+ * value mpv already holds forces that re-layout for nothing, which shows up as a hitch whenever a
+ * new line appears. Compare against mpv, not a local cache: a new file resets these properties.
+ */
+private fun setSubtitlePositionIfChanged(
+  property: String,
+  value: Int,
+) {
+  if (PlaybackSession.getPropertyInt(property) == value) return
+  PlaybackSession.setPropertyInt(property, value)
 }
 
 fun applySubtitleLayout(
