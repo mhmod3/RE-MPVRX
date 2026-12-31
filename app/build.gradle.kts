@@ -103,6 +103,18 @@ android {
   }
   ndkVersion = "27.3.13750724"
 
+  signingConfigs {
+    create("forkRelease") {
+      // Fork-only key committed on purpose: this fork has no signing secrets, and a stable key
+      // lets each CI APK install over the previous one. It is not a secret store key.
+      storeFile = file("re-mpvrx-release.p12")
+      storePassword = "re-mpvrx-fork-2026"
+      keyAlias = "re-mpvrx"
+      keyPassword = "re-mpvrx-fork-2026"
+      storeType = "pkcs12"
+    }
+  }
+
   defaultConfig {
     applicationId = "app.gyrolet.mpvrx.re"
     minSdk = 26
@@ -230,6 +242,8 @@ android {
 
   buildTypes {
     named("release") {
+      // Fork release key, so the APK installs on devices and later CI builds update it.
+      signingConfig = signingConfigs.getByName("forkRelease")
       isMinifyEnabled = true
       isShrinkResources = true
       proguardFiles(

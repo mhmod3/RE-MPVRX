@@ -106,7 +106,11 @@ jobs:
       - name: Verify APK output
         run: |
           set -euo pipefail
-          compgen -G "app/build/outputs/apk/standard/release/app-standard-arm64-v8a-release*.apk" > /dev/null
+          apk=$(ls app/build/outputs/apk/standard/release/app-standard-arm64-v8a-release*.apk | head -1)
+          # An unsigned APK is refused by Android with "package appears to be invalid".
+          apksigner=$(ls -d "$ANDROID_HOME"/build-tools/*/apksigner | sort -V | tail -1)
+          "$apksigner" verify --print-certs "$apk" | tee signer.txt
+          grep -q "Verified using v2 scheme (APK Signature Scheme v2): true\|Verified using v3 scheme (APK Signature Scheme v3): true" signer.txt
 
       - name: Upload arm64-v8a APK
         uses: actions/upload-artifact@v7
