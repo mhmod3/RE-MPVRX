@@ -5420,9 +5420,13 @@ class PlayerActivity :
                   Uri.parse(path).resolveUri(this@PlayerActivity, allowFdFallback = false)
                 }
               } ?: parsePathFromIntent(loadedIntent)
-            if (filePath != null) {
+            // A SAF or MediaStore item often has no resolvable path here, but its URI still names
+            // the file. Hand that over so SubtitleOps can resolve it against the container instead
+            // of silently finding no subtitles beside the video.
+            val discoveryPath = filePath ?: loadedPlaybackItem.playableUri.takeIf { it.isNotBlank() }
+            if (discoveryPath != null) {
               SubtitleOps.autoloadSubtitles(
-                videoFilePath = filePath,
+                videoFilePath = discoveryPath,
                 videoFileName = loadedFileName,
                 expectedGeneration = loadGeneration,
                 selectFirst = false,
