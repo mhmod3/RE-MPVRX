@@ -190,7 +190,7 @@ object AdvancedPreferencesScreen : ScrollableSettingsScreen {
         preferences.mpvConfStorageUri.set(uriString)
         subtitlesPreferences.subtitleSaveFolder.set(uriString)
         val root = DocumentFile.fromTreeUri(context, uri) ?: return@rememberLauncherForActivityResult
-        listOf("Backup", "Downloads", "fonts", "Subtitles", "scripts", "script-opts", "shaders").forEach { name ->
+        listOf("Backup", "Downloads", "fonts", "Subtitles", "script-opts", "shaders").forEach { name ->
           if (root.findChildIgnoreCase(name) == null) root.createDirectory(name)
         }
         if (downloadLocations.setLocationUnderTree(uri, "Downloads") == null) {
@@ -517,89 +517,6 @@ object AdvancedPreferencesScreen : ScrollableSettingsScreen {
           }
 
           // Scripts Section
-          item {
-            PreferenceSectionHeader(
-              position = PreferenceSectionPosition.Middle,
-              title = stringResource(R.string.pref_section_scripts),
-            )
-          }
-
-          item {
-            PreferenceCard {
-              val selectedScripts by preferences.selectedLuaScripts.collectAsState()
-              val enableLuaScripts by preferences.enableLuaScripts.collectAsState()
-
-              SwitchPreference(
-                modifier = Modifier.settingsSearchTarget(R.string.pref_enable_lua_scripts_title),
-                value = enableLuaScripts,
-                onValueChange = preferences.enableLuaScripts::set,
-                title = { Text(stringResource(R.string.pref_enable_lua_scripts_title)) },
-                summary = {
-                  Text(
-                    stringResource(R.string.pref_enable_lua_scripts_summary),
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                  )
-                },
-              )
-
-              PreferenceDivider()
-
-              ExpressivePreferenceItem {
-                Preference(
-                  modifier = Modifier.settingsSearchTarget(R.string.pref_manage_lua_scripts_title),
-                  title = { Text(stringResource(R.string.pref_manage_lua_scripts_title)) },
-                  summary = {
-                    when {
-                      mpvConfStorageLocation.isBlank() || !enableLuaScripts ->
-                        Text(
-                          stringResource(R.string.pref_manage_scripts_summary_disabled),
-                          color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        )
-                      selectedScripts.isEmpty() ->
-                        Text(
-                          stringResource(R.string.pref_manage_scripts_summary_none),
-                          color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        )
-                      selectedScripts.size == 1 ->
-                        Text(
-                          stringResource(R.string.pref_manage_scripts_summary_singular),
-                          color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        )
-                      else ->
-                        Text(
-                          stringResource(R.string.pref_manage_scripts_summary_plural, selectedScripts.size),
-                          color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        )
-                    }
-                  },
-                  onClick = {
-                    backStack.navigateTo(LuaScriptsScreen)
-                  },
-                  enabled = mpvConfStorageLocation.isNotBlank() && enableLuaScripts,
-                )
-              }
-
-              PreferenceDivider()
-
-              DevicePreference(R.string.pref_custom_buttons_title) {
-                ExpressivePreferenceItem {
-                  Preference(
-                    title = { Text(stringResource(R.string.pref_custom_buttons_title)) },
-                    summary = {
-                      Text(
-                        stringResource(R.string.pref_custom_buttons_summary),
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                      )
-                    },
-                    onClick = {
-                      backStack.navigateTo(app.gyrolet.mpvrx.ui.preferences.CustomButtonScreen)
-                    },
-                  )
-                }
-              }
-            }
-          }
-
           // Notification style sits in the Advanced group.
           item {
             PreferenceSectionHeader(

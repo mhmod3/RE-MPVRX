@@ -410,7 +410,7 @@ class PlayerActivity :
 
   private var pendingSavedPlaylistSelection: SavedPlaylistSelection? = null
   private var acceptedPreparedPlaybackLaunch: PreparedPlaybackLaunch? = null
-  private var scriptRuntimeRestartPending = false
+  private var coreRestartPending = false
   private var coreRecoveryPending = false
   private var youtubeAuthenticationRecovery: PendingMediaLoadRecovery? = null
 
@@ -739,12 +739,6 @@ class PlayerActivity :
       @Suppress("DEPRECATION")
       overridePendingTransition(enterAnimation, 0)
     }
-    if (intent.action == MediaPlaybackService.ACTION_OPEN_PLAYER && player.userScriptsNeedReload()) {
-      currentPlaybackIntentForScriptReload()?.let { playbackIntent ->
-        setIntent(playbackIntent)
-        applyInitialVideoOrientation(playbackIntent)
-      }
-    }
     if (redirectUnselectedTorrentToPicker(intent, finishCurrent = true)) return
     if (!acceptPreparedPlaybackLaunch(intent)) {
       finish()
@@ -753,9 +747,9 @@ class PlayerActivity :
     playbackOwnerToken = PlaybackActivityOwner.claim()
     pendingSavedPlaylistSelection =
       savedInstanceState
-        ?.takeUnless { intent.getBooleanExtra(EXTRA_SCRIPT_RUNTIME_RESTART, false) }
+        ?.takeUnless { intent.getBooleanExtra(EXTRA_CORE_RESTART, false) }
         ?.toSavedPlaylistSelection()
-    intent.removeExtra(EXTRA_SCRIPT_RUNTIME_RESTART)
+    intent.removeExtra(EXTRA_CORE_RESTART)
     if (!beginMediaRequest()) {
       finish()
       return
@@ -993,26 +987,6 @@ class PlayerActivity :
 
     // Apply persisted shuffle state after playlist is loaded
     viewModel.applyPersistedShuffleState()
-
-    lifecycleScope.launch {
-      repeatOnLifecycle(Lifecycle.State.STARTED) {
-        combine(
-          advancedPreferences.selectedLuaScripts.changes(),
-          advancedPreferences.enableLuaScripts.changes(),
-          advancedPreferences.mpvConfStorageUri.changes(),
-        ) { scripts, enabled, directory -> Triple(scripts, enabled, directory) }
-          .collectLatest {
-            delay(200)
-            if (!mpvInitialized) return@collectLatest
-            if (applyUserScriptChangesLive()) return@collectLatest
-            if (!player.userScriptsNeedReload()) return@collectLatest
-            PlaybackSession.state.first { state ->
-              state.phase !in setOf(PlaybackPhase.INITIALIZING, PlaybackPhase.LOADING, PlaybackPhase.STOPPING)
-            }
-            restartForUserScriptChanges()
-          }
-      }
-    }
 
     lifecycleScope.launch {
       repeatOnLifecycle(Lifecycle.State.STARTED) {
@@ -2028,7 +2002,7 @@ class PlayerActivity :
   }
 
   override fun onSaveInstanceState(outState: Bundle) {
-    if (!mpvInitialized || scriptRuntimeRestartPending || !ownsPlaybackSession()) {
+    if (!mpvInitialized || coreRestartPending || !ownsPlaybackSession()) {
       super.onSaveInstanceState(outState)
       return
     }
@@ -2059,7 +2033,7 @@ class PlayerActivity :
     val pendingHandoffReturned = ownsPlaybackSession && restorePendingPlayerHandoff()
     val keepBackgroundPlaybackAlive =
       ownsPlaybackSession &&
-        !scriptRuntimeRestartPending &&
+        !coreRestartPending &&
         !pipDismissalCommitted &&
         (
           pendingHandoffReturned ||
@@ -2078,7 +2052,7 @@ class PlayerActivity :
       cancelSystemBarsAutoHide()
       if (playbackWasInitialized &&
         ownsPlaybackSession &&
-        !scriptRuntimeRestartPending
+        !coreRestartPending
       ) {
         saveVideoPlaybackState(fileName)
       }
@@ -2088,7 +2062,7 @@ class PlayerActivity :
 
       // mpv-android's onDestroy takes the background service with it, unless this player handed its
       // playback to the mini player or the background.
-      if ((isUserFinishing || isFinishing || scriptRuntimeRestartPending) && !keepBackgroundPlaybackAlive) {
+      if ((isUserFinishing || isFinishing || coreRestartPending) && !keepBackgroundPlaybackAlive) {
         if (ownsPlaybackSession) MediaPlaybackService.stopBackground()
         unbindPlaybackService()
       } else if (keepBackgroundPlaybackAlive && serviceBound) {
@@ -2359,7 +2333,7 @@ class PlayerActivity :
 
   override fun onPause() {
     lastExitBackPressAtMs = null
-    if (scriptRuntimeRestartPending || !mpvInitialized || !ownsPlaybackSession()) {
+    if (coreRestartPending || !mpvInitialized || !ownsPlaybackSession()) {
       super.onPause()
       return
     }
@@ -2564,7 +2538,7 @@ class PlayerActivity :
     playbackActivityStarted = false
     rendererAfterUnlockJob?.cancel()
     releaseRendererRecoveryWakeLock()
-    if (scriptRuntimeRestartPending) {
+    if (coreRestartPending) {
       super.onStop()
       return
     }
@@ -2736,7 +2710,7 @@ class PlayerActivity :
       !isBackgroundPlaybackSessionActive ||
       isFinishing ||
       isDestroyed ||
-      scriptRuntimeRestartPending
+      coreRestartPending
     ) {
       return false
     }
@@ -3410,13 +3384,8 @@ class PlayerActivity :
   private fun initializeMpvCore(ownerIsActive: () -> Boolean): String? =
     synchronized(USER_MPV_ASSET_LOCK) {
       if (!ownerIsActive()) throw CancellationException("Playback owner changed before initialization")
-      val cleanupFailure = runCatching { removeDisabledCachedScripts() }.exceptionOrNull()
-      if (cleanupFailure != null) {
-        Log.e(TAG, "Could not remove disabled cached scripts", cleanupFailure)
-        cleanupFailure.message ?: getString(R.string.toast_playback_load_failed)
-      } else {
-        initializePlayerWithRendererFallback(ownerIsActive)
-      }
+      removeLegacyUserScripts()
+      initializePlayerWithRendererFallback(ownerIsActive)
     }
 
   private fun restartAfterCoreShutdown() {
@@ -3434,12 +3403,12 @@ class PlayerActivity :
         ?.stableId
     val restore = PlaybackSession.consumeShutdownPositionRestore(stableId)
     val nextIntent =
-      currentPlaybackIntentForScriptReload(restore) ?: run {
+      currentPlaybackIntentForCoreRestart(restore) ?: run {
         finish()
         return
       }
     nextIntent.putExtra(EXTRA_CORE_RECOVERY_AT, now)
-    scriptRuntimeRestartPending = true
+    coreRestartPending = true
     setIntent(nextIntent)
     MediaPlaybackService.prepareForActivityHandoff()
     recreate()
@@ -3470,23 +3439,16 @@ class PlayerActivity :
 
   private fun prepareUserMpvAssetsForStartupLocked() {
     ensureConfigCacheForStartup()
-    // Remove stale/unselected entry points (including old generated custom-button files) before
-    // validating the inventory. Generated scripts now live outside mpv's autoload directory.
-    removeDisabledCachedScripts()
     val syncPreferences = getSharedPreferences(MPV_ASSET_SYNC_PREFERENCES, MODE_PRIVATE)
     val currentSelection = currentUserMpvAssetSelection()
     val storedSelection = syncPreferences.getString(USER_MPV_ASSET_SELECTION, null)
     val cacheReady = hasLaunchReadyUserMpvAssetCache()
-    val expectedScripts =
-      if (storedSelection == currentSelection) syncPreferences.getStringSet(USER_MPV_ASSET_SCRIPTS, null) else null
-    val scriptsReady = cachedScriptsMatchSelection(expectedScripts)
     val canAdoptExistingCache =
       storedSelection == null &&
         cacheReady &&
-        cachedConfigsMatchPreferences() &&
-        scriptsReady
+        cachedConfigsMatchPreferences()
 
-    if (cacheReady && scriptsReady && (storedSelection == currentSelection || canAdoptExistingCache)) {
+    if (cacheReady && (storedSelection == currentSelection || canAdoptExistingCache)) {
       if (canAdoptExistingCache) rememberUserMpvAssetSelection(syncPreferences)
       Log.d(TAG, "Using cached MPV user assets for startup")
       return
@@ -3503,20 +3465,11 @@ class PlayerActivity :
   }
 
   private fun currentUserMpvAssetSelection(): String {
-    val selectedScripts =
-      advancedPreferences.selectedLuaScripts
-        .get()
-        .sorted()
-        .joinToString("\u0000")
     val mpvConfig = advancedPreferences.mpvConf.get()
     val inputConfig = advancedPreferences.inputConf.get()
     return buildString {
       append("v1|uri=")
       append(advancedPreferences.mpvConfStorageUri.get())
-      append("|lua=")
-      append(advancedPreferences.enableLuaScripts.get())
-      append("|scripts=")
-      append(selectedScripts)
       append("|mpv=")
       append(mpvConfig.length)
       append(':')
@@ -3531,8 +3484,6 @@ class PlayerActivity :
   private fun hasLaunchReadyUserMpvAssetCache(): Boolean =
     File(filesDir, "mpv.conf").isFile &&
       File(filesDir, "input.conf").isFile &&
-      File(filesDir, "scripts").isDirectory &&
-      File(filesDir, "script-modules").isDirectory &&
       File(filesDir, "shaders").isDirectory &&
       File(filesDir, "fonts").isDirectory
 
@@ -3545,23 +3496,10 @@ class PlayerActivity :
     preferenceContent: String,
   ): Boolean = runCatching { File(filesDir, fileName).readText() == preferenceContent }.getOrDefault(false)
 
-  private fun cachedScriptsMatchSelection(syncedScripts: Set<String>? = null): Boolean {
-    val cachedScripts = MpvScriptAssets.userScriptNames(filesDir)
-    return if (advancedPreferences.enableLuaScripts.get()) {
-      val selectedScripts = advancedPreferences.selectedLuaScripts.get()
-      // A selected file may be absent from the provider. Remember a successful sync's actual
-      // inventory so that absence does not force the same SAF scan on every subsequent open.
-      cachedScripts == (syncedScripts ?: selectedScripts) && cachedScripts.all { it in selectedScripts }
-    } else {
-      cachedScripts.isEmpty()
-    }
-  }
-
   private fun rememberUserMpvAssetSelection(syncPreferences: android.content.SharedPreferences) {
     syncPreferences
       .edit()
       .putString(USER_MPV_ASSET_SELECTION, currentUserMpvAssetSelection())
-      .putStringSet(USER_MPV_ASSET_SCRIPTS, MpvScriptAssets.userScriptNames(filesDir))
       .apply()
   }
 
@@ -3590,8 +3528,7 @@ class PlayerActivity :
 
   /**
    * Syncs MPV assets from the user's configured MPV directory to internal storage.
-   * Handles: mpv.conf, input.conf, selected scripts/, script helper folders, script-opts/,
-   * shaders/, and fonts/.
+   * Handles: mpv.conf, input.conf, script-opts/, shaders/, and fonts/.
    */
   private fun syncFromUserMpvDirectory() {
     synchronized(USER_MPV_ASSET_LOCK) {
@@ -3609,7 +3546,6 @@ class PlayerActivity :
         Log.d(TAG, "Syncing from user MPV directory: ${tree.uri}")
         val rootChildren = listTreeFilesSafely(tree)
         syncConfigFiles(tree, rootChildren)
-        syncScripts(tree, rootChildren)
         syncScriptOpts(tree, rootChildren)
         syncShaders(tree, rootChildren)
         syncFonts(tree, rootChildren)
@@ -3619,7 +3555,6 @@ class PlayerActivity :
         Log.d(TAG, "No MPV directory configured, using preferences fallback")
         copyMPVConfigFromPreferences()
       }
-      removeDisabledCachedScripts()
     }
   }
 
@@ -3667,82 +3602,6 @@ class PlayerActivity :
         Log.e(TAG, "Error syncing config: $configName", e)
       }
     }
-  }
-
-  // ==================== Scripts Sync ====================
-
-  /**
-   * Syncs all script files (.lua, .js) from the user's MPV directory.
-   * Looks in scripts/ subfolder first (case-insensitive), falls back to root.
-   */
-  private fun syncScripts(
-    tree: DocumentFile,
-    rootChildren: Array<DocumentFile>,
-  ) {
-    val internalScriptsDir = File(filesDir, "scripts")
-    internalScriptsDir.mkdirs()
-
-    if (!advancedPreferences.enableLuaScripts.get()) {
-      clearDirectoryContents(internalScriptsDir)
-      Log.d(TAG, "Scripts disabled, skipping")
-      return
-    }
-
-    val scriptsSubdir = findSubdirCaseInsensitive(tree, "scripts", rootChildren)
-    val sourceDir = scriptsSubdir ?: tree
-    val scriptExtensions = setOf("lua", "js")
-    val selectedScripts = advancedPreferences.selectedLuaScripts.get()
-    val count =
-      syncFlatDocumentDirectory(
-        sourceDir = sourceDir,
-        destinationDir = internalScriptsDir,
-        includeFile = { name -> name.substringAfterLast('.', "").lowercase() in scriptExtensions },
-        allowedNames = selectedScripts,
-        deleteMissing = true,
-      )
-    val supportCount = syncScriptSupportDirectories(scriptsSubdir)
-
-    Log.d(
-      TAG,
-      "Scripts sync: $count file(s), $supportCount helper file(s) from ${if (scriptsSubdir != null) "scripts/" else "root"}",
-    )
-  }
-
-  /**
-   * Syncs helper folders from scripts/ and mirrors Lua modules into mpv's internal
-   * script-modules path so require() works without exposing a separate user folder.
-   */
-  private fun syncScriptSupportDirectories(scriptsSubdir: DocumentFile?): Int {
-    val internalScriptsDir = File(filesDir, "scripts")
-    val internalModulesDir = File(filesDir, "script-modules")
-    internalModulesDir.mkdirs()
-
-    if (!advancedPreferences.enableLuaScripts.get()) {
-      clearDirectoryContents(internalModulesDir)
-      return 0
-    }
-
-    var copiedCount = 0
-    val expectedDirectories = mutableSetOf<String>()
-
-    if (scriptsSubdir != null) {
-      listTreeFilesSafely(scriptsSubdir).forEach { document ->
-        val name = document.name?.takeIf { isSafeDocumentFileName(it) } ?: return@forEach
-        if (!document.isDirectory) return@forEach
-        expectedDirectories += name
-
-        copiedCount +=
-          syncRecursiveDocumentDirectory(
-            sourceDir = document,
-            destinationDir = File(internalScriptsDir, name),
-            includeFile = { true },
-            deleteMissing = true,
-          )
-      }
-    }
-
-    copiedCount += MpvScriptAssets.syncLuaModules(internalScriptsDir, internalModulesDir, expectedDirectories)
-    return copiedCount
   }
 
   // ==================== Script Options Sync ====================
@@ -3842,8 +3701,7 @@ class PlayerActivity :
     val assetsAlreadyPrepared =
       File(filesDir, "mpv.conf").exists() &&
         File(filesDir, "input.conf").exists() &&
-        File(filesDir, "fonts.conf").exists() &&
-        File(filesDir, "scripts").exists()
+        File(filesDir, "fonts.conf").exists()
 
     if (assetsAlreadyPrepared && syncPrefs.getLong("bundled_assets_version", -1L) == currentVersion) {
       return
@@ -3968,55 +3826,6 @@ class PlayerActivity :
     return copiedCount
   }
 
-  private fun syncRecursiveDocumentDirectory(
-    sourceDir: DocumentFile,
-    destinationDir: File,
-    includeFile: (name: String) -> Boolean,
-    deleteMissing: Boolean,
-  ): Int {
-    destinationDir.mkdirs()
-    val expectedFiles = mutableSetOf<String>()
-    val expectedDirs = mutableSetOf<String>()
-    var copiedCount = 0
-
-    fun syncDirectory(
-      currentSourceDir: DocumentFile,
-      currentDestinationDir: File,
-      relativeDir: String,
-    ) {
-      currentDestinationDir.mkdirs()
-      listTreeFilesSafely(currentSourceDir).forEach { document ->
-        val name = document.name?.takeIf { isSafeDocumentFileName(it) } ?: return@forEach
-        val relativePath = if (relativeDir.isBlank()) name else "$relativeDir/$name"
-
-        when {
-          document.isDirectory -> {
-            expectedDirs += relativePath
-            syncDirectory(
-              currentSourceDir = document,
-              currentDestinationDir = File(currentDestinationDir, name),
-              relativeDir = relativePath,
-            )
-          }
-          document.isFile && includeFile(name) -> {
-            expectedFiles += relativePath
-            if (copyDocumentToFileIfNeeded(document, File(currentDestinationDir, name))) {
-              copiedCount++
-            }
-          }
-        }
-      }
-    }
-
-    syncDirectory(sourceDir, destinationDir, relativeDir = "")
-
-    if (deleteMissing) {
-      pruneDirectoryToExpected(destinationDir, expectedFiles, expectedDirs, relativeDir = "")
-    }
-
-    return copiedCount
-  }
-
   private fun pruneDirectoryToExpected(
     directory: File,
     expectedFiles: Set<String>,
@@ -4124,12 +3933,8 @@ class PlayerActivity :
     target.writeText(content)
   }
 
-  /**
-   * Loads a specific Lua script at runtime without restarting the player.
-   * Finds the script in the user's MPV directory, copies it to internal storage,
-   * and commands MPV to load it.
-   */
-  private fun currentPlaybackIntentForScriptReload(restore: PlaybackPositionRestoreOverride? = null): Intent? {
+  /** Intent that reopens the current queue item on a fresh core, used by core recovery. */
+  private fun currentPlaybackIntentForCoreRestart(restore: PlaybackPositionRestoreOverride? = null): Intent? {
     val session = PlaybackSession.state.value
     val queue = PlaybackSession.queue.value
     val items = queue.items.ifEmpty { listOfNotNull(session.currentItem) }
@@ -4151,7 +3956,7 @@ class PlayerActivity :
       putExtra("playlist_index", index)
       putExtra("title", item.title)
       putExtra("is_audio", item.declaredMediaKind() == DeclaredPlaybackMediaKind.AUDIO)
-      putExtra(EXTRA_SCRIPT_RUNTIME_RESTART, true)
+      putExtra(EXTRA_CORE_RESTART, true)
       putExtra(EXTRA_SCRIPT_RESTORE_MEDIA_ID, item.stableId)
       putExtra(
         EXTRA_SCRIPT_RESTORE_PAUSED,
@@ -4165,60 +3970,10 @@ class PlayerActivity :
     }
   }
 
-  /**
-   * FongMi build: syncs the selected scripts and loads or unloads them in the running core, which
-   * keeps playing. False when mpvRx does not manage the core's scripts, e.g. mpv.conf auto-loads.
-   */
-  private suspend fun applyUserScriptChangesLive(): Boolean {
-    if (!FongMiMpv.isBuildSupported || !PlaybackSession.managesUserScriptsLive) return false
-    val userScriptsKey = advancedPreferences.userScriptsConfigurationKey()
-    if (!PlaybackSession.userScriptsDiffer(userScriptsKey)) return true
-    val entries =
-      withContext(Dispatchers.IO) {
-        synchronized(USER_MPV_ASSET_LOCK) {
-          syncFromUserMpvDirectory()
-          rememberUserMpvAssetSelection(getSharedPreferences(MPV_ASSET_SYNC_PREFERENCES, MODE_PRIVATE))
-        }
-        MpvScriptAssets.autoloadEntries(filesDir)
-      }
-    return PlaybackSession.syncManagedUserScripts(
-      entries = entries,
-      location = advancedPreferences.mpvConfStorageUri.get(),
-      userScriptsKey = userScriptsKey,
-    )
-  }
-
-  private fun restartForUserScriptChanges(replacementIntent: Intent? = null): Boolean {
-    if (!mpvInitialized ||
-      !ownsPlaybackSession() ||
-      isFinishing ||
-      scriptRuntimeRestartPending ||
-      !player.userScriptsNeedReload()
-    ) {
-      return false
-    }
-    val nextIntent = replacementIntent?.let(::Intent) ?: currentPlaybackIntentForScriptReload() ?: return false
-    saveVideoPlaybackState(fileName)
-    if (!beginMediaRequest()) return false
-    mediaLoadJob?.cancel()
-    cancelPlaybackLoadRecovery()
-    scriptRuntimeRestartPending = true
-    nextIntent.putExtra(EXTRA_SCRIPT_RUNTIME_RESTART, true)
-    setIntent(nextIntent)
-    MediaPlaybackService.prepareForActivityHandoff()
-    recreate()
-    return true
-  }
-
-  private fun removeDisabledCachedScripts() {
-    val enabled = advancedPreferences.enableLuaScripts.get()
-    val selected = if (enabled) advancedPreferences.selectedLuaScripts.get() else emptySet()
-    File(filesDir, "scripts").listFiles()?.forEach { file ->
-      if (!enabled || file.isFile && file.extension.lowercase() in setOf("lua", "js") && file.name !in selected) {
-        check(file.deleteRecursively()) { "Could not remove cached script ${file.name}" }
-      }
-    }
-    if (!enabled) clearDirectoryContents(File(filesDir, "script-modules"))
+  /** Lua/JS user scripts are no longer supported. Drop the copies earlier versions cached. */
+  private fun removeLegacyUserScripts() {
+    File(filesDir, "scripts").deleteRecursively()
+    File(filesDir, "script-modules").deleteRecursively()
   }
 
   // ==================== Helpers ====================
@@ -4230,9 +3985,6 @@ class PlayerActivity :
     runCatching {
       mpvConfigCache.ensureCurrent()
       writeTextFileIfChanged(File(filesDir, "input.conf"), advancedPreferences.inputConf.get())
-      // Ensure scripts directory exists even without user dir
-      File(filesDir, "scripts").mkdirs()
-      File(filesDir, "script-modules").mkdirs()
       File(filesDir, "fonts").mkdirs()
       File(filesDir, "shaders").mkdirs()
     }.onFailure { e ->
@@ -4250,19 +4002,6 @@ class PlayerActivity :
       nestedDir.deleteRecursively()
     }
   }
-
-  private fun clearDirectoryContents(directory: File) {
-    directory.listFiles()?.forEach { child ->
-      if (child.isDirectory) {
-        child.deleteRecursively()
-      } else {
-        child.delete()
-      }
-    }
-  }
-
-  private fun isSafeDocumentFileName(name: String): Boolean =
-    name.isNotBlank() && !name.contains('/') && !name.contains('\\')
 
   /**
    * Finds a subdirectory by name (case-insensitive) within a DocumentFile.
@@ -5302,7 +5041,6 @@ class PlayerActivity :
 
   /**
    * Observer callback for MPV property changes (String values).
-   * Handles Lua script invocations.
    *
    * @param property The property name that changed
    * @param value The new String value
@@ -5311,18 +5049,8 @@ class PlayerActivity :
     property: String,
     value: String,
   ) {
-    when (property) {
-      "sub-text" -> {
-        if (isSecondarySubtitleActive()) {
-          val primaryPosition = subtitlesPreferences.subPos.get()
-          applySubtitlePositions(primaryPosition)
-        }
-      }
-      else -> {
-        when (property.substringBeforeLast("/")) {
-          "user-data/mpvrx" -> viewModel.handleLuaInvocation(property, value)
-        }
-      }
+    if (property == "sub-text" && isSecondarySubtitleActive()) {
+      applySubtitlePositions(subtitlesPreferences.subPos.get())
     }
   }
 
@@ -5428,7 +5156,7 @@ class PlayerActivity :
   internal fun event(eventId: Int) {
     when (eventId) {
       MPVLib.MpvEvent.MPV_EVENT_SHUTDOWN -> {
-        if (scriptRuntimeRestartPending || isFinishing || isDestroyed || !beginMediaRequest()) return
+        if (coreRestartPending || isFinishing || isDestroyed || !beginMediaRequest()) return
         mediaLoadJob?.cancel()
         cancelPlaybackLoadRecovery()
         isReady = false
@@ -6609,7 +6337,7 @@ class PlayerActivity :
   }
 
   private fun processNewIntent(intent: Intent) {
-    if (scriptRuntimeRestartPending) {
+    if (coreRestartPending) {
       if (intent.action !in
         setOf(
           MediaPlaybackService.ACTION_OPEN_PLAYER,
@@ -6617,18 +6345,9 @@ class PlayerActivity :
           MediaPlaybackService.ACTION_NOTIFICATION_NEXT,
         )
       ) {
-        setIntent(Intent(intent).putExtra(EXTRA_SCRIPT_RUNTIME_RESTART, true))
+        setIntent(Intent(intent).putExtra(EXTRA_CORE_RESTART, true))
       }
       return
-    }
-    if (intent.action !in
-      setOf(MediaPlaybackService.ACTION_NOTIFICATION_PREVIOUS, MediaPlaybackService.ACTION_NOTIFICATION_NEXT)
-    ) {
-      val replacement =
-        intent.takeUnless {
-          it.action == MediaPlaybackService.ACTION_OPEN_PLAYER && PlaybackSession.state.value.currentItem != null
-        }
-      if (restartForUserScriptChanges(replacement)) return
     }
     handleNewIntent(intent)
   }
@@ -10325,7 +10044,6 @@ class PlayerActivity :
     private const val LEGACY_FALLBACK_FONTS_DIRECTORY = "fallback-fonts"
     private const val LEGACY_FONTS_CONF_MARKER = "<!-- Written by mpvRx. Remove this line to keep your own changes. -->"
     private const val USER_MPV_ASSET_SELECTION = "user_mpv_asset_selection_v1"
-    private const val USER_MPV_ASSET_SCRIPTS = "user_mpv_asset_scripts_v1"
     private val deferredUserMpvAssetRefreshStarted = AtomicBoolean(false)
 
     /**
@@ -10336,7 +10054,7 @@ class PlayerActivity :
     const val EXTRA_PREPARED_PLAYBACK_QUEUE = "prepared_playback_queue"
     const val EXTRA_PREPARED_PLAYBACK_TOKEN = "prepared_playback_token"
     const val EXTRA_PLAYER_PRESENTATION_VIDEO = "player_presentation_video"
-    private const val EXTRA_SCRIPT_RUNTIME_RESTART = "script_runtime_restart"
+    private const val EXTRA_CORE_RESTART = "core_restart"
     private const val EXTRA_CORE_RECOVERY_AT = "core_recovery_at"
     private const val EXTRA_SCRIPT_RESTORE_MEDIA_ID = "script_restore_media_id"
     private const val EXTRA_SCRIPT_RESTORE_POSITION = "script_restore_position"

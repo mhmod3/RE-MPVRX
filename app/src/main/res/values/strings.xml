@@ -226,12 +226,8 @@
   <string name="pref_export_settings_summary">Export settings to an XML file</string>
   <string name="pref_import_settings_title">Import Settings</string>
   <string name="pref_import_settings_summary">Import settings from an XML file</string>
-  <string name="pref_enable_lua_scripts_title">Enable scripts</string>
-  <string name="pref_enable_lua_scripts_summary">Load scripts from your MPV configuration directory</string>
   <string name="pref_enable_p2p_streaming_title">Enable P2P torrent streaming</string>
   <string name="pref_enable_p2p_streaming_summary">Stream playable media from magnet links and torrent files</string>
-  <string name="pref_manage_lua_scripts_title">Manage scripts</string>
-  <string name="pref_manage_lua_scripts_summary">Manage enabled scripts</string>
   <string name="pref_clear_config_cache_title">Clear config cache</string>
   <string name="pref_clear_config_cache_summary">Clear the cached mpv.conf settings</string>
   <string name="pref_clear_thumbnail_cache_title">Clear thumbnail cache</string>
@@ -386,8 +382,6 @@
   <string name="pref_subtitles_summary">Preferred languages, fonts and search</string>
   <string name="pref_subtitle_search_title">Online Subtitle Search</string>
   <string name="pref_subtitle_search_summary">Search and download subtitles from Online sources</string>
-  <string name="pref_custom_lua_title">Custom buttons</string>
-  <string name="pref_custom_lua_summary">Manage script-powered player buttons</string>
   <string name="pref_preferred_languages">Preferred languages</string>
   <string name="pref_subtitles_fonts_dir">Fonts directory</string>
   <string name="pref_subtitles_font_title">Subtitle font</string>
@@ -1077,7 +1071,6 @@
   <string name="pref_clear_storage_root_title">Clear Storage Root</string>
   <string name="pref_section_mpv_config">MPV Configuration</string>
   <string name="pref_config_edit_summary">Tap to edit configuration</string>
-  <string name="pref_section_scripts">Scripts (Lua / JS)</string>
   <string name="pref_section_p2p_streaming">P2P streaming</string>
   <string name="pref_network_summary">P2P streaming, yt-dlp Manager</string>
   <string name="toast_torrent_streaming_disabled">Enable P2P torrent streaming in Advanced settings first</string>
@@ -1102,12 +1095,6 @@
   <string name="torrent_picker_retry">Try again</string>
   <string name="torrent_picker_episode_label">Season %1$d • Episode %2$d</string>
   <string name="torrent_picker_single_episode_label">Episode %1$d</string>
-  <string name="pref_manage_scripts_summary_disabled">Set storage location and enable scripts first</string>
-  <string name="pref_manage_scripts_summary_none">No scripts enabled</string>
-  <string name="pref_manage_scripts_summary_singular">1 script enabled</string>
-  <string name="pref_manage_scripts_summary_plural">%1$d scripts enabled</string>
-  <string name="pref_custom_buttons_title">Custom buttons</string>
-  <string name="pref_custom_buttons_summary">Create and manage script-powered player buttons</string>
   <string name="pref_section_data_cache">Data &amp; Cache</string>
   <string name="pref_config_cache_cleared_toast">Config cache cleared</string>
   <string name="pref_thumbnail_cache_confirm_title">Clear thumbnail cache?</string>
@@ -1250,7 +1237,6 @@
   <string name="pref_custom_outro_keywords_dialog_desc">Enter comma-separated keywords for endings/outros</string>
   <!-- Extracted UI strings -->
   <string name="generic_unknown_error">Unknown error</string>
-  <string name="toast_error_loading_scripts">Error loading scripts: %1$s</string>
   <string name="toast_failed_to_delete_reason">Failed to delete: %1$s</string>
   <string name="toast_failed_to_rename_reason">Failed to rename: %1$s</string>
   <plurals name="toast_renamed_items">
@@ -1264,7 +1250,6 @@
   <string name="toast_failed_to_save_reason">Failed to save: %1$s</string>
   <string name="toast_file_saved">%1$s saved successfully</string>
   <string name="toast_file_deleted">%1$s deleted</string>
-  <string name="toast_error_sharing_script">Error sharing script: %1$s</string>
   <string name="toast_imported_buttons">Imported %1$d button(s)</string>
   <string name="toast_cannot_share_video">Cannot share video: %1$s</string>
   <string name="toast_failed_to_refresh">Failed to refresh: %1$s</string>
@@ -1386,10 +1371,6 @@
   <string name="ui_no_audio_found">No audio found</string>
   <string name="ui_playlist">Playlist</string>
   <string name="pref_screenshots_section">Screenshots</string>
-  <string name="lua_no_mpv_folder">No MPV folder selected</string>
-  <string name="lua_no_scripts_found">No scripts found</string>
-  <string name="lua_delete_script_title">Delete Script?</string>
-  <string name="lua_delete_script_message">Are you sure you want to delete \"%1$s\"? This action cannot be undone.</string>
   <string name="search_category_advanced">Advanced</string>
   <string name="search_category_ai">AI</string>
   <string name="search_category_appearance">Appearance</string>
@@ -1952,8 +1933,6 @@
   <string name="ui_search_commands_options_properties">Search commands, options, properties...</string>
   <string name="ui_no_results_found">No results found</string>
   <string name="ui_no_android">No Android</string>
-  <string name="ui_script_runtime">Script runtime</string>
-  <string name="ui_newly_enabled_scripts_can_load_during_playback_scripts_you_turn">Enabled scripts load now. Reopen the video to fully stop disabled scripts.</string>
   <string name="ui_media">Media</string>
   <string name="ui_saved_media">Saved Links</string>
   <string name="entry_editor_label">mpvRx Editor</string>
@@ -2074,24 +2053,16 @@
   <string name="ui_what_is_each_icon_for">What is each icon for?</string>
   <string name="ui_drag_to_reorder_tap_any_slot_to_expand_edit">Drag to reorder • Tap any slot to expand &amp; edit</string>
   <string name="ui_import_export">Import / Export</string>
-  <string name="ui_backup_or_share_all_your_custom_buttons_with_their_script_code_a">Backup or share all your custom buttons with their script code as an XML file</string>
   <string name="ui_import">Import</string>
   <string name="ui_export">Export</string>
-  <string name="ui_button_title">Button title *</string>
-  <string name="ui_button_enabled">Button enabled</string>
   <string name="ui_tap_to_write_code">Tap to write code...</string>
   <string name="ui_select_buttons_to_import">Select Buttons to Import</string>
   <string name="ui_choose_which_buttons_to_import">Choose which buttons to import</string>
   <string name="ui_will_overwrite_existing_button">Will overwrite existing button</string>
   <string name="ui_drag_disabled">Drag disabled</string>
-  <string name="ui_buttons_exported_successfully">Buttons exported successfully</string>
-  <string name="ui_script_name">Script name</string>
   <string name="ui_please_enter_a_file_name">Please enter a file name</string>
   <string name="ui_failed_to_open_output_stream">Failed to open output stream</string>
-  <string name="ui_save_the_script_first_before_sharing">Save the script first before sharing</string>
-  <string name="ui_create_new_script">Create new script</string>
   <string name="ui_no_storage_location_configured">No storage location configured</string>
-  <string name="ui_script_file_not_found">Script file not found</string>
   <string name="ui_search_models">Search models...</string>
   <string name="ui_portrait_seekbar_position">Portrait seekbar position</string>
   <string name="ui_landscape_seekbar_position">Landscape seekbar position</string>
@@ -3424,13 +3395,8 @@
   <string name="player_skip_credits">Skip credits</string>
   <string name="player_skip_preview">Skip preview</string>
   <string name="player_skip_automatic">%1$s (automatic)</string>
-  <string name="lua_editor_title">Script editor</string>
   <string name="lyrics_fullscreen_enter">Enter lyrics fullscreen</string>
   <string name="lyrics_fullscreen_exit">Exit lyrics fullscreen</string>
-  <string name="lua_editor_fullscreen">Fullscreen editor</string>
-  <string name="lua_editor_exit_fullscreen">Exit fullscreen</string>
-  <string name="lua_editor_discard_title">Discard unsaved changes?</string>
-  <string name="lua_editor_discard_message">Your edits to \"%1$s\" have not been saved.</string>
   <string name="pref_floating_lyrics_title">Floating lyrics</string>
   <string name="pref_floating_lyrics_summary">Show a movable lyrics pill over other apps</string>
   <string name="floating_lyrics_permission">Allow Display over other apps to use floating lyrics</string>

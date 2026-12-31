@@ -240,9 +240,6 @@ class PlayerPreferences(
   val enableMediaInfoIntent = preferenceStore.getBoolean("enable_mediainfo_intent", true)
   val enableWebStreamLinkIntents = preferenceStore.getBoolean("enable_web_stream_link_intents", true)
 
-  // Custom Buttons - JSON List
-  val customButtons = preferenceStore.getString("custom_buttons_json", "[]")
-
   // Post-Processing
   val isPostProcessingEnabled = preferenceStore.getBoolean("pp_enabled", false)
   val postProcessingPreset = preferenceStore.getEnum("pp_preset", PostProcessingPreset.None)
@@ -389,7 +386,7 @@ class PlayerPreferences(
   /** Show the action pill when toggling repeat mode or shuffle. */
   val showRepeatShuffleOverlay = preferenceStore.getBoolean("show_repeat_shuffle_overlay", true)
 
-  /** Show brief text pills from custom buttons, subtitle drag, and Lua scripts. */
+  /** Show brief text pills for subtitle drag and similar player feedback. */
   val showActionFeedbackOverlay = preferenceStore.getBoolean("show_action_feedback_overlay", true)
 
   /** Show the automatic-resume pill with its Restart action. */

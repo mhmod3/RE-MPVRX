@@ -77,7 +77,6 @@ fun MoreSheet(
   onOpenSleepTimerSheet: () -> Unit,
   onDismissRequest: () -> Unit,
   onEnterFiltersPanel: () -> Unit,
-  onEnterLuaScriptsPanel: () -> Unit,
   onEnterEqualizerSheet: (() -> Unit)? = null,
   onEnterSettingsPanel: (() -> Unit)? = null,
   filtersEnabled: Boolean = true,
@@ -102,9 +101,6 @@ fun MoreSheet(
   )
   val equalizerHighlighted = equalizerEnabled && equalizerActive
   val statisticsPage by advancedPreferences.enabledStatisticsPage.collectAsState()
-  val enableLuaScripts by advancedPreferences.enableLuaScripts.collectAsState()
-  val selectedLuaScripts by advancedPreferences.selectedLuaScripts.collectAsState()
-  val mpvConfStorageLocation by advancedPreferences.mpvConfStorageUri.collectAsState()
   val showActionLabels = LocalConfiguration.current.orientation != Configuration.ORIENTATION_PORTRAIT
 
   // Video overlay: tools live in their own column (like the audio sheet's adjustments
@@ -151,14 +147,6 @@ fun MoreSheet(
         enabled = filtersEnabled,
         highlighted = filtersHighlighted,
       )
-      MoreHeaderAction(
-        Icons.RoundedFilled.Code,
-        if (selectedLuaScripts.isEmpty()) "Scripts" else "Scripts (${selectedLuaScripts.size})",
-        showActionLabels,
-        onEnterLuaScriptsPanel,
-        enabled = mpvConfStorageLocation.isNotBlank(),
-        highlighted = enableLuaScripts && selectedLuaScripts.isNotEmpty(),
-      )
       if (onEnterSettingsPanel != null) {
         MoreHeaderAction(
           Icons.RoundedFilled.Settings,
@@ -183,10 +171,6 @@ fun MoreSheet(
         onEnterFiltersPanel = onEnterFiltersPanel,
         filtersEnabled = filtersEnabled,
         filtersHighlighted = filtersHighlighted,
-        onEnterLuaScriptsPanel = onEnterLuaScriptsPanel,
-        scriptsEnabled = mpvConfStorageLocation.isNotBlank(),
-        scriptsHighlighted = enableLuaScripts && selectedLuaScripts.isNotEmpty(),
-        scriptsLabel = if (selectedLuaScripts.isEmpty()) "Scripts" else "Scripts (${selectedLuaScripts.size})",
         onEnterSettingsPanel = onEnterSettingsPanel,
         onStatisticsPageSelected = { page ->
           PlaybackSession.setStatisticsPage(page)
@@ -277,10 +261,6 @@ private fun MoreOverlayBody(
   onEnterFiltersPanel: () -> Unit,
   filtersEnabled: Boolean,
   filtersHighlighted: Boolean,
-  onEnterLuaScriptsPanel: () -> Unit,
-  scriptsEnabled: Boolean,
-  scriptsHighlighted: Boolean,
-  scriptsLabel: String,
   onEnterSettingsPanel: (() -> Unit)?,
   onStatisticsPageSelected: (Int) -> Unit,
 ) {
@@ -302,7 +282,7 @@ private fun MoreOverlayBody(
           .then(if (scrollable) Modifier.verticalScroll(rememberScrollState()) else Modifier),
       verticalArrangement = Arrangement.spacedBy(AppConnectedShapeTokens.spacing),
     ) {
-      val actionCount = 3 + (if (onEnterEqualizerSheet != null) 1 else 0) + (if (onEnterSettingsPanel != null) 1 else 0)
+      val actionCount = 2 + (if (onEnterEqualizerSheet != null) 1 else 0) + (if (onEnterSettingsPanel != null) 1 else 0)
       val filterIndex = if (onEnterEqualizerSheet != null) 2 else 1
       PlaybackActionRow(
         shape = connectedShape(0, actionCount, ConnectedLayout.Vertical),
@@ -328,14 +308,6 @@ private fun MoreOverlayBody(
         onClick = onEnterFiltersPanel,
         enabled = filtersEnabled,
         highlighted = filtersHighlighted,
-      )
-      PlaybackActionRow(
-        shape = connectedShape(filterIndex + 1, actionCount, ConnectedLayout.Vertical),
-        icon = Icons.RoundedFilled.Code,
-        label = scriptsLabel,
-        onClick = onEnterLuaScriptsPanel,
-        enabled = scriptsEnabled,
-        highlighted = scriptsHighlighted,
       )
       if (onEnterSettingsPanel != null) {
         PlaybackActionRow(

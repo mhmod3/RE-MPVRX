@@ -201,9 +201,7 @@ object PlaybackSession : MPVLib.EventObserver {
     override fun eventProperty(
       property: String,
       value: String,
-    ) = enqueue(coreEvent = property == SCRIPT_QUEUE_REQUEST_PROPERTY) {
-      PlaybackSession.eventProperty(property, value)
-    }
+    ) = enqueue { PlaybackSession.eventProperty(property, value) }
 
     override fun eventProperty(
       property: String,
@@ -299,9 +297,6 @@ object PlaybackSession : MPVLib.EventObserver {
   @Volatile private var seekWaitsOnlyForDecoder = false
   private const val PLAYBACK_TRANSITION_AUDIO_RESTORE_DELAY_MS = 180L
   private const val PLAYBACK_TRANSITION_START_HOLD_FAILSAFE_MS = 1500L
-  private const val SCRIPT_QUEUE_REQUEST_PROPERTY = "user-data/mpvrx/queue_request"
-  private const val SCRIPT_QUEUE_RESPONSE_PROPERTY = "user-data/mpvrx/queue_response"
-  private const val SCRIPT_QUEUE_LOCK_TIMEOUT_MS = 1500L
   private const val STATISTICS_REQUEST_PROPERTY = "user-data/mpvrx/statistics-request"
   private const val STATISTICS_STATE_PROPERTY = "user-data/mpvrx/statistics-state"
   private const val STATISTICS_ANDROID_PROPERTY = "user-data/mpvrx/statistics-android"
@@ -511,12 +506,6 @@ object PlaybackSession : MPVLib.EventObserver {
   private var applicationContext: Context? = null
   private var desiredVideoOutput = "gpu"
   private var activeCoreConfigurationKey: String? = null
-  private var activeUserScriptsKey: String? = null
-
-  // FongMi build: user scripts mpvRx loaded itself, by entry name, with their mpv client ids.
-  private var managesUserScripts = false
-  private val loadedUserScripts = linkedMapOf<String, Long>()
-  private var loadedUserScriptsLocation: String? = null
   private var attachedSurfaceOwner: Any? = null
   private var attachedSurfaceWidth = 0
   private var attachedSurfaceHeight = 0
@@ -524,7 +513,6 @@ object PlaybackSession : MPVLib.EventObserver {
   private var rendererOutputReady = false
   private var pictureRecoveryRevision = 0L
   private val surfaceCallbackHandler = Handler(Looper.getMainLooper())
-  private val scriptQueueHandler = Handler(Looper.getMainLooper())
   private var activeNetworkStream: NetworkStreamRegistration? = null
   private val auxiliaryNetworkStreams = linkedMapOf<String, NetworkStreamRegistration>()
   private var suspendedVideoTrack: SuspendedVideoTrack? = null
@@ -608,95 +596,6 @@ object PlaybackSession : MPVLib.EventObserver {
     nativeLock.withLock { activeCoreConfigurationKey = null }
   }
 
-/**
-   * Whether a core built for [currentKey] must be recreated for a changed user-script selection.
-   *
-   * [AdvancedPreferences.USER_SCRIPTS_DISABLED] can never mismatch: [initialize] stores that exact
-   * key for a core created with scripts off, so this answers `false` without taking [nativeLock].
-   * The open path calls this on the main thread before the core exists, where acquiring the lock
-   * would contend with the MPV event thread for a decision that is already known.
-   */
-  internal fun userScriptsNeedReload(currentKey: String): Boolean {
-    if (currentKey == AdvancedPreferences.USER_SCRIPTS_DISABLED) return false
-    return nativeLock.withLock { initialized && activeUserScriptsKey != currentKey }
-  }
-
-  /**
-   * FongMi build, right after init with `load-scripts=no`: loads the user scripts mpv would have
-   * auto-loaded, keeping their client ids so a selection change can unload them. mpv.conf can turn
-   * auto-loading back on; mpv has then loaded them itself and changes keep restarting the core.
-   */
-  internal fun loadManagedUserScripts(
-    entries: List<java.io.File>,
-    location: String,
-  ) {
-    withReadyCore(Unit) {
-      managesUserScripts = FongMiMpv.isBuildSupported && MPVLib.getPropertyString("load-scripts") == "no"
-      if (managesUserScripts) syncManagedUserScriptsLocked(entries, location)
-    }
-  }
-
-  /** Whether user-script changes can be applied to the running core. */
-  internal val managesUserScriptsLive: Boolean
-    get() = nativeLock.withLock { initialized && managesUserScripts }
-
-  /** Unlike [userScriptsNeedReload], also reports switching scripts off. */
-  internal fun userScriptsDiffer(currentKey: String): Boolean =
-    nativeLock.withLock { initialized && activeUserScriptsKey != currentKey }
-
-  /**
-   * Unloads scripts that left [entries] and loads the new ones, then records [userScriptsKey] as
-   * the running selection. A changed scripts [location] reloads every script, since equal names
-   * may now hold different files.
-   */
-  internal fun syncManagedUserScripts(
-    entries: List<java.io.File>,
-    location: String,
-    userScriptsKey: String,
-  ): Boolean =
-    withReadyCore(false) {
-      if (!initialized || !managesUserScripts) return@withReadyCore false
-      syncManagedUserScriptsLocked(entries, location)
-      val previous = activeUserScriptsKey
-      activeUserScriptsKey = userScriptsKey
-      // The core key embeds the selection (MPVView.initializeCoreSession); keep its other parts.
-      activeCoreConfigurationKey =
-        activeCoreConfigurationKey?.let { key ->
-          val segment = "|scripts=$previous|"
-          if (previous != null && segment in key) key.replace(segment, "|scripts=$userScriptsKey|") else null
-        }
-      true
-    }
-
-  private fun syncManagedUserScriptsLocked(
-    entries: List<java.io.File>,
-    location: String,
-  ) {
-    val wanted = entries.associateBy { it.name }
-    val reloadAll = loadedUserScriptsLocation != null && loadedUserScriptsLocation != location
-    val iterator = loadedUserScripts.entries.iterator()
-    while (iterator.hasNext()) {
-      val (name, clientId) = iterator.next()
-      if (reloadAll || name !in wanted) {
-        // Shutdown is queued; mpv drops the script's bindings and overlays as its client ends.
-        runCatching { MPVLib.command("unload-script", clientId.toString()) }
-          .onFailure { Log.w(TAG, "Could not unload script $name", it) }
-        iterator.remove()
-      }
-    }
-    wanted.forEach { (name, file) ->
-      if (name in loadedUserScripts) return@forEach
-      val clientId =
-        runCatching { MPVLib.commandNode("load-script", file.absolutePath)?.get("client_id")?.asInt() }.getOrNull()
-      if (clientId != null && clientId > 0) {
-        loadedUserScripts[name] = clientId
-      } else {
-        Log.w(TAG, "Could not load script $name")
-      }
-    }
-    loadedUserScriptsLocation = location
-  }
-
   fun reloadMpvConfig(configPath: String): Boolean =
     nativeLock.withLock {
       activeCoreConfigurationKey = null
@@ -778,7 +677,6 @@ object PlaybackSession : MPVLib.EventObserver {
     initOptions: () -> Unit,
     postInitOptions: () -> Unit,
     observeProperties: () -> Unit,
-    userScriptsKey: String? = null,
     ownerIsActive: () -> Boolean = { true },
   ): Result<Boolean> =
     runCatching {
@@ -863,14 +761,12 @@ object PlaybackSession : MPVLib.EventObserver {
           observeProperties()
           initialized = true
           observeProperty(STATISTICS_STATE_PROPERTY, MPVLib.MpvFormat.MPV_FORMAT_NODE)
-          observeProperty(SCRIPT_QUEUE_REQUEST_PROPERTY, MPVLib.MpvFormat.MPV_FORMAT_STRING)
           observeProperty("audio-params", MPVLib.MpvFormat.MPV_FORMAT_NODE)
           observeProperty("audio-out-params", MPVLib.MpvFormat.MPV_FORMAT_NODE)
           observeProperty("volume-max", MPVLib.MpvFormat.MPV_FORMAT_INT64)
           observeProperty("volume", MPVLib.MpvFormat.MPV_FORMAT_DOUBLE)
           startAutoEqObserverLocked()
           activeCoreConfigurationKey = coreConfigurationKey
-          activeUserScriptsKey = userScriptsKey
           updateState { it.copy(phase = PlaybackPhase.IDLE, paused = true, error = null) }
           true
         } catch (error: Throwable) {
@@ -882,7 +778,6 @@ object PlaybackSession : MPVLib.EventObserver {
           nativeCoreReady = false
           resetStatisticsState()
           activeCoreConfigurationKey = null
-          activeUserScriptsKey = null
           suspendedVideoTrack = null
           deferredVideoSelectionGeneration = null
         deferredVideoSelectionAwaitingSeekGeneration = 0L
@@ -2187,9 +2082,6 @@ object PlaybackSession : MPVLib.EventObserver {
     osdOverlayAttachedState.value = false
     preferredHwdecForDolbyVisionGuard = null
     downgradedHwdecForDolbyVisionGuard = null
-    managesUserScripts = false
-    loadedUserScripts.clear()
-    loadedUserScriptsLocation = null
     attachedSurfaceWidth = 0
     attachedSurfaceHeight = 0
     val _ = runCatching { unregisterNativeObserver() }
@@ -2208,7 +2100,6 @@ object PlaybackSession : MPVLib.EventObserver {
     audioVolumeLimit.reset()
     streamingOptionsApplied = false
     activeCoreConfigurationKey = null
-    activeUserScriptsKey = null
     clearFileScopedPropertiesLocked()
     updateState {
       PlaybackSessionState(
@@ -2250,61 +2141,6 @@ object PlaybackSession : MPVLib.EventObserver {
   fun clearQueue() {
     videoBrightness.reset()
     replaceQueue(emptyList(), -1)
-  }
-
-  /**
-   * Coordinate script mutations with foreground and detached UI transport actions on Main,
-   * but never block that thread waiting for the native lock or write JNI properties on it.
-   * A core observer token and the command's generation/revision prevent delayed mutations or
-   * responses from crossing into another playback session.
-   */
-  private fun scheduleScriptQueueRequest(raw: String) {
-    val observer = nativeObserver ?: return
-    val deadline = SystemClock.elapsedRealtime() + SCRIPT_QUEUE_LOCK_TIMEOUT_MS
-    fun publish(response: String) {
-      nativeEvents.launch {
-        nativeLock.withLock {
-          if (!nativeCoreReady || nativeObserver !== observer) return@withLock
-          // Clear only this request. A second script may have written a newer one already.
-          if (ScriptQueueCommands.matchesRequest(MPVLib.getPropertyString(SCRIPT_QUEUE_REQUEST_PROPERTY), raw)) {
-            MPVLib.setPropertyString(SCRIPT_QUEUE_REQUEST_PROPERTY, "")
-          }
-          MPVLib.setPropertyString(SCRIPT_QUEUE_RESPONSE_PROPERTY, response)
-        }
-      }
-    }
-    fun attempt() {
-      if (!nativeLock.tryLock()) {
-        if (SystemClock.elapsedRealtime() < deadline) {
-          scriptQueueHandler.postDelayed({ attempt() }, 32L)
-        } else {
-          publish(ScriptQueueCommands.busyResponse(raw))
-        }
-        return
-      }
-      val outcome =
-        try {
-          if (!nativeCoreReady || nativeObserver !== observer) return
-          val current = _state.value
-          val restoringLoadedItem =
-            current.phase == PlaybackPhase.LOADING && pendingPositionRestoreGeneration == current.generation
-          val loadedEntryId = loadedPlaybackItem?.queueEntryId?.takeIf {
-            loadedGeneration == current.generation &&
-              current.activeGeneration == current.generation &&
-              current.currentItem?.queueEntryId == it &&
-              (current.phase in setOf(PlaybackPhase.READY, PlaybackPhase.BACKGROUND) || restoringLoadedItem)
-          }
-          ScriptQueueCommands.execute(raw, _queue.value, current.generation, loadedEntryId).also { result ->
-            // The selected/loaded file is unchanged. Do not replace the resolved playback item,
-            // change its timeline or trigger a new native load; queue observers update the UI.
-            result.updatedQueue?.let { _queue.value = it }
-          }
-        } finally {
-          nativeLock.unlock()
-        }
-      publish(outcome.response)
-    }
-    scriptQueueHandler.post { attempt() }
   }
 
   /**
@@ -4355,11 +4191,6 @@ object PlaybackSession : MPVLib.EventObserver {
     property: String,
     value: String,
   ) {
-    if (property == SCRIPT_QUEUE_REQUEST_PROPERTY) {
-      if (value.isNotBlank()) scheduleScriptQueueRequest(value)
-      // Core-owned command: never forward to an Activity, which could handle/clear it twice.
-      return
-    }
     // libmpv can emit the descriptor's integer name, or the outgoing title, before FILE_LOADED.
     if (property == "media-title" && !isFileMetadataReady()) return
     // A load may deliver outgoing tags before FILE_LOADED. The current file's observed

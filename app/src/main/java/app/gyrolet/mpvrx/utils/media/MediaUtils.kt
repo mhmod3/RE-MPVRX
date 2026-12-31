@@ -67,7 +67,6 @@ data class PlaybackSubtitleTrack(
 object MediaUtils {
   fun shouldPlayInMiniPlayerOnly(isAudio: Boolean): Boolean {
     if (!isAudio || !NavigationBarState.isMiniPlayerVisible) return false
-    if (userScriptRuntimeNeedsReload()) return false
     val sessionState = PlaybackSession.state.value
     val isServiceActive = MediaPlaybackService.isForegroundActive()
     val isSessionActive =
@@ -84,24 +83,6 @@ object MediaUtils {
   ) {
     if (queueItems.isEmpty()) return
     val selectedIndex = startIndex.coerceIn(queueItems.indices)
-    if (userScriptRuntimeNeedsReload()) {
-      val token = PreparedPlaybackLaunchStore.stage(queueItems, selectedIndex, isExplicitQueue = true)
-      startPlayer(
-        context,
-        Intent(context, PlayerActivity::class.java)
-          .setAction(Intent.ACTION_VIEW)
-          .setData(Uri.parse(queueItems[selectedIndex].originalUri))
-          .addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION or Intent.FLAG_ACTIVITY_SINGLE_TOP)
-          .putExtra("internal_launch", true)
-          .putExtra("is_audio", true)
-          .putExtra(PlayerActivity.EXTRA_PREPARED_PLAYBACK_QUEUE, true)
-          .putExtra(PlayerActivity.EXTRA_PREPARED_PLAYBACK_TOKEN, token)
-          .putExtra("playlist_index", selectedIndex)
-          // Preserve the explicit FAB/history resume intent when a script reload forces a new player.
-          .putExtra("launch_source", if (forceResumeAudioPosition) "quick_play_fab" else "mini_player"),
-      )
-      return
-    }
     PlaybackSession.replaceQueue(queueItems, selectedIndex, isExplicitQueue = true)
     val item = queueItems[selectedIndex]
     PlaybackSession.load(
@@ -125,14 +106,6 @@ object MediaUtils {
     // Music in the mini player always has its media notification. This runs from visible UI, which
     // may always start a media foreground service.
     MediaPlaybackService.startBackground(context, serviceIntent)
-  }
-
-  private fun userScriptRuntimeNeedsReload(): Boolean {
-    val preferences =
-      org.koin.core.context.GlobalContext
-        .get()
-        .get<app.gyrolet.mpvrx.preferences.AdvancedPreferences>()
-    return PlaybackSession.userScriptsNeedReload(preferences.userScriptsConfigurationKey())
   }
 
   fun playFiles(

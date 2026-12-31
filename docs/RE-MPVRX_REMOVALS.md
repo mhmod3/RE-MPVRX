@@ -23,7 +23,6 @@ Every removal is a full deletion (code, resources, manifest entries, Gradle depe
 
 ### Pending (Level 1)
 - Sora Code Editor (keep Config Editor)
-- Custom User Buttons (Lua/JS runtime, Lua modules)
 - AI Integration (providers, subtitle translation, renaming)
 - Speech-to-Subtitle (cloud and Whisper)
 - Syncplay
@@ -42,6 +41,20 @@ Every removal is a full deletion (code, resources, manifest entries, Gradle depe
 ### Known leftovers (to clean up with their owning feature)
 - `assets/mpv/stats.lua` still observes `user-data/mpvrx/statistics-language`. It is inert without the property and will be removed with the statistics overlay refactor.
 - `CHANGE_WIFI_MULTICAST_STATE` is kept because `LocalServerDiscovery` uses it.
+
+## Lua Scripts and Custom Buttons removed
+Removed completely, with no flag. Built-in mpv scripts still work.
+- Removed user scripts: the Lua Scripts screen and its enable switch, the script editor (`LuaScriptEditorScreen`), the player's Scripts panel and More-sheet entry, the `ui/lua` package, and the `enable_lua_scripts` / `selected_lua_scripts` preferences. Stored values stay in the preference file but are no longer read.
+- Removed custom buttons: the player button row (landscape left and right, and portrait), `CustomButtonScreen`, `PlayerPreferences.customButtons`, the `CustomButton` models, and the generated `custombuttons.lua` / `.js` files. `PlayerViewModel` loses the button state, `setupCustomButtons`, `reloadCustomButtonsScript`, and the call and long-press handlers. `PlayerControls` loses the row measurements, and the skip chip now sits one spacing unit above the bottom cluster.
+- Removed the script bridge: `ScriptCurlBridge`, the `user-data/mpvrx/*` dispatcher (`handleLuaInvocation`) and its observers (`show_text`, `toggle_ui`, `show_panel`, `seek_*`, `software_keyboard`, the button properties, `curl_request`/`curl_response`), and the `seek_*_with_text` helpers. The statistics properties stay.
+- Removed the script queue: `ScriptQueueCommands` and the `user-data/mpvrx/queue_request` handler in `PlaybackSession`, with its unit tests.
+- Startup: `load-scripts=no` is now set for every build. Built-in OSC and yt-dlp still load through `lua_load_osc` and `lua_load_ytdl`, and the statistics overlay still loads by path. The core key no longer includes a `scripts=` segment, and the user-script reload checks are gone (`userScriptsNeedReload`, `loadManagedUserScripts`, `syncManagedUserScripts`).
+- Config folder sync: `scripts/` and `script-modules/` are no longer copied from the user's folder. Those two directories are deleted from app storage at core init. `script-opts/`, `shaders/`, `fonts/`, `mpv.conf`, and `input.conf` still sync.
+- Kept: `MpvScriptAssets.installStatisticsScript` and `stats.lua`. `MpvScriptEditor` stays for the Config Editor, which edits `mpv.conf` and `input.conf`. `ExternalTextEditorActivity` no longer accepts `.lua` or `.js` files.
+- Search and navigation: removed the Lua and custom-button search entries and their TV-policy and screen-navigation references. Advanced-screen item anchors after the removed Scripts section are renumbered by -2.
+- Strings: removed 34 unused `values/strings.xml` entries (Lua, scripts, and custom buttons). The 37 `stats.xml` strings are kept.
+- Deleted `MPVRX_CUSTOM_COMMANDS.md`, the scripting API guide for the removed `user-data/mpvrx` surface.
+- Follow-up (not in this batch): `MpvScriptEditor` still has Lua and JS completion and comment modes, and `MpvDocumentationRepository` still ships the Lua and JS API docs. Those are only used by script editing, so they can go with the editor cleanup. The website docs (`website/`) still describe custom commands and are outside this branch's scope.
 
 ## TinyASR removed
 - Scope: the whole on-device speech-to-text feature: file transcription to `.srt`/`.lrc`, near-live captions, the TinyLID language detector, and the offline lyrics generated from audio.

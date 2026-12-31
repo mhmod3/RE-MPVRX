@@ -115,7 +115,7 @@ class ExternalTextEditorActivity : AppCompatActivity() {
 
   companion object {
     private val allowedExtensions =
-      setOf("conf", "cfg", "ini", "properties", "xml", "json", "lua", "js", "txt", "yaml", "yml")
+      setOf("conf", "cfg", "ini", "properties", "xml", "json", "txt", "yaml", "yml")
 
     fun isSupportedTextFile(name: String): Boolean {
       val suffix = name.substringAfterLast('.', "").lowercase(Locale.ROOT)
@@ -336,8 +336,6 @@ private fun ExternalTextEditorScreen(
                   fileKind.endsWith(".ini") -> "mpv.conf"
                 fileKind.endsWith(".xml") -> "xml"
                 fileKind.endsWith(".json") -> "json"
-                fileKind.endsWith(".lua") -> "lua"
-                fileKind.endsWith(".js") -> "js"
                 else -> "text"
               },
             modifier = Modifier.weight(1f),

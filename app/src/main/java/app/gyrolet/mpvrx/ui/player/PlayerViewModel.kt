@@ -22,7 +22,6 @@ import android.provider.OpenableColumns
 import android.provider.Settings
 import android.util.DisplayMetrics
 import android.view.WindowManager
-import android.view.inputmethod.InputMethodManager
 import android.webkit.MimeTypeMap
 import androidx.core.net.toUri
 import androidx.documentfile.provider.DocumentFile
@@ -61,7 +60,6 @@ import app.gyrolet.mpvrx.repository.subtitle.OnlineSubtitleOrchestrator
 import app.gyrolet.mpvrx.repository.subtitle.OnlineSubtitleSearchMode
 import app.gyrolet.mpvrx.repository.subtitle.OnlineSubtitleSearchRequest
 import app.gyrolet.mpvrx.repository.wyzie.WyzieSearchRepository
-import app.gyrolet.mpvrx.ui.player.ScriptCurlBridge
 import app.gyrolet.mpvrx.ui.player.controls.components.panels.toColorHexString
 import app.gyrolet.mpvrx.ui.player.controls.components.sheets.EQ_MAX_DB
 import app.gyrolet.mpvrx.ui.player.controls.components.sheets.EQ_MIN_DB
@@ -76,8 +74,6 @@ import app.gyrolet.mpvrx.ui.player.screenshot.ScreenshotSaver
 import app.gyrolet.mpvrx.ui.player.screenshot.ScreenshotSettings
 import app.gyrolet.mpvrx.ui.player.ytdlp.YtdlpManager
 import app.gyrolet.mpvrx.ui.player.ytdlp.YtdlpOptionSettings
-import app.gyrolet.mpvrx.ui.preferences.CustomButton
-import app.gyrolet.mpvrx.ui.preferences.CustomButtonScriptLanguage
 import app.gyrolet.mpvrx.utils.logging.Log
 import app.gyrolet.mpvrx.utils.media.ChecksumUtils
 import app.gyrolet.mpvrx.utils.media.HttpUtils
@@ -220,9 +216,6 @@ class PlayerViewModel(
   private val introMarkerCachePrefs by lazy {
     appContext.getSharedPreferences(INTRO_MARKER_CACHE_PREFS, Context.MODE_PRIVATE)
   }
-
-  // HTTP bridge for Lua/JS scripts — executes curl_request payloads via native libcurl
-  private val scriptCurlBridge = ScriptCurlBridge(scope = viewModelScope)
 
   // Playlist items for the playlist sheet
   private val _playlistItems =
@@ -2634,54 +2627,6 @@ class PlayerViewModel(
       showText = { text -> playerUpdate.value = PlayerUpdates.ShowText(text) },
     )
 
-  // ==================== Custom Buttons ====================
-
-  data class CustomButtonState(
-    val id: String,
-    val label: String,
-    val isLeft: Boolean,
-  )
-
-  private val _customButtons = MutableStateFlow<List<CustomButtonState>>(emptyList())
-  val customButtons: StateFlow<List<CustomButtonState>> = _customButtons.asStateFlow()
-  private var customButtonsSetupJob: Job? = null
-  private val customButtonsLoadMutex = Mutex()
-
-  @Volatile
-  private var isMpvReadyForCustomButtons = false
-
-  @Volatile
-  private var customButtonsScriptPaths: Map<CustomButtonScriptLanguage, String> = emptyMap()
-
-  @Volatile
-  private var customButtonsScriptVersions: Map<CustomButtonScriptLanguage, String> = emptyMap()
-  private val legacyCustomButtonsLoadedFlagProperty = "user-data/mpvrx/custombuttons_loaded"
-  private val legacyCustomButtonsVersionProperty = "user-data/mpvrx/custombuttons_version"
-  private val customButtonScriptTargets =
-    listOf(
-      CustomButtonScriptTarget(
-        language = CustomButtonScriptLanguage.LUA,
-        fileName = "custombuttons.lua",
-        loadedFlagProperty = "user-data/mpvrx/custombuttons_lua_loaded",
-        versionProperty = "user-data/mpvrx/custombuttons_lua_version",
-      ),
-      CustomButtonScriptTarget(
-        language = CustomButtonScriptLanguage.JS,
-        fileName = "custombuttons.js",
-        loadedFlagProperty = "user-data/mpvrx/custombuttons_js_loaded",
-        versionProperty = "user-data/mpvrx/custombuttons_js_version",
-      ),
-    )
-  private val customButtonScriptTargetsByLanguage =
-    customButtonScriptTargets.associateBy { it.language }
-
-  private data class CustomButtonScriptTarget(
-    val language: CustomButtonScriptLanguage,
-    val fileName: String,
-    val loadedFlagProperty: String,
-    val versionProperty: String,
-  )
-
   init {
     viewModelScope.launch {
       audioPreferences.floatingLyricsEnabled.changes().distinctUntilChanged().collectLatest { enabled ->
@@ -3186,17 +3131,6 @@ class PlayerViewModel(
       }
     }
 
-    // Refresh custom buttons whenever their configuration changes. Their scripts live in the
-    // shared core, so only the player screen that loaded them may rebuild them.
-    if (!hostedInBrowser) {
-      viewModelScope.launch {
-        playerPreferences.customButtons.changes().drop(1).collect {
-          setupCustomButtons()
-        }
-      }
-    }
-
-
     viewModelScope.launch {
       sheetShown.collect { shownSheet ->
         if (shownSheet == Sheets.Playlist) {
@@ -3209,36 +3143,23 @@ class PlayerViewModel(
     }
   }
 
-  /**
-   * Builds and loads the custom-button scripts, then publishes the Android system state to mpv.
-   *
-   * Called once the core exists rather than from `init`, because generating the scripts needs a
-   * live mpv to activate them and [reloadCustomButtonsScript] needs the paths
-   * [setupCustomButtons] produces. `PlayerActivity` calls this immediately after construction, so
-   * running it here instead of at `init` removes one redundant pass — a JSON decode, an MD5 per
-   * script, a `filesDir/scripts` write and a Main-thread hop — from Activity construction.
-   */
+  /** Called once the mpv core exists: starts the core-dependent state collectors and the system info bridge. */
   fun onMpvCoreInitialized() {
     mpvCoreReadyState.value = true
     updateHdrScreenOutputState(resolveHdrScreenMode(requestedHdrScreenMode()))
     startMpvStateCollectors()
     motionInterpolation.refresh()
-    isMpvReadyForCustomButtons = true
-    setupCustomButtons()
-    reloadCustomButtonsScript("mpv_core_initialized")
     startAndroidSystemInfoBridge()
   }
 
   /** Stops every ViewModel path that can read or write libmpv during native teardown. */
   fun onMpvCoreStopping() {
     mpvCoreReadyState.value = false
-    isMpvReadyForCustomButtons = false
     val _ = runCatching { syncplayManager.clearPlayerBindings() }
     mpvStateCollectorsJob?.cancel()
     mpvStateCollectorsJob = null
     androidSystemInfoBridgeJob?.cancel()
     androidSystemInfoBridgeJob = null
-    customButtonsSetupJob?.cancel()
     _paused.value = null
     _pos.value = null
     _duration.value = null
@@ -3506,381 +3427,8 @@ class PlayerViewModel(
     )
   }
 
-  private fun setupCustomButtons() {
-    customButtonsSetupJob?.cancel()
-    customButtonsSetupJob =
-      viewModelScope.launch(Dispatchers.IO) {
-        try {
-          val buttons = mutableListOf<CustomButtonState>()
-          val scriptBodies = linkedMapOf<CustomButtonScriptLanguage, StringBuilder>()
-          val jsonString = playerPreferences.customButtons.get()
-          if (jsonString.isNotBlank()) {
-            try {
-              // Try new slot-based format first
-              val slotsData = json.decodeFromString<app.gyrolet.mpvrx.ui.preferences.CustomButtonSlots>(jsonString)
-              slotsData.slots.forEachIndexed { index, btn ->
-                if (btn != null && btn.enabled) {
-                  val safeId = btn.id.replace("-", "_")
-                  val isLeft = index < 4 // Slots 0-3 are left, 4-7 are right
-                  processButton(
-                    originalId = btn.id,
-                    safeId = safeId,
-                    label = btn.title,
-                    command = btn.content,
-                    longPressCommand = btn.longPressContent,
-                    onStartup = btn.onStartup,
-                    language = btn.scriptLanguage,
-                    scriptBuilder = scriptBodies.getOrPut(btn.scriptLanguage) { StringBuilder() },
-                    isLeft = isLeft,
-                    uiList = buttons,
-                  )
-                }
-              }
-            } catch (e: Exception) {
-              // Fallback to old format for backward compatibility
-              try {
-                val customButtonsList =
-                  json.decodeFromString<List<app.gyrolet.mpvrx.ui.preferences.CustomButton>>(
-                    jsonString,
-                  )
-                customButtonsList.forEachIndexed { index, btn ->
-                  val safeId = btn.id.replace("-", "_")
-                  val isLeft = index < 4 // First 4 are left buttons, rest are right
-                  processButton(
-                    originalId = btn.id,
-                    safeId = safeId,
-                    label = btn.title,
-                    command = btn.content,
-                    longPressCommand = btn.longPressContent,
-                    onStartup = btn.onStartup,
-                    language = btn.scriptLanguage,
-                    scriptBuilder = scriptBodies.getOrPut(btn.scriptLanguage) { StringBuilder() },
-                    isLeft = isLeft,
-                    uiList = buttons,
-                  )
-                }
-              } catch (e2: Exception) {
-                e2.printStackTrace()
-              }
-            }
-          }
-
-          _customButtons.value = buttons
-
-          val generatedPaths = mutableMapOf<CustomButtonScriptLanguage, String>()
-          val generatedVersions = mutableMapOf<CustomButtonScriptLanguage, String>()
-          val scriptsDir = MpvScriptAssets.generatedDirectory(appContext.filesDir)
-          if (!scriptsDir.exists()) scriptsDir.mkdirs()
-
-          scriptBodies.forEach { (language, bodyBuilder) ->
-            val rawScriptContent = bodyBuilder.toString()
-            if (rawScriptContent.isBlank()) return@forEach
-
-            val target = customButtonScriptTargetsByLanguage[language] ?: return@forEach
-            val scriptVersion = rawScriptContent.md5()
-            val scriptContent = buildCustomButtonsScript(rawScriptContent, scriptVersion, target)
-
-            val file = File(scriptsDir, target.fileName)
-            if (!file.isFile || file.readText() != scriptContent) file.writeText(scriptContent)
-            generatedPaths[language] = file.absolutePath
-            generatedVersions[language] = scriptVersion
-          }
-
-          customButtonsScriptPaths = generatedPaths.toMap()
-          customButtonsScriptVersions = generatedVersions.toMap()
-          deleteCustomButtonsScriptFiles(activePaths = generatedPaths.values.toSet())
-          withContext(Dispatchers.Main) {
-            customButtonScriptTargets
-              .filter { it.language !in generatedPaths.keys }
-              .forEach(::deactivateCustomButtonsScript)
-          }
-
-          if (generatedPaths.isNotEmpty()) {
-            if (isMpvReadyForCustomButtons) {
-              customButtonsLoadMutex.withLock {
-                withContext(Dispatchers.Main) {
-                  deactivateLegacyCustomButtonsScript()
-                }
-                generatedPaths.forEach { (language, path) ->
-                  val target = customButtonScriptTargetsByLanguage[language] ?: return@forEach
-                  val loaded =
-                    withContext(Dispatchers.Main) {
-                      loadCustomButtonsScript(File(path), target)
-                    }
-                  if (!loaded) {
-                    app.gyrolet.mpvrx.utils.logging.Log
-                      .w("PlayerViewModel", "Failed to load ${target.fileName}")
-                  }
-                }
-              }
-            } else {
-              app.gyrolet.mpvrx.utils.logging.Log.d(
-                "PlayerViewModel",
-                "Deferring custom button scripts until MPV is ready",
-              )
-            }
-          } else {
-            customButtonsScriptPaths = emptyMap()
-            deleteCustomButtonsScriptFiles()
-            withContext(Dispatchers.Main) {
-              customButtonScriptTargets.forEach(::deactivateCustomButtonsScript)
-              deactivateLegacyCustomButtonsScript()
-            }
-          }
-        } catch (e: Exception) {
-          app.gyrolet.mpvrx.utils.logging.Log
-            .e("PlayerViewModel", "Error setting up custom buttons", e)
-        }
-      }
-  }
-
-  private fun reloadCustomButtonsScript(reason: String) {
-    if (!isMpvReadyForCustomButtons) return
-
-    viewModelScope.launch(Dispatchers.IO) {
-      var rebuildNeeded = false
-      customButtonsLoadMutex.withLock {
-        val scriptPaths = customButtonsScriptPaths
-        if (scriptPaths.isEmpty()) return@withLock
-
-        withContext(Dispatchers.Main) {
-          deactivateLegacyCustomButtonsScript()
-        }
-
-        for ((language, scriptPath) in scriptPaths) {
-          val target = customButtonScriptTargetsByLanguage[language] ?: continue
-          val isLoaded =
-            withContext(Dispatchers.Main) {
-              isCustomButtonsScriptLoaded(target)
-            }
-          if (isLoaded) continue
-
-          val file = File(scriptPath)
-          if (!file.exists()) {
-            app.gyrolet.mpvrx.utils.logging.Log.w(
-              "PlayerViewModel",
-              "${target.fileName} missing during $reason, rebuilding",
-            )
-            rebuildNeeded = true
-            break
-          }
-
-          val loaded =
-            withContext(Dispatchers.Main) {
-              loadCustomButtonsScript(file, target)
-            }
-          if (!loaded) {
-            app.gyrolet.mpvrx.utils.logging.Log
-              .w("PlayerViewModel", "${target.fileName} load failed during $reason")
-          }
-        }
-      }
-      if (rebuildNeeded) {
-        setupCustomButtons()
-      }
-    }
-  }
-
-  private fun isCustomButtonsScriptLoaded(target: CustomButtonScriptTarget): Boolean =
-    runCatching { PlaybackSession.getPropertyString(target.loadedFlagProperty) == "1" }
-      .getOrDefault(false)
-
-  private fun loadCustomButtonsScript(
-    file: File,
-    target: CustomButtonScriptTarget,
-  ): Boolean {
-    // Reopening a window against the same core must not spawn another script instance. The
-    // version flags belong to that core, so a rebuilt core still loads the generated file.
-    val version = customButtonsScriptVersions[target.language]
-    if (version != null &&
-      isCustomButtonsScriptLoaded(target) &&
-      PlaybackSession.getPropertyString(target.versionProperty) == version
-    ) {
-      return true
-    }
-    val _ = runCatching { PlaybackSession.setPropertyString(target.loadedFlagProperty, "0") }
-
-    return runCatching {
-      PlaybackSession.command("load-script", file.absolutePath)
-      true
-    }.getOrElse {
-      app.gyrolet.mpvrx.utils.logging.Log.w(
-        "PlayerViewModel",
-        "load-script failed for ${target.fileName}: ${it.message}",
-      )
-      false
-    }
-  }
-
-  private fun deactivateCustomButtonsScript(target: CustomButtonScriptTarget) {
-    val _ =
-      runCatching {
-        PlaybackSession.setPropertyString(target.loadedFlagProperty, "0")
-        PlaybackSession.setPropertyString(target.versionProperty, "")
-      }
-  }
-
-  private fun deactivateLegacyCustomButtonsScript() {
-    val _ =
-      runCatching {
-        PlaybackSession.setPropertyString(legacyCustomButtonsLoadedFlagProperty, "0")
-        PlaybackSession.setPropertyString(legacyCustomButtonsVersionProperty, "")
-      }
-  }
-
-  private fun deleteCustomButtonsScriptFiles(activePaths: Set<String> = emptySet()) {
-    val _ =
-      runCatching {
-        val activeNames = activePaths.map { File(it).name }.toSet()
-        val scriptsDir = MpvScriptAssets.generatedDirectory(appContext.filesDir)
-        customButtonScriptTargets.forEach { target ->
-          val file = File(scriptsDir, target.fileName)
-          if (file.exists() && file.name !in activeNames) {
-            file.delete()
-          }
-        }
-      }
-  }
-
-  private fun buildCustomButtonsScript(
-    body: String,
-    version: String,
-    target: CustomButtonScriptTarget,
-  ): String =
-    when (target.language) {
-      CustomButtonScriptLanguage.LUA ->
-        buildString {
-          appendLine("local loaded_flag_property = '${target.loadedFlagProperty.toScriptLiteral()}'")
-          appendLine("local version_property = '${target.versionProperty.toScriptLiteral()}'")
-          appendLine("local instance_version = '${version.toScriptLiteral()}'")
-          appendLine("if mp.get_property_native(version_property) == instance_version then")
-          appendLine("    mp.set_property_native(loaded_flag_property, '1')")
-          appendLine("    return")
-          appendLine("end")
-          appendLine("mp.set_property_native(version_property, instance_version)")
-          appendLine("mp.set_property_native(loaded_flag_property, '1')")
-          appendLine("local function is_active_instance()")
-          appendLine("    return mp.get_property_native(version_property) == instance_version")
-          appendLine("end")
-          appendLine()
-          append(body)
-        }
-
-      CustomButtonScriptLanguage.JS ->
-        buildString {
-          appendLine("var loadedFlagProperty = '${target.loadedFlagProperty.toScriptLiteral()}';")
-          appendLine("var versionProperty = '${target.versionProperty.toScriptLiteral()}';")
-          appendLine("var instanceVersion = '${version.toScriptLiteral()}';")
-          appendLine("if (mp.get_property_native(versionProperty) === instanceVersion) {")
-          appendLine("    mp.set_property_native(loadedFlagProperty, '1');")
-          appendLine("} else {")
-          appendLine("    mp.set_property_native(versionProperty, instanceVersion);")
-          appendLine("    mp.set_property_native(loadedFlagProperty, '1');")
-          appendLine("    var isActiveInstance = function() {")
-          appendLine("        return mp.get_property_native(versionProperty) === instanceVersion;")
-          appendLine("    };")
-          appendLine()
-          append(body.prependIndent("    "))
-          appendLine()
-          appendLine("}")
-        }
-    }
-
-  fun callCustomButton(id: String) {
-    val safeId = id.replace("-", "_")
-    PlaybackSession.command("script-message", "call_button_$safeId")
-  }
-
-  fun callCustomButtonLongPress(id: String) {
-    val safeId = id.replace("-", "_")
-    PlaybackSession.command("script-message", "call_button_long_$safeId")
-  }
-
-  private fun processButton(
-    originalId: String,
-    safeId: String,
-    label: String,
-    command: String,
-    longPressCommand: String,
-    onStartup: String,
-    language: CustomButtonScriptLanguage,
-    scriptBuilder: StringBuilder,
-    isLeft: Boolean,
-    uiList: MutableList<CustomButtonState>,
-  ) {
-    if (label.isNotBlank()) {
-      uiList.add(CustomButtonState(originalId, label, isLeft))
-
-      // On Startup Code
-      if (onStartup.isNotBlank()) {
-        scriptBuilder.append(onStartup)
-        scriptBuilder.append("\n")
-      }
-
-      // Click Handler
-      if (command.isNotBlank()) {
-        scriptBuilder.appendButtonHandler(
-          functionName = "button_$safeId",
-          messageName = "call_button_$safeId",
-          command = command,
-          language = language,
-        )
-      }
-
-      // Long Press Handler
-      if (longPressCommand.isNotBlank()) {
-        scriptBuilder.appendButtonHandler(
-          functionName = "button_long_$safeId",
-          messageName = "call_button_long_$safeId",
-          command = longPressCommand,
-          language = language,
-        )
-      }
-    }
-  }
-
-  private fun StringBuilder.appendButtonHandler(
-    functionName: String,
-    messageName: String,
-    command: String,
-    language: CustomButtonScriptLanguage,
-  ) {
-    when (language) {
-      CustomButtonScriptLanguage.LUA -> {
-        append(
-          """
-          function $functionName()
-              if not is_active_instance() then return end
-              $command
-          end
-          mp.register_script_message('$messageName', $functionName)
-          """.trimIndent(),
-        )
-      }
-      CustomButtonScriptLanguage.JS -> {
-        append(
-          """
-          var $functionName = function() {
-              if (!isActiveInstance()) return;
-              $command
-          };
-          mp.register_script_message('$messageName', $functionName);
-          """.trimIndent(),
-        )
-      }
-    }
-    append("\n")
-  }
-
-  private fun String.toScriptLiteral(): String = replace("\\", "\\\\").replace("'", "\\'")
-
   private val doubleTapToSeekDuration: Int
     get() = gesturePreferences.doubleTapToSeekDuration.get().coerceIn(1, 120)
-
-  // Cached values
-  private val inputMethodManager by lazy {
-    appContext.getSystemService(Context.INPUT_METHOD_SERVICE) as InputMethodManager
-  }
 
   // Like mpv-android's userIsOperatingSeekbar: playback positions never move the thumb mid-swipe.
   @Volatile private var isGestureSeeking = false
@@ -6199,29 +5747,6 @@ class PlayerViewModel(
     _seekState.update { it.copy(text = text) }
   }
 
-  private fun seekToWithText(
-    seekValue: Int,
-    text: String?,
-  ) {
-    val currentPos = pos ?: return
-    _seekState.value = SeekState(text = text, amount = seekValue - currentPos, isForwards = seekValue > currentPos)
-    seekTo(seekValue)
-  }
-
-  private fun seekByWithText(
-    value: Int,
-    text: String?,
-  ) {
-    val currentPos = pos ?: return
-    val maxDuration = duration ?: return
-
-    _seekState.update { s ->
-      val newAmount = if ((value < 0 && s.amount < 0) || currentPos + value > maxDuration) 0 else s.amount + value
-      SeekState(text = text, amount = newAmount, isForwards = value > 0)
-    }
-    seekBy(value)
-  }
-
   // ==================== Brightness & Volume ====================
 
   fun changeBrightnessTo(brightness: Float) {
@@ -6738,98 +6263,6 @@ class PlayerViewModel(
     val label =
       if (landscape) R.string.pref_player_orientation_landscape else R.string.pref_player_orientation_portrait
     playerUpdate.value = PlayerUpdates.ShowText(appContext.getString(label))
-  }
-
-  // ==================== Lua Invocation Handling ====================
-
-  fun handleLuaInvocation(
-    property: String,
-    value: String,
-  ) {
-    val data = value.removeSurrounding("\"").ifEmpty { return }
-
-    when (property.substringAfterLast("/")) {
-      "show_text" -> playerUpdate.value = PlayerUpdates.ShowText(data)
-      "toggle_ui" -> handleToggleUI(data)
-      "show_panel" -> handleShowPanel(data)
-      "seek_to_with_text" -> {
-        val (seekValue, text) = data.split("|", limit = 2)
-        seekToWithText(seekValue.toInt(), text)
-      }
-      "seek_by_with_text" -> {
-        val (seekValue, text) = data.split("|", limit = 2)
-        seekByWithText(seekValue.toInt(), text)
-      }
-      "seek_by" -> seekByWithText(data.toInt(), null)
-      "seek_to" -> seekToWithText(data.toInt(), null)
-      "software_keyboard" -> handleSoftwareKeyboard(data)
-      // Curl bridge: dispatch the HTTP request asynchronously; response is written
-      // back to user-data/mpvrx/curl_response for the script to observe.
-      "curl_request" -> scriptCurlBridge.handleRequest(data)
-    }
-
-    // Do not clear curl_request or curl_response here:
-    //  - curl_request is consumed asynchronously by the bridge.
-    //  - curl_response is written by the bridge and must remain readable
-    //    until the script's observe_property callback fires.
-    if (property.substringAfterLast("/") !in listOf("curl_request", "curl_response")) {
-      PlaybackSession.setPropertyString(property, "")
-    }
-  }
-
-  private fun handleToggleUI(data: String) {
-    when (data) {
-      "show" -> showControls()
-      "toggle" -> if (controlsShown.value) hideControls() else showControls()
-      "hide" -> {
-        sheetShown.value = Sheets.None
-        panelShown.value = Panels.None
-        hideControls()
-      }
-    }
-  }
-
-  private fun handleShowPanel(data: String) {
-    when (data) {
-      "frame_navigation" -> {
-        sheetShown.value = Sheets.FrameNavigation
-      }
-      else -> {
-        panelShown.value =
-          when (data) {
-            "subtitle_settings" -> Panels.SubtitleSettings
-            "subtitle_delay" -> Panels.SubtitleDelay
-            "audio_delay" -> Panels.AudioDelay
-            "video_filters" -> Panels.VideoFilters
-            "lua_scripts" -> Panels.LuaScripts
-            "hdr_screen_output" -> Panels.HdrScreenOutput
-            else -> Panels.None
-          }
-      }
-    }
-  }
-
-  private fun handleSoftwareKeyboard(data: String) {
-    when (data) {
-      "show" -> forceShowSoftwareKeyboard()
-      "hide" -> forceHideSoftwareKeyboard()
-      "toggle" ->
-        if (!inputMethodManager.isActive) {
-          forceShowSoftwareKeyboard()
-        } else {
-          forceHideSoftwareKeyboard()
-        }
-    }
-  }
-
-  @Suppress("DEPRECATION")
-  private fun forceShowSoftwareKeyboard() {
-    inputMethodManager.toggleSoftInput(InputMethodManager.SHOW_FORCED, 0)
-  }
-
-  @Suppress("DEPRECATION")
-  private fun forceHideSoftwareKeyboard() {
-    inputMethodManager.toggleSoftInput(InputMethodManager.SHOW_IMPLICIT, 0)
   }
 
   // ==================== Gesture Handling ====================

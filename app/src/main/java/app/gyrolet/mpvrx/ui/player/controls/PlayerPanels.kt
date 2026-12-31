@@ -36,7 +36,6 @@ import app.gyrolet.mpvrx.ui.player.controls.components.MpvConfigOwnedPanel
 import app.gyrolet.mpvrx.ui.player.controls.components.panels.DelayPanel
 import app.gyrolet.mpvrx.ui.player.controls.components.panels.DelayType
 import app.gyrolet.mpvrx.ui.player.controls.components.panels.HdrScreenOutputPanel
-import app.gyrolet.mpvrx.ui.player.controls.components.panels.LuaScriptsPanel
 import app.gyrolet.mpvrx.ui.player.controls.components.panels.SubtitleSettingsPanel
 import app.gyrolet.mpvrx.ui.player.controls.components.panels.VideoSettingsPanel
 import app.gyrolet.mpvrx.ui.theme.AppMotion
@@ -104,9 +103,6 @@ fun PlayerPanels(
         Panels.AudioDelay -> DelayPanel(DelayType.Audio, onDismissRequest)
         Panels.VideoFilters -> {
           VideoSettingsPanel(onDismissRequest)
-        }
-        Panels.LuaScripts -> {
-          LuaScriptsPanel(onDismissRequest)
         }
         Panels.HdrScreenOutput -> {
           HdrScreenOutputPanel(
