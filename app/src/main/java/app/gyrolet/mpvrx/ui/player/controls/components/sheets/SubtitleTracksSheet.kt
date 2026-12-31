@@ -84,8 +84,6 @@ sealed class SubtitleItem {
 @OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
 fun SubtitlesSheet(
-  captionPanel: @Composable (() -> Unit) -> Unit,
-  captionRunning: Boolean,
   tracks: ImmutableList<TrackNode>,
   onToggleSubtitle: (Int) -> Unit,
   isSubtitleSelected: (Int) -> Boolean,
@@ -327,14 +325,12 @@ fun SubtitlesSheet(
     }
   }
 
-  var showCaptions by remember { androidx.compose.runtime.mutableStateOf(captionRunning) }
   TrackSheet(
     onDismissRequest = onDismissRequest,
-    detail = if (showCaptions) {{ captionPanel { showCaptions = false } }} else null,
     title = stringResource(R.string.btn_label_subtitles),
     modifier = modifier,
     adjustmentsFirst = true,
-    hasLanguages = !showCaptions && languages.size > 1,
+    hasLanguages = languages.size > 1,
     languages = { layout ->
       item { TrackSectionTitle(stringResource(R.string.pref_subtitles_search_languages)) }
       itemsIndexed(listOf<String?>(null) + languages, key = { _, code -> "lang:" + code.orEmpty() }) { index, code ->
@@ -455,7 +451,7 @@ fun SubtitlesSheet(
     adjustments = {
       item(key = "subtitle_actions") {
         Column(Modifier.padding(horizontal = 8.dp, vertical = 2.dp), verticalArrangement = Arrangement.spacedBy(AppConnectedShapeTokens.spacing)) {
-          val actionCount = 4
+          val actionCount = 3
           PlaybackActionRow(
             Icons.RoundedFilled.Search,
             stringResource(R.string.pref_subtitle_search_title),
@@ -464,17 +460,10 @@ fun SubtitlesSheet(
           )
           PlaybackActionRow(Icons.RoundedFilled.Add, stringResource(R.string.player_sheets_add_ext_sub), onAddSubtitle, shape = connectedShape(1, actionCount, ConnectedLayout.Vertical))
           PlaybackActionRow(
-            Icons.RoundedFilled.Subtitles,
-            stringResource(R.string.tiny_captions),
-            { showCaptions = !showCaptions },
-            highlighted = showCaptions,
-            shape = connectedShape(2, actionCount, ConnectedLayout.Vertical),
-          )
-          PlaybackActionRow(
             Icons.RoundedFilled.Palette,
             stringResource(R.string.player_sheets_subtitles_settings_title),
             onOpenSubtitleSettings,
-            shape = connectedShape(3, actionCount, ConnectedLayout.Vertical),
+            shape = connectedShape(2, actionCount, ConnectedLayout.Vertical),
           )
         }
       }

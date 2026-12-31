@@ -336,8 +336,6 @@ private fun PlayerSheetContent(
       val translationStatus by viewModel.translationStatus.composeCollectAsState()
       val translatingTrackId by viewModel.translatingTrackId.composeCollectAsState()
       val translatingTrackName by viewModel.translatingTrackName.composeCollectAsState()
-      val isRealtimeSubsActive by viewModel.isRealtimeSubsActive.composeCollectAsState()
-      val offlineProgress by viewModel.offlineProgress.composeCollectAsState()
       val aiPreferences = koinInject<app.gyrolet.mpvrx.preferences.AiPreferences>()
       val aiEnabled by aiPreferences.enabled.collectAsState()
       val translationEnabled by aiPreferences.subtitleTranslationEnabled.collectAsState()
@@ -346,8 +344,6 @@ private fun PlayerSheetContent(
       val subtitlesOff = subtitles.none { isSubtitleSelected(it.id) }
 
       SubtitlesSheet(
-        captionPanel = { close -> app.gyrolet.mpvrx.ui.player.OfflinePanel(viewModel, false, close) },
-        captionRunning = isRealtimeSubsActive || offlineProgress != null,
         tracks = subtitles.toImmutableList(),
         onToggleSubtitle = { id ->
           if (isTelevision) {

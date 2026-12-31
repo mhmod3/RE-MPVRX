@@ -1494,10 +1494,6 @@ fun PlayerControls(
               val translationProgress by viewModel.translationProgress.collectAsState()
               val translationStatus by viewModel.translationStatus.collectAsState()
               val translatingTrackName by viewModel.translatingTrackName.collectAsState()
-              val isRealtimeSubsActive by viewModel.isRealtimeSubsActive.collectAsState()
-              val realtimeSubsLanguage by viewModel.realtimeSubsLanguage.collectAsState()
-              val realtimeSubsStatus by viewModel.realtimeSubsStatus.collectAsState()
-              val offlineStatus by viewModel.offlineProgress.collectAsState()
 
               // Overlay visibility — Groups 2 & 5
               val showHoldSpeedOverlay by playerPreferences.showHoldSpeedOverlay.collectAsState()
@@ -2420,10 +2416,6 @@ fun PlayerControls(
                         onOpenSheet = onOpenSheet,
                         viewModel = viewModel,
                         isTranslatingSub = showAiIndicators && isTranslatingSub,
-                        isRealtimeSubsActive = isRealtimeSubsActive,
-                        realtimeSubsLanguage = realtimeSubsLanguage,
-                        realtimeSubsStatus = realtimeSubsStatus,
-                        offlineStatus = offlineStatus,
                         translationStatus = translationStatus,
                         translatingTrackName = translatingTrackName,
                       )
@@ -2434,10 +2426,6 @@ fun PlayerControls(
                         onOpenSheet = onOpenSheet,
                         viewModel = viewModel,
                         isTranslatingSub = showAiIndicators && isTranslatingSub,
-                        isRealtimeSubsActive = isRealtimeSubsActive,
-                        realtimeSubsLanguage = realtimeSubsLanguage,
-                        realtimeSubsStatus = realtimeSubsStatus,
-                        offlineStatus = offlineStatus,
                         translationStatus = translationStatus,
                         translatingTrackName = translatingTrackName,
                       )

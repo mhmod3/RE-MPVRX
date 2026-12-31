@@ -18,6 +18,7 @@ Every removal is a full deletion (code, resources, manifest entries, Gradle depe
 | In-app language picker | `AppLanguage` enum and its list item in Advanced settings, its search entries and anchors (indices of later Advanced items shifted by one), `pref_app_language_*` strings (except the restart button label, still used by settings import). |
 | Video Compressor | `ui/browser/dialogs/VideoCompressor*` and `CompressorPresetModels` (3 files), its overlay in the file browser, media library, video list and media info screens, the bottom-bar compressor button (`onDownscaleClick`/`showDownscale`), the media-info compressor button, the "compressor" folder emblem, and `compressor_*` / `ui_compressor` / `ui_movies_compressor` strings. Kept `compressor_volume` (used by the audio output sheet) and `media3-transformer` (used by clip export). |
 | Ambient Mode (video) | Glow, YouTube, Cinema, Echo, Mirror, and Ambilight styles. Details in the "Ambient Mode removed" section. |
+| TinyASR (on-device speech-to-text) | `repository/ai/Tiny.kt`, `TinyCaptions.kt`, `TimedText.java`, `Realtime*` (3 files), `ui/preferences/OfflineTinyASRCard.kt`, `ui/player/OfflineAction.kt`, `ui/player/OfflineTracks.kt`, `cpp/asr.cpp`, `assets/tinyasr-models.json`, `assets/TinyASR-LICENSE.txt`, `TinyCaptionTest`, the `mpvrx_asr` CMake/cargo block, and the Rust CI step. Also removed: generated offline lyrics (`Lyrics.generatedOffline`), the Captions action in the subtitle sheet, the live-caption status line, `AiService.translateRealtimeCues`, and the `tiny_*` and `realtime_subtitles_*` strings. Details in the "TinyASR removed" section. |
 | Statistics translation pipeline | `ui/player/StatisticsTranslations.kt`, `PlaybackSession.updateStatisticsLanguage`, its calls in `App` and `MPVView`, and `values/stats.xml`'s `stats_lua_labels` array with its 250 `stats_lua_*` label strings. The Lua overlay falls back to English when no labels are supplied (`labels[text] or text`). |
 
 ### Pending (Level 1)
@@ -32,7 +33,6 @@ Every removal is a full deletion (code, resources, manifest entries, Gradle depe
 - Themes beyond Default, Dynamic, AMOLED Pure Black, Catppuccin
 
 ### Decisions recorded (not yet implemented)
-- **TinyASR / Speech-to-Subtitle:** remove completely, including on-device generated lyrics (`Tiny.kt`, `TinyCaptions.kt`, `Realtime*`, `OfflineTinyASRCard`, and their use in `PlayerViewModel` and lyric UI). It is entangled with `PlayerViewModel` offline/translation functions, so it needs its own change.
 - **Sora:** keep the library because Config Editor uses `MpvScriptEditor` (a Sora wrapper). Remove the script-editing screens (`CustomButtonScreen`, `LuaScriptEditorScreen`) and the Lua Scripts management screen.
 - **Lua Scripts (decided: remove all):** touchpoints to clean up together: `LuaScriptsScreen`, `LuaScriptEditorScreen`, `CustomButtonScreen`, `ui/lua/LuaScriptsUi.kt`, the player panel `LuaScriptsPanel` and `Panels.LuaScripts` (`PlayerPanels`, `PlayerSheets`, `PlayerEnums`), `MoreSheet` Scripts entry, `PlayerActivity` script sync and `handleLuaInvocation` (around the `syncScripts`/`user-data/mpvrx` code), `MPVView` script gate, `AdvancedPreferences.enableLuaScripts` / `selectedLuaScripts`, `ScreenNavigation` routes, `TvSettingsPolicy`, and their search entries and anchors. Changes the mpv startup path, so it needs a dedicated PR.
   - Keep `MpvScriptAssets.installStatisticsScript` and `stats.lua`: the statistics overlay loads it, and it is not a user script.
@@ -42,6 +42,19 @@ Every removal is a full deletion (code, resources, manifest entries, Gradle depe
 ### Known leftovers (to clean up with their owning feature)
 - `assets/mpv/stats.lua` still observes `user-data/mpvrx/statistics-language`. It is inert without the property and will be removed with the statistics overlay refactor.
 - `CHANGE_WIFI_MULTICAST_STATE` is kept because `LocalServerDiscovery` uses it.
+
+## TinyASR removed
+- Scope: the whole on-device speech-to-text feature: file transcription to `.srt`/`.lrc`, near-live captions, the TinyLID language detector, and the offline lyrics generated from audio.
+- Player: `PlayerViewModel` loses the offline generation and live caption session, the realtime status flows, the seek and audio-change hooks that drove them, and the teardown calls. Lyric loading no longer checks a saved transcript file, so `loadLyricsForCurrentTrack` always uses the online and embedded sources.
+- Lyrics: `Lyrics.generatedOffline` is removed. Nothing else sets it, so the "TinyASR" source label in `LyricsProviderPicker` and its argument in `AudioPlayerControls` are removed too.
+- Subtitles: `SubtitlesSheet` no longer takes `captionPanel` or `captionRunning`. The action row goes from 4 items to 3.
+- Playback status: the live-caption line in `PlayerControlsPortrait` and `PlayerControlsLandscape` is removed. Those widgets still show the AI translation status.
+- Settings: `OfflineTinyASRCard` is removed from AI Integration. Its search entries and the anchors for `search_stt_title`, `pref_stt_title`, and `pref_audio_language_title` are removed. The later AI anchors move up one index. `ui_real_time_model` is removed too.
+- The AI toggle summary uses `ai_enabled_summary`, which is `tiny_optional_ai` without the sentence "Audio stays on this device.", since the app no longer does on-device audio processing for AI.
+- Services: `RealtimeSubtitleService` is removed from `DomainModule`. `AiService.translateRealtimeCues` had no other caller and is removed. `AiService.translateSubtitle` and the translation cache stay, because subtitle translation uses them.
+- Build: the `mpvrx_asr` target (sparse git checkout of tinyasr, cargo build, `asr.cpp`) is removed from `app/src/main/cpp/CMakeLists.txt`. The `rustup target add aarch64-linux-android` step is removed from `build.yml`.
+- Strings: all `tiny_*` and `realtime_subtitles_*` entries are removed from `values/strings.xml`. Other locales never had them.
+- Not compiled here: the sandbox has no Android SDK. CI is the build check.
 
 ## Anime4K removed
 - Deleted: `domain/anime4k/` (manager and shader catalog), `ui/player/anime4k/` (playback helpers and UI state), and `assets/shaders/anime4k/` (all 22 GLSL files).
@@ -78,7 +91,7 @@ Ambient is the video backdrop that projects the frame's colors into the area aro
 - `.github/workflows/build.yml` now has one job that builds `assembleStandardRelease -PtargetAbi=arm64-v8a` and uploads the arm64-v8a APK. The FongMi, No Vulkan, Play Store APK, and Play Store bundle matrix entries, the universal/x86/x86_64/armeabi-v7a outputs, the flavor-output checks, and the APK signing step are gone.
 - The `prepare` job (upstream-only CI version allocation and rollback dispatch) and the `deliver-update` job (publishing to the upstream `mpvRx-updates` repository) are removed.
 - `.github/workflows/release.yml` (multi-flavor tag release publishing) and `scripts/deliver-ci-update.sh` (upstream update-repo delivery) are deleted.
-- The Rust step installs only `aarch64-linux-android`. It stays until TinyASR is removed.
+- The Rust step (`rustup target add aarch64-linux-android`) was removed with TinyASR. See "TinyASR removed".
 - Behaviour after this change: the APK is unsigned, because this fork has no signing secrets.
 - Build fix: removing the Video Compressor call site in `MediaInfoActivity.kt` also dropped the closing brace of the screen function. That broke `shareMediaInfo` and the `MediaInfoDetails` / `mediaInfoDisplayName` references. The brace is restored.
 - The build step now tees its output to `build.log`. On failure, Kotlin errors are published as file-level annotations (`::error file=...`), and the Gradle failure summary is published as a `Gradle failure` annotation. The log is also uploaded as an artifact.
