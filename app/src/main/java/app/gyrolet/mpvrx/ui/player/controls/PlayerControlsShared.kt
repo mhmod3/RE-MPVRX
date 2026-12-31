@@ -1017,8 +1017,9 @@ fun RenderPlayerButton(
             onClick = { onOpenSheet(Sheets.Chapters) },
             onLongClick = addPlaybackBookmark,
           )
-        } else if (chapters.isNotEmpty() || isPortrait || compact) {
-          // Small button: always show in portrait/compact, or when chapters exist in landscape
+        } else {
+          // Small button: portrait, compact, and landscape files without chapters, so a bookmark can
+          // still be created there. The chip above replaces it whenever a chapter is playing.
           ControlsButton(
             icon = Icons.RoundedFilled.Bookmarks,
             onClick = { onOpenSheet(Sheets.Chapters) },
@@ -1028,7 +1029,6 @@ fun RenderPlayerButton(
             modifier = Modifier.size(buttonSize),
           )
         }
-        // If no chapters and landscape/non-compact: hide entirely (emit nothing)
       }
 
       PlayerButton.REPEAT_MODE -> {

@@ -134,7 +134,6 @@ private enum class NetworkTab(
 ) {
   LOCAL_NETWORK(R.string.ui_local_network),
   MEDIA(R.string.ui_media),
-  SYNC_PLAY(R.string.syncplay_title),
 }
 
 @Serializable
@@ -386,8 +385,7 @@ object NetworkStreamingScreen : BottomOverlayAwareScreen {
                   },
                 onCancelSelection = { },
                 onSortClick = null,
-                onSearchClick =
-                  if (pagerState.currentPage == NetworkTab.SYNC_PLAY.ordinal) null else ({ isSearching = true }),
+                onSearchClick = { isSearching = true },
                 onSettingsClick = {
                   backstack.navigateTo(app.gyrolet.mpvrx.ui.preferences.PreferencesScreen)
                 },
@@ -584,9 +582,6 @@ object NetworkStreamingScreen : BottomOverlayAwareScreen {
                 onDeleteMediaFile = viewModel::deleteStreamEntry,
                 onDeleteMediaGroup = { viewModel.deleteMediaGroup(it) },
               )
-            }
-            NetworkTab.SYNC_PLAY -> {
-              SyncPlayContent()
             }
           }
         }
@@ -948,11 +943,6 @@ private fun NetworkAddButton(labelRes: Int, onClick: () -> Unit) {
     Icon(Icons.RoundedFilled.Add, contentDescription = null, modifier = Modifier.size(18.dp))
     Text(stringResource(labelRes), modifier = Modifier.padding(start = 6.dp))
   }
-}
-
-@Composable
-private fun SyncPlayContent() {
-  SyncplayPanel()
 }
 
 @Composable

@@ -723,24 +723,21 @@ fun PlayerControls(
     }
   val hasPlaylistSupport = viewModel.hasPlaylistSupport()
 
-  fun visibleLayoutButtons(
-    buttons: List<PlayerButton>,
-    portrait: Boolean,
-  ) = buttons.filter { button ->
-    when (button) {
-      PlayerButton.VIDEO_QUALITY -> showVideoQualitySelector
-      PlayerButton.CURRENT_CHAPTER -> portrait || chapters.isNotEmpty()
-      PlayerButton.PICTURE_IN_PICTURE,
-      PlayerButton.POPUP_PLAY,
-      -> !isAudioOnly
-      PlayerButton.SHUFFLE -> hasPlaylistSupport
-      else -> true
+  fun visibleLayoutButtons(buttons: List<PlayerButton>) =
+    buttons.filter { button ->
+      when (button) {
+        PlayerButton.VIDEO_QUALITY -> showVideoQualitySelector
+        PlayerButton.PICTURE_IN_PICTURE,
+        PlayerButton.POPUP_PLAY,
+        -> !isAudioOnly
+        PlayerButton.SHUFFLE -> hasPlaylistSupport
+        else -> true
+      }
     }
-  }
-  val topRightButtons = visibleLayoutButtons(configuredTopRightButtons, false)
-  val bottomRightButtons = visibleLayoutButtons(configuredBottomRightButtons, false)
-  val bottomLeftButtons = visibleLayoutButtons(configuredBottomLeftButtons, false)
-  val portraitBottomButtons = visibleLayoutButtons(configuredPortraitBottomButtons, true)
+  val topRightButtons = visibleLayoutButtons(configuredTopRightButtons)
+  val bottomRightButtons = visibleLayoutButtons(configuredBottomRightButtons)
+  val bottomLeftButtons = visibleLayoutButtons(configuredBottomLeftButtons)
+  val portraitBottomButtons = visibleLayoutButtons(configuredPortraitBottomButtons)
   val landscapeHasConfiguredQualityButton =
     remember(topRightButtons, bottomRightButtons, bottomLeftButtons) {
       PlayerButton.VIDEO_QUALITY in topRightButtons ||

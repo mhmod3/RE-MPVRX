@@ -2200,28 +2200,6 @@
   <string name="filter_preset_name_taken">A preset with this name already exists</string>
   <string name="filter_preset_menu_description">Preset options</string>
   <string name="filter_preset_save">Save</string>
-  <string name="syncplay_title">Syncplay</string>
-  <string name="syncplay_description">Watch together through a Syncplay server.</string>
-  <string name="syncplay_connected_as">Connected as %1$s in room %2$s</string>
-  <string name="syncplay_users_in_room">Users in room:</string>
-  <string name="syncplay_disconnect">Disconnect</string>
-  <string name="syncplay_server_host">Server host</string>
-  <string name="syncplay_port">Port</string>
-  <string name="syncplay_username">Username</string>
-  <string name="syncplay_room_name">Room name</string>
-  <string name="syncplay_password_optional">Password (optional)</string>
-  <string name="syncplay_error">Error: %1$s</string>
-  <string name="syncplay_failure_dns">Could not find the server address. Check the host name and your network’s DNS settings.</string>
-  <string name="syncplay_failure_refused">The server refused the connection. Check the port and that the Syncplay server is running.</string>
-  <string name="syncplay_failure_timeout">The server did not respond in time. Check your connection and whether this port is blocked.</string>
-  <string name="syncplay_failure_unreachable">The server is unreachable on this network. Try another Wi-Fi or mobile connection.</string>
-  <string name="syncplay_failure_handshake">The connection opened, but the server did not complete Syncplay login. Check that this is a Syncplay server and port.</string>
-  <string name="syncplay_failure_closed">The server closed the connection. Check the server settings and try connecting again.</string>
-  <string name="syncplay_failure_protocol">The server sent an invalid Syncplay response. Check the server address and port.</string>
-  <string name="syncplay_failure_network">Could not connect to the Syncplay server. Check your network, server address and port.</string>
-  <string name="syncplay_connect">Connect</string>
-  <string name="syncplay_connecting">Connecting…</string>
-  <string name="syncplay_player_status">Syncplay: %1$s (%2$d users)</string>
 
   <!-- Secure Folder -->
   <string name="secure_folder_title">Secure Folder</string>
