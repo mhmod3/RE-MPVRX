@@ -11,12 +11,7 @@ package app.gyrolet.mpvrx.ui.player.controls.components.sheets
 
 import android.net.Uri
 import android.view.ViewConfiguration
-import androidx.compose.animation.core.LinearEasing
-import androidx.compose.animation.core.RepeatMode
-import androidx.compose.animation.core.animateFloat
 import androidx.compose.animation.core.animateFloatAsState
-import androidx.compose.animation.core.infiniteRepeatable
-import androidx.compose.animation.core.rememberInfiniteTransition
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -61,7 +56,6 @@ import androidx.compose.ui.AbsoluteAlignment
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
@@ -1257,31 +1251,11 @@ fun LoadingChip(
   isDark: Boolean = false,
   modifier: Modifier = Modifier,
 ) {
-  val infiniteTransition = rememberInfiniteTransition(label = "shimmer")
-  val shimmerTranslate =
-    infiniteTransition.animateFloat(
-      initialValue = 0f,
-      targetValue = 1000f,
-      animationSpec =
-        infiniteRepeatable(
-          animation = tween(durationMillis = 1200, easing = LinearEasing),
-          repeatMode = RepeatMode.Restart,
-        ),
-      label = "shimmer",
-    )
-
   val baseColor =
     if (isDark) {
       Color.White.copy(alpha = 0.1f)
     } else {
       MaterialTheme.colorScheme.surfaceContainerHighest
-    }
-
-  val shimmerColor =
-    if (isDark) {
-      Color.White.copy(alpha = 0.2f)
-    } else {
-      MaterialTheme.colorScheme.surfaceContainerHigh
     }
 
   Box(
@@ -1290,21 +1264,9 @@ fun LoadingChip(
         .width(width)
         .height(height)
         .clip(RoundedCornerShape(4.dp))
-        // Read the sweep while drawing so the chip redraws each frame without recomposing.
-        .drawBehind {
-          drawRect(
-            Brush.linearGradient(
-              colors =
-                listOf(
-                  baseColor,
-                  shimmerColor,
-                  baseColor,
-                ),
-              start = Offset(shimmerTranslate.value - 200f, 0f),
-              end = Offset(shimmerTranslate.value, 0f),
-            ),
-          )
-        },
+        // A still block instead of a sweeping shimmer: the sweep re-drew this chip on every frame
+        // for as long as the list was loading.
+        .background(baseColor),
   )
 }
 
