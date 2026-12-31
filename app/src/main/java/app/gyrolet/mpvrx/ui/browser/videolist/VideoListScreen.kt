@@ -104,7 +104,6 @@ import app.gyrolet.mpvrx.ui.browser.dialogs.FolderPickerDialog
 import app.gyrolet.mpvrx.ui.browser.dialogs.FolderTransfer
 import app.gyrolet.mpvrx.ui.browser.dialogs.LoadingDialog
 import app.gyrolet.mpvrx.ui.browser.dialogs.RenameDialog
-import app.gyrolet.mpvrx.ui.browser.dialogs.VideoCompressorOverlay
 import app.gyrolet.mpvrx.ui.browser.dialogs.VideoSortDialog
 import app.gyrolet.mpvrx.ui.browser.dialogs.rememberSelectionInfoAction
 import app.gyrolet.mpvrx.ui.browser.dialogs.toPlaylistCandidates
@@ -312,7 +311,6 @@ data class VideoListScreen(
     val deleteDialogOpen = rememberSaveable { mutableStateOf(false) }
     val renameDialogOpen = rememberSaveable { mutableStateOf(false) }
     val addToPlaylistDialogOpen = rememberSaveable { mutableStateOf(false) }
-    val compressorDialogOpen = rememberSaveable { mutableStateOf(false) }
 
     // Copy/Move state
     val folderPickerOpen = rememberSaveable { mutableStateOf(false) }
@@ -683,7 +681,6 @@ data class VideoListScreen(
               treePickerLauncher.launch(null)
             }
           },
-          onDownscaleClick = { compressorDialogOpen.value = true },
           onRenameClick = { renameDialogOpen.value = true },
           onDeleteClick = { deleteDialogOpen.value = true },
           onAddToPlaylistClick = { addToPlaylistDialogOpen.value = true },
@@ -694,11 +691,6 @@ data class VideoListScreen(
           unpinSelected = selectedVideos.isNotEmpty() && selectedVideos.all { it.path in pinnedVideoPaths },
           pinLabelRes = R.string.ui_pin_videos,
           unpinLabelRes = R.string.ui_unpin_videos,
-          showDownscale =
-            selectionManager.getSelectedItems().let { items ->
-              items.isNotEmpty() &&
-                items.none { it.isAudio }
-            },
           showRename = selectionManager.selectedCount > 0,
           modifier = Modifier.padding(bottom = 0.dp),
         )
@@ -813,24 +805,6 @@ data class VideoListScreen(
       )
     }
 
-    if (compressorDialogOpen.value) {
-      val selectedVideos = selectionManager.getSelectedItems()
-      if (selectedVideos.isNotEmpty() && selectedVideos.none { it.isAudio }) {
-        VideoCompressorOverlay(
-          isOpen = true,
-          videos = selectedVideos,
-          onDismiss = {
-            compressorDialogOpen.value = false
-            selectionManager.clear()
-            viewModel.refresh()
-          },
-        )
-      } else {
-        LaunchedEffect(Unit) {
-          compressorDialogOpen.value = false
-        }
-      }
-    }
 
     // Private Space Loading Dialog
     LoadingDialog(

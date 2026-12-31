@@ -46,7 +46,6 @@ internal enum class FolderEmblem(
   Wallpapers("wallpaper"),
   Subtitles("subtitles"),
   Share("share"),
-  Compressor("compress"),
   Android("android"),
   WhatsApp("whatsapp"),
   Telegram("telegram"),
@@ -183,7 +182,6 @@ private val NAMED_FOLDERS: Map<String, FolderEmblem> =
     add(FolderEmblem.Wallpapers, "wallpapers", "wallpaper")
     add(FolderEmblem.Subtitles, "subtitles", "subtitle", "subs")
     add(FolderEmblem.Share, "shareit", "xender", "quickshare", "nearbyshare")
-    add(FolderEmblem.Compressor, "compressor")
     add(FolderEmblem.Android, "android")
   }
 

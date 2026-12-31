@@ -33,7 +33,7 @@ import app.gyrolet.mpvrx.database.repository.SecureFolderRepository
  *
  * Deliberately not dismissable by back-press or outside-tap — [onCancel] (wired to
  * [SecureFolderViewModel.cancelCurrentOperation]) is the only way out, same as
- * [app.gyrolet.mpvrx.ui.browser.dialogs.VideoCompressorOverlay]'s in-progress state.
+ * the in-progress state of the other long-running file operations.
  */
 @OptIn(ExperimentalMaterial3Api::class, ExperimentalMaterial3ExpressiveApi::class)
 @Composable
