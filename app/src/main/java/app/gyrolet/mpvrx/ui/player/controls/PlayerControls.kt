@@ -269,24 +269,14 @@ internal fun AudioPlayerScreen(
       }
     }
 
-  val audioBook by app.gyrolet.mpvrx.ui.player.AudiobookPlayback.book
-    .collectAsState()
   val audioPositionState = viewModel.precisePosition.collectAsStateWithLifecycle()
   val audioPendingChapterSeekState = viewModel.pendingChapterSeek.collectAsStateWithLifecycle()
-  // Only the chapter index is needed here. Reading the position clock directly re-ran this whole
+  // Only the chapter index is needed here. Reading the position clock directly re-runs this whole
   // screen every polling tick; a derived index recomposes only when the chapter changes.
-  val audioChapterIndex by remember(chapters, currentPlaybackItem, audioBook) {
+  val audioChapterIndex by remember(chapters, currentPlaybackItem, audioPositionState) {
     derivedStateOf {
       val audioPosition = audioPositionState.value
-      val audioTimelinePosition =
-        currentPlaybackItem?.audiobook?.let { info ->
-          audioBook
-            ?.takeIf {
-              it.book.id == info.bookId
-            }?.positionInBook(info.trackId, (audioPosition * 1000).toLong())
-            ?.div(1000f)
-        } ?: audioPosition
-      viewModel.resolveChapterIndex(chapters, audioTimelinePosition, audioPendingChapterSeekState.value)
+      viewModel.resolveChapterIndex(chapters, audioPosition, audioPendingChapterSeekState.value)
     }
   }
   val rawMediaTitle by PlaybackSession.propString["media-title"].collectAsStateWithLifecycle()
@@ -384,6 +374,12 @@ internal fun AudioPlayerScreen(
         isSubtitleSelected = viewModel::isSubtitleSelected,
         subtitleSelectionIndicator = viewModel::subtitleSelectionIndicator,
         onRemoveSubtitle = viewModel::removeSubtitle,
+        decoder = decoder,
+        onUpdateDecoder = { d -> PlaybackSession.setPropertyString("hwdec", d.value) },
+        speed = playbackSpeed ?: playerPreferences.defaultSpeed.get(),
+        onSpeedChange = { PlaybackSession.setPropertyFloat("speed", it.toFixed(2)) },
+        onAddSpeedPreset = { playerPreferences.speedPresets += it.toFixed(2).toString() },
+        onRemoveSpeedPreset = { playerPreferences.speedPresets -= it.toFixed(2).toString() },
         audioTracks = audioTracks.toImmutableList(),
         onAddAudio = viewModel::addAudio,
         onSelectAudio = viewModel::selectAudioTrack,
@@ -392,21 +388,6 @@ internal fun AudioPlayerScreen(
         onSeekToChapter = {
           chapters.getOrNull(it)?.let(viewModel::seekToPlaybackChapter)
         },
-        decoder = decoder,
-        onUpdateDecoder = { PlaybackSession.setPropertyString("hwdec", it.value) },
-        speed = playbackSpeed ?: playerPreferences.defaultSpeed.get(),
-        onSpeedChange = {
-          if (currentPlaybackItem?.audiobook !=
-            null
-          ) {
-            app.gyrolet.mpvrx.ui.player.AudiobookPlayback
-              .setSpeed(it.toFixed(2))
-          } else {
-            PlaybackSession.setPropertyFloat("speed", it.toFixed(2))
-          }
-        },
-        onAddSpeedPreset = { playerPreferences.speedPresets += it.toFixed(2).toString() },
-        onRemoveSpeedPreset = { playerPreferences.speedPresets -= it.toFixed(2).toString() },
         speedPresets = sortedSpeedPresets,
         onStartSleepTimer = viewModel::startTimer,
         onOpenPanel = onOpenPanel,
@@ -1046,7 +1027,7 @@ fun PlayerControls(
               chapters.getOrNull(it)?.let(viewModel::seekToPlaybackChapter)
             },
             decoder = decoder,
-            onUpdateDecoder = { PlaybackSession.setPropertyString("hwdec", it.value) },
+            onUpdateDecoder = { d -> PlaybackSession.setPropertyString("hwdec", d.value) },
             speed = playbackSpeed ?: playerPreferences.defaultSpeed.get(),
             onSpeedChange = { PlaybackSession.setPropertyFloat("speed", it.toFixed(2)) },
             onAddSpeedPreset = { playerPreferences.speedPresets += it.toFixed(2).toString() },
@@ -2419,7 +2400,7 @@ fun PlayerControls(
             chapters.getOrNull(it)?.let(viewModel::seekToPlaybackChapter)
           },
           decoder = decoder,
-          onUpdateDecoder = { PlaybackSession.setPropertyString("hwdec", it.value) },
+          onUpdateDecoder = { d -> PlaybackSession.setPropertyString("hwdec", d.value) },
           speed = playbackSpeed ?: playerPreferences.defaultSpeed.get(),
           onSpeedChange = { PlaybackSession.setPropertyFloat("speed", it.toFixed(2)) },
           onAddSpeedPreset = { playerPreferences.speedPresets += it.toFixed(2).toString() },

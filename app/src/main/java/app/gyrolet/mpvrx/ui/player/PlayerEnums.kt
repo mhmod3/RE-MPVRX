@@ -65,10 +65,6 @@ enum class AudioResumeMode(
     R.string.pref_audio_resume_always,
     R.string.pref_audio_resume_always_summary,
   ),
-  Audiobooks(
-    R.string.pref_audio_resume_audiobooks,
-    R.string.pref_audio_resume_audiobooks_summary,
-  ),
   Songs(
     R.string.pref_audio_resume_songs,
     R.string.pref_audio_resume_songs_summary,
@@ -173,8 +169,6 @@ enum class Sheets {
   PostProcessingConfig,
   MotionInterpolation,
   BookmarkEditor,
-  AudiobookRewind,
-  AudiobookSleepTimer,
   MediaInfo,
   AudioOutput,
 }

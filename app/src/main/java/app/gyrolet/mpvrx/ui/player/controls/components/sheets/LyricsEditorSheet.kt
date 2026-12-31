@@ -116,7 +116,7 @@ fun LyricsEditAction(
   val enabled =
     !state.isLoading &&
       !editState.isSaving &&
-      playback.currentItem?.audiobook == null &&
+      true &&
       playback.phase in setOf(PlaybackPhase.READY, PlaybackPhase.BACKGROUND)
   if (connectedIndex == null) {
     IconButton(onClick = { viewModel.openLyricsEditor(origin) }, enabled = enabled, modifier = modifier) {

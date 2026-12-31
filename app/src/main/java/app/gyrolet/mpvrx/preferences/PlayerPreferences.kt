@@ -59,11 +59,10 @@ class PlayerPreferences(
   val resumePlaybackMode = preferenceStore.getEnum("resume_playback_mode", ResumePlaybackMode.Always)
 
   /**
-   * Whether songs and audiobooks resume from their saved position. Kept separate from
+   * Whether audio resumes from its saved position. Kept separate from
    * [resumePlaybackMode] so the video choices (ask, minimum duration) never leak into audio.
-   * Default keeps the long-standing behavior: audiobooks resume, songs start from the beginning.
    */
-  val audioResumeMode = preferenceStore.getEnum("audio_resume_mode", AudioResumeMode.Audiobooks)
+  val audioResumeMode = preferenceStore.getEnum("audio_resume_mode", AudioResumeMode.Always)
   val minimumResumeDurationSeconds = preferenceStore.getInt("resume_minimum_video_duration_seconds", 100)
   val invertDuration = preferenceStore.getBoolean("invert_duration")
   val holdForMultipleSpeed = preferenceStore.getFloat("hold_for_multiple_speed", 2f)

@@ -45,7 +45,6 @@ class MusicLibraryViewModel :
   private val browserPreferences: app.gyrolet.mpvrx.preferences.BrowserPreferences by inject()
   private val audioPreferences: app.gyrolet.mpvrx.preferences.AudioPreferences by inject()
   private val foldersPreferences: app.gyrolet.mpvrx.preferences.FoldersPreferences by inject()
-  private val audiobookDao: app.gyrolet.mpvrx.database.dao.AudiobookDao by inject()
 
   val visibleTabs: StateFlow<List<MusicTab>> =
     combine(
@@ -237,10 +236,7 @@ class MusicLibraryViewModel :
   ) {
     _isLoading.value = true
     try {
-      withContext(Dispatchers.IO) {
-        app.gyrolet.mpvrx.domain.audiobook.AudiobookMarkerUtils
-          .syncKnownAudiobooks(context, audiobookDao)
-      }
+      withContext(Dispatchers.IO) {}
       allSongsState.value =
         MusicLibraryScanner.scanSongs(context, forceRefresh = forceRefresh) { indexedSongs ->
           if (allSongsState.value.isEmpty()) {
@@ -300,10 +296,7 @@ class MusicLibraryViewModel :
                       .isMediaPathInFolder(song.path, folderPath)
                   }
                 }
-              val isNotAudiobook =
-                !app.gyrolet.mpvrx.domain.audiobook.AudiobookMarkerUtils
-                  .isAudiobookMediaFile(song.path)
-              meetsDuration && inAudioWhitelist && isNotBlacklisted && isNotAudiobook
+              meetsDuration && inAudioWhitelist && isNotBlacklisted
             }
           Triple(visible, buildAlbums(visible), buildArtists(visible))
         }

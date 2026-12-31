@@ -18,9 +18,7 @@ import org.koin.core.context.GlobalContext
 
 /**
  * Decides whether an audio file resumes from its saved position, following the
- * "Resume audio position" setting ([AudioResumeMode]). Songs read their position from the
- * playback state store; audiobooks keep their own progress in [AudiobookPlayback], which asks
- * this policy before restoring it.
+ * "Resume audio position" setting ([AudioResumeMode]).
  */
 internal object AudioResumePolicy {
   /** Positions this close to the start are treated as "not played yet". */
@@ -36,8 +34,7 @@ internal object AudioResumePolicy {
    * [forceResume] is for launches that are themselves an explicit resume request (the
    * history/FAB "Resume last audio"): the user already asked to continue this exact file, so
    * the kind gate — which exists to keep ordinary song taps starting at the beginning — must
-   * not override it. Plain long-form audio (a long audio-story mp3) is not an imported
-   * audiobook, so without this it could never resume under the Audiobooks mode (#1204).
+   * not override it. Plain long-form audio resumes like any other audio file.
    */
   fun resumes(
     item: PlaybackItem?,
@@ -48,8 +45,7 @@ internal object AudioResumePolicy {
     return when (mode()) {
       AudioResumeMode.PlayFromStart -> false
       AudioResumeMode.Always -> true
-      AudioResumeMode.Audiobooks -> item.audiobook != null
-      AudioResumeMode.Songs -> item.audiobook == null
+      AudioResumeMode.Songs -> true
     }
   }
 
@@ -58,7 +54,7 @@ internal object AudioResumePolicy {
     item: PlaybackItem,
     forceResume: Boolean = false,
   ): Double? {
-    if (item.audiobook != null || item.stableId.isBlank() || !resumes(item, forceResume)) return null
+    if (item.stableId.isBlank() || !resumes(item, forceResume)) return null
     val state = playbackStateRepository.getVideoDataByTitle(item.stableId) ?: return null
     return state.lastPosition.takeIf { it > MIN_RESUME_SECONDS }?.toDouble()
   }

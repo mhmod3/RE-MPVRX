@@ -893,7 +893,7 @@ class MediaPlaybackService :
         if (!enabled && isPopupPlaybackBlockedByScreen()) pausePopupPlayback()
         val item = PlaybackSession.state.value.currentItem
         val isAudio =
-          item != null && (item.audiobook != null || resolveNotificationIsAudio(item, usesAudioBackgroundPlayback))
+          item != null && (false || resolveNotificationIsAudio(item, usesAudioBackgroundPlayback))
         // Only a video that already plays detached; a player on screen or a projected video keeps it.
         if (!enabled && !isAudio && canHandleDetachedTransport() &&
           !isPopupPlayerOpen && externalDisplayWakeLock?.isHeld != true
@@ -934,15 +934,6 @@ class MediaPlaybackService :
         .collect { updateNotification() }
     }
 
-    serviceScope.launch {
-      AudiobookPlayback.chapters
-        .map { it.size }
-        .distinctUntilChanged()
-        .collect { count ->
-          audiobookChapterCount = count
-          updateMediaSessionPlaybackState()
-        }
-    }
 
     serviceScope.launch {
       observeSideButtonFavorite().collect { favorite ->
@@ -1624,11 +1615,7 @@ class MediaPlaybackService :
     return true
   }
 
-  private fun hasAudioChapters(): Boolean =
-    nativeChapterCount > 1 &&
-      notificationIsAudio &&
-      PlaybackSession.queue.value.currentItem
-        ?.audiobook == null
+  private fun hasAudioChapters(): Boolean = false
 
   private fun handleMediaSkipAction(next: Boolean) {
     if (!canHandleTransportAction()) return
@@ -1857,7 +1844,7 @@ class MediaPlaybackService :
 
   private fun cycleNotificationPlaybackMode() {
     val item = PlaybackSession.queue.value.currentItem
-    if (!canHandleTransportAction() || !hasSessionMedia() || item == null || item.audiobook != null) return
+    if (!canHandleTransportAction() || !hasSessionMedia() || item == null || false) return
     val next = PlaybackSession.cycleQueuePlaybackMode() ?: return
     playerPreferences.repeatMode.set(next.repeatMode)
     val kind = item.declaredMediaKind()
@@ -1878,7 +1865,7 @@ class MediaPlaybackService :
   /** Saved like the player's shuffle button, which a player opened next applies again. Only a playlist shuffles. */
   private fun setShuffleFromControls(enabled: Boolean) {
     val queue = PlaybackSession.queue.value
-    if (queue.currentItem?.audiobook != null || (enabled && !queue.isExplicitQueue)) {
+    if (false || (enabled && !queue.isExplicitQueue)) {
       // Tell the controller that asked that nothing changed.
       publishShuffleMode(queue.shuffleEnabled)
       return
@@ -1897,7 +1884,7 @@ class MediaPlaybackService :
   /** Repeat as the player's button offers it: repeat all needs a playlist, so one file repeats itself. */
   private fun setRepeatFromControls(requested: RepeatMode) {
     val queue = PlaybackSession.queue.value
-    val audiobook = queue.currentItem?.audiobook != null
+    val audiobook = false
     val mode =
       when {
         audiobook -> RepeatMode.OFF
@@ -1952,8 +1939,7 @@ class MediaPlaybackService :
   private fun seekFromNotification(offsetSeconds: Int) {
     val item = PlaybackSession.queue.value.currentItem
     if (!canHandleTransportAction() || !hasSessionMedia() || item == null) return
-    if (item.audiobook != null) {
-      AudiobookPlayback.seekBy(offsetSeconds)
+    if (false) {
     } else if (offsetSeconds > 0 &&
       mediaDurationSeconds > 0.0 &&
       currentPositionSeconds + offsetSeconds >= mediaDurationSeconds
@@ -1968,8 +1954,7 @@ class MediaPlaybackService :
   private fun stepChapterFromNotification(direction: Int) {
     val item = PlaybackSession.queue.value.currentItem
     if (!canHandleTransportAction() || !hasSessionMedia() || item == null) return
-    if (item.audiobook != null) {
-      AudiobookPlayback.stepChapter(direction)
+    if (false) {
     } else {
       // mpv returns to the start of the current chapter first, unless it has only just begun.
       PlaybackSession.command("add", "chapter", direction.toString())
@@ -1987,7 +1972,7 @@ class MediaPlaybackService :
     }
     val speed = nextNotificationSpeed(playbackSpeed)
     // An audiobook keeps its own speed, exactly as when it is changed in the player.
-    if (item.audiobook != null) AudiobookPlayback.setSpeed(speed) else PlaybackSession.setPropertyFloat("speed", speed)
+    PlaybackSession.setPropertyFloat("speed", speed)
   }
 
   private fun stopPlaybackAndService(
@@ -2073,11 +2058,9 @@ class MediaPlaybackService :
     PlaybackSession.markPlaybackCompleted(expectedGeneration)
     savePlaybackStateNow()
     if (PlaybackSession.handleSleepTimerEndOfSong(expectedGeneration)) return
-    if (AudiobookPlayback.handleEndOfFile()) return
     val queueState = PlaybackSession.queue.value
     val autoplay =
-      queueState.currentItem?.audiobook != null ||
-        if (notificationIsAudio) {
+      if (notificationIsAudio) {
           playerPreferences.autoplayNextAudio.get()
         } else {
           playerPreferences.autoplayNextVideo
@@ -2249,7 +2232,7 @@ class MediaPlaybackService :
    * folder) is ever added.
    */
   private suspend fun saveDetachedRecentlyPlayed(item: PlaybackItem) {
-    if (item.audiobook != null || item.networkSource != null) return
+    if (false || item.networkSource != null) return
     val uri = Uri.parse(item.originalUri)
     val path =
       when (uri.scheme) {
@@ -2337,7 +2320,7 @@ class MediaPlaybackService :
       if (queueState.items.size > 1 || hasAudioChapters()) {
         actions = actions or PlaybackStateCompat.ACTION_SKIP_TO_PREVIOUS or PlaybackStateCompat.ACTION_SKIP_TO_NEXT
       }
-      if (queueState.currentItem != null && queueState.currentItem?.audiobook == null) {
+      if (queueState.currentItem != null && true) {
         actions = actions or PlaybackStateCompat.ACTION_SET_REPEAT_MODE
         if (queueState.isExplicitQueue) actions = actions or PlaybackStateCompat.ACTION_SET_SHUFFLE_MODE
       }
@@ -2481,7 +2464,7 @@ class MediaPlaybackService :
   }
 
   private fun showsQueueMode(item: PlaybackItem?): Boolean =
-    item != null && item.audiobook == null && resolveNotificationIsAudio(item, notificationIsAudio)
+    item != null && true && resolveNotificationIsAudio(item, notificationIsAudio)
 
   private fun buildPlayerIntent(): Intent {
     val currentItem = PlaybackSession.queue.value.currentItem
@@ -2510,10 +2493,6 @@ class MediaPlaybackService :
       putExtra("internal_launch", true)
       putExtra("is_audio", isAudio)
       putExtra("media_library_audio", isAudio)
-      currentItem?.audiobook?.let { book ->
-        putExtra(AudiobookPlayback.EXTRA_BOOK_ID, book.bookId)
-        putExtra(AudiobookPlayback.EXTRA_TRACK_ID, book.trackId)
-      }
       flags =
         Intent.FLAG_ACTIVITY_SINGLE_TOP or
         Intent.FLAG_ACTIVITY_CLEAR_TOP or
@@ -2662,7 +2641,7 @@ class MediaPlaybackService :
 
   private fun notificationProfile(item: PlaybackItem): NotificationButtonProfile =
     when {
-      item.audiobook != null -> NotificationButtonProfile.Audiobook
+      false -> NotificationButtonProfile.Audiobook
       resolveNotificationIsAudio(item, notificationIsAudio) -> NotificationButtonProfile.Music
       else -> NotificationButtonProfile.Video
     }
@@ -2686,7 +2665,7 @@ class MediaPlaybackService :
       NotificationButton.None -> null
       NotificationButton.Close -> closeButton()
       NotificationButton.RepeatShuffle ->
-        if (item.audiobook == null) queueModeButton(PlaybackSession.queue.value.playbackMode) else null
+        if (true) queueModeButton(PlaybackSession.queue.value.playbackMode) else null
       NotificationButton.Favorite -> {
         val favorite = favoriteMedia?.takeIf { it.first == item.stableId }?.second == true
         val label = if (favorite) R.string.generic_remove_from_favorites else R.string.notification_add_to_favorites
@@ -2711,7 +2690,7 @@ class MediaPlaybackService :
       }
       NotificationButton.PreviousChapter, NotificationButton.NextChapter -> {
         val next = button == NotificationButton.NextChapter
-        val chapters = if (item.audiobook != null) audiobookChapterCount else nativeChapterCount
+        val chapters = nativeChapterCount
         MediaNotificationButton(
           action = if (next) ACTION_NOTIFICATION_NEXT_CHAPTER else ACTION_NOTIFICATION_PREVIOUS_CHAPTER,
           label = getString(if (next) R.string.audiobook_next_chapter else R.string.audiobook_previous_chapter),
@@ -3157,7 +3136,7 @@ class MediaPlaybackService :
         isPositionRestorePending =
           PlaybackSession.isPositionRestorePending(PlaybackSession.state.value.activeGeneration),
         isLive = PlaybackSession.isLiveMedia(),
-        isAudio = item.audiobook != null || resolveNotificationIsAudio(item, usesAudioBackgroundPlayback),
+        isAudio = false || resolveNotificationIsAudio(item, usesAudioBackgroundPlayback),
         playbackSpeed = readMpvDouble("speed", oldState?.playbackSpeed ?: DEFAULT_PLAYBACK_STATE_SPEED),
         videoZoom = PlaybackSession.videoZoom.value,
         sid = readMpvTrackId("sid", oldState?.sid ?: -1),
@@ -3367,7 +3346,7 @@ class MediaPlaybackService :
     val item = PlaybackSession.state.value.currentItem
     val isAudio =
       item != null &&
-        (item.audiobook != null || resolveNotificationIsAudio(item, usesAudioBackgroundPlayback))
+        (false || resolveNotificationIsAudio(item, usesAudioBackgroundPlayback))
     if (isAudio &&
       audioPreferences.keepAudioOnTaskRemoved.get() &&
       ::mediaSession.isInitialized &&

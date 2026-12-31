@@ -874,7 +874,7 @@ class PlayerActivity :
     // Autoplay and visible navigation controls independently need a sibling queue.
     if (playlist.isEmpty() &&
       playlistId == null &&
-      !intent.hasExtra(AudiobookPlayback.EXTRA_BOOK_ID) &&
+      !intent.hasExtra("bookId") &&
       playerPreferences.shouldBuildAutomaticQueue(isKnownAudioLaunch(intent)) &&
       !hasReusableSavedPlaybackSession
     ) {
@@ -3261,7 +3261,7 @@ class PlayerActivity :
       PreparedPlaybackLaunchResult.Missing -> true
       PreparedPlaybackLaunchResult.Stale -> {
         if (sourceIntent.getBooleanExtra("internal_launch", false) &&
-          sourceIntent.getLongExtra(AudiobookPlayback.EXTRA_BOOK_ID, -1L) > 0
+          sourceIntent.getLongExtra("bookId", -1L) > 0
         ) {
           return true
         }
@@ -4077,10 +4077,7 @@ class PlayerActivity :
 
   /** Audio, audiobooks, and videos in Video-to-Audio mode always keep playing in the background. */
   private fun isAudioBackgroundPlayback(): Boolean =
-    PlaybackSession.state.value.currentItem
-      ?.audiobook != null ||
-      isCurrentPlaybackAudio() ||
-      isAudioPresentationActive()
+    isCurrentPlaybackAudio() || isAudioPresentationActive()
 
   /** A video keeps playing after Home, an app switch or screen-off with the switch on, or once. */
   private fun isBackgroundPlaybackEnabled(): Boolean =
@@ -4915,10 +4912,7 @@ class PlayerActivity :
     eofHandledGeneration = generation
 
     if (PlaybackSession.handleSleepTimerEndOfSong(PlaybackSession.state.value.generation)) return
-    val isAudiobook =
-      PlaybackSession.state.value.currentItem
-        ?.audiobook != null
-    if (AudiobookPlayback.handleEndOfFile()) return
+    val isAudiobook = false
     val repeatMode = if (isAudiobook) RepeatMode.OFF else PlaybackSession.queue.value.repeatMode
     if (repeatMode == RepeatMode.ONE) {
       restartCurrentAtEof()
@@ -5922,8 +5916,7 @@ class PlayerActivity :
       return LoadedPlaybackState()
     }
 
-    PlaybackSession.state.value.currentItem?.takeIf { it.audiobook != null }?.let { item ->
-      AudiobookPlayback.applyBookSettings(item, loadGeneration)
+    PlaybackSession.state.value.currentItem?.takeIf { false }?.let { item ->
       return LoadedPlaybackState(hasState = true)
     }
 
@@ -6623,34 +6616,8 @@ class PlayerActivity :
     mediaLoadJob =
       lifecycleScope.launch(mediaLoadDispatcher) {
         try {
-          val bookId = sourceIntent.getLongExtra(AudiobookPlayback.EXTRA_BOOK_ID, -1L)
-          if (sourceIntent.getBooleanExtra("internal_launch", false) &&
-            bookId > 0 &&
-            requestedQueueItem?.audiobook?.bookId != bookId
-          ) {
-            val recovered =
-              AudiobookPlayback.prepareQueue(
-                bookId,
-                sourceIntent.getLongExtra(AudiobookPlayback.EXTRA_TRACK_ID, -1L).takeIf { it > 0 },
-              )
-            val bookItem = recovered.items[recovered.currentIndex]
-            withContext(Dispatchers.Main) {
-              ensureCurrentMediaRequest(requestGeneration)
-              intent.setDataAndType(Uri.parse(bookItem.originalUri), "audio/*")
-              intent
-                .putExtra("internal_launch", true)
-                .putExtra(EXTRA_PREPARED_PLAYBACK_QUEUE, true)
-                .putExtra("playlist_index", recovered.currentIndex)
-              acceptedPreparedPlaybackLaunch = recovered
-              check(restorePreparedPlaybackQueue(intent))
-              currentPlayableUri = bookItem.playableUri
-              fileName = bookItem.title.orEmpty()
-              mediaIdentifier = bookItem.stableId
-              viewModel.refreshPlaylistItems()
-            }
-            issuePlaybackLoad(bookItem, attempt = 0, requestGeneration = requestGeneration)
-            return@launch
-          }
+          val bookId = sourceIntent.getLongExtra("bookId", -1L)
+      return@launch
           if (!isTorrentRequest) torrentStreamingEngine.stopStream()
           if (isTorrentRequest && !advancedPreferences.enableP2pStreaming.get()) {
             torrentStreamingEngine.stopStream()
@@ -6914,7 +6881,7 @@ class PlayerActivity :
         ?.also { intent.removeExtra(EXTRA_START_POSITION_SECONDS) }
         ?.let { PlaybackPositionRestoreOverride(positionSeconds = it, paused = false) }
     val effectivePositionOverride =
-      positionRestoreOverride ?: scriptRestore ?: snapshotJump ?: AudiobookPlayback.positionForLoad(item, intent)
+      positionRestoreOverride ?: scriptRestore ?: snapshotJump ?: null
     val restoreSavedPosition = playerPreferences.savePositionOnQuit.get()
     val resumeMode = playerPreferences.resumePlaybackMode.get()
     // Audio has its own resume setting; the video mode (ask, minimum duration) never applies to it.
@@ -7013,7 +6980,7 @@ class PlayerActivity :
       throw IllegalStateException("libmpv core is unavailable")
     }
     player.applyStartupStatistics()
-    if (item.audiobook != null) intent.removeExtra(AudiobookPlayback.EXTRA_POSITION_MS)
+    if (false) intent.removeExtra("positionMs")
     if (scriptRestore != null) {
       intent.removeExtra(EXTRA_SCRIPT_RESTORE_MEDIA_ID)
       intent.removeExtra(EXTRA_SCRIPT_RESTORE_POSITION)
@@ -8424,11 +8391,6 @@ class PlayerActivity :
   override fun removeQueueItem(index: Int) {
     if (index !in playlist.indices) return
     if (isM3uPlaylist) return
-    if (PlaybackSession.queue.value.currentItem
-        ?.audiobook != null
-    ) {
-      return
-    }
 
     val removedCurrent = index == playlistIndex
     val previousSize = playlist.size
@@ -9402,7 +9364,7 @@ class PlayerActivity :
             queue.items.size <= 1 ||
             queue.items.size > MAX_LAST_PLAYBACK_QUEUE_SNAPSHOT_ITEMS ||
             current == null ||
-            current.audiobook != null ||
+            false ||
             queue.items.any { it.networkSource != null || it.torrentFileIndex != null }
           ) {
             null
@@ -9801,7 +9763,7 @@ class PlayerActivity :
   }
 
   private fun generatePlaylistFromFolder(currentPath: String) {
-    if (intent.hasExtra(AudiobookPlayback.EXTRA_BOOK_ID)) return
+    if (intent.hasExtra("bookId")) return
     val expectedGeneration = mediaRequestGeneration
     lifecycleScope.launch(Dispatchers.IO) {
       generatePlaylistFromFolderInternal(currentPath, expectedGeneration)

@@ -1056,11 +1056,7 @@ class PlayerViewModel(
           ?: persistentListOf()
       }.stateIn(viewModelScope, SharingStarted.Eagerly, persistentListOf())
 
-  private fun bookmarkMediaId(item: PlaybackItem?): String? =
-    item?.audiobook?.let {
-      app.gyrolet.mpvrx.database.entities.PlaybackBookmarkEntity
-        .audiobookMediaId(it.bookId)
-    } ?: item?.stableId
+  private fun bookmarkMediaId(item: PlaybackItem?): String? = item?.stableId
 
   val bookmarkMediaId: StateFlow<String?> =
     PlaybackSession.state
@@ -1080,67 +1076,34 @@ class PlayerViewModel(
    * chapters for audiobooks. Saved bookmarks are deliberately excluded, so anything deriving a
    * chapter name from this can't feed a bookmark's own title back into the next one.
    */
-  private val sourceChapters: StateFlow<List<dev.vivvvek.seeker.Segment>> =
-    combine(
-      chapters,
-      AudiobookPlayback.book,
-      AudiobookPlayback.chapters,
-      PlaybackSession.state,
-    ) { native, book, bookChapters, state ->
-      val item = state.currentItem
-      if (item?.audiobook == null) {
-        native
-      } else if (book?.book?.id != item.audiobook.bookId) {
-        emptyList()
-      } else {
-        bookChapters.map { dev.vivvvek.seeker.Segment(it.title, it.bookStartMs / 1000f) }
-      }
-    }.stateIn(viewModelScope, SharingStarted.Eagerly, persistentListOf())
+  private val sourceChapters: StateFlow<List<dev.vivvvek.seeker.Segment>> = chapters
 
   val playbackChapters: StateFlow<List<dev.vivvvek.seeker.Segment>> =
     combine(
       sourceChapters,
       playbackBookmarks,
-      AudiobookPlayback.book,
       PlaybackSession.state,
       providerChapters,
-    ) { sourceChapters, bookmarks, book, state, generated ->
+    ) { sourceChapters, bookmarks, state, generated ->
       val item = state.currentItem
       val mediaId = bookmarkMediaId(item)
-      val currentBook = book?.takeIf { it.book.id == item?.audiobook?.bookId }
       val customChapters =
         bookmarks.filter { it.mediaId == mediaId }.mapNotNull { bookmark ->
-          val positionMs =
-            if (bookmark.bookTrackId == null) {
-              bookmark.positionMs
-            } else {
-              currentBook
-                ?.takeIf { book -> book.tracks.any { it.id == bookmark.bookTrackId } }
-                ?.positionInBook(bookmark.bookTrackId, bookmark.positionMs) ?: return@mapNotNull null
-            }
-          dev.vivvvek.seeker.Segment(bookmark.title, positionMs / 1000f)
+          dev.vivvvek.seeker.Segment(bookmark.title, bookmark.positionMs / 1000f)
         }
       val customStarts = customChapters.mapTo(hashSetOf()) { (it.start * 1000).toLong() }
-      (
-        customChapters +
-          (sourceChapters + (if (item?.audiobook == null) generated else emptyList()))
-            .distinctBy {
-              (it.start * 1000).toLong()
-            }.filter { (it.start * 1000).toLong() !in customStarts }
-      ).filter { it.start.isFinite() && it.start >= 0 }
-        .sortedBy { it.start }
+      val combined = customChapters +
+        (sourceChapters + (if (true) generated else emptyList()))
+          .distinctBy { (it.start * 1000).toLong() }
+          .filter { (it.start * 1000).toLong() !in customStarts }
+          .filter { it.start.isFinite() && it.start >= 0 }
+          .sortedBy { it.start }
+      combined
     }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), emptyList())
 
   fun seekAudioTo(positionSeconds: Float) {
     if (!positionSeconds.isFinite()) return
-    if (PlaybackSession.state.value.currentItem
-        ?.audiobook !=
-      null
-    ) {
-      AudiobookPlayback.seekInBook((positionSeconds * 1000).toLong())
-    } else {
-      seekFromScrub(positionSeconds)
-    }
+    seekFromScrub(positionSeconds)
   }
 
   internal suspend fun resolveMusicBestPart(
@@ -1191,7 +1154,7 @@ class PlayerViewModel(
   ): Boolean =
     session.generation == generation &&
       (session.phase == PlaybackPhase.READY || session.phase == PlaybackPhase.BACKGROUND) &&
-      session.currentItem?.let { it.audiobook == null } == true &&
+      session.currentItem?.let { true } == true &&
       !isLiveMedia.value &&
       (_abLoopState.value.a == null || _abLoopState.value.b == null)
 
@@ -1287,7 +1250,7 @@ class PlayerViewModel(
       path != lyricsStatePath ||
       state.isLoading ||
       lyricsEditUiState.value.isSaving ||
-      session.currentItem?.audiobook != null ||
+      false ||
       session.phase !in setOf(PlaybackPhase.READY, PlaybackPhase.BACKGROUND)
     ) {
       Log.w(TAG, "Lyrics editing is unavailable until the current music track has loaded.")
@@ -1555,7 +1518,7 @@ class PlayerViewModel(
     val session = PlaybackSession.state.value
     // Do not send the previous song's native tags to online providers during file loading.
     if (session.phase != PlaybackPhase.READY && session.phase != PlaybackPhase.BACKGROUND) return
-    val allowOnline = session.currentItem?.audiobook == null
+    val allowOnline = true
     val path = currentLyricsPath() ?: return
     if (path.isBlank()) return
     if (forceRefresh) lyricsRepository.invalidate(path, allowOnline)
@@ -1707,9 +1670,7 @@ class PlayerViewModel(
   }
 
   fun switchLyricsSource(sourceType: LyricsSourceType) {
-    val allowOnline =
-      PlaybackSession.state.value.currentItem
-        ?.audiobook == null
+    val allowOnline = true
     if (!allowOnline && sourceType == LyricsSourceType.ONLINE) return
     val path = currentLyricsPath() ?: return
     if (path.isBlank()) return
@@ -1843,9 +1804,7 @@ class PlayerViewModel(
    * falls through to the automatic lookup rather than blanking the panel.
    */
   fun switchLyricsProvider(provider: app.gyrolet.mpvrx.domain.lyrics.LyricsProvider?) {
-    val allowOnline =
-      PlaybackSession.state.value.currentItem
-        ?.audiobook == null
+    val allowOnline = true
     if (!allowOnline) return
     val path = currentLyricsPath() ?: return
     if (path.isBlank() || lyricsStatePath != path) return
@@ -2285,12 +2244,7 @@ class PlayerViewModel(
     } else {
       val (item, positionMs) = PlaybackSession.bookmarkSnapshot() ?: return false
       if (bookmarkMediaId(item) != mediaId) return false
-      val timelinePosition =
-        item.audiobook?.let { info ->
-          AudiobookPlayback.book.value
-            ?.takeIf { it.book.id == info.bookId }
-            ?.positionInBook(info.trackId, positionMs)
-        } ?: positionMs
+      val timelinePosition = positionMs
       val chapter = sourceChapters.value.lastOrNull { it.start * 1000 <= timelinePosition }?.name ?: currentMediaTitle
       val time =
         android.text.format.DateUtils
@@ -2298,7 +2252,7 @@ class PlayerViewModel(
       _bookmarkDraft.value =
         app.gyrolet.mpvrx.database.entities.PlaybackBookmarkEntity(
           mediaId = mediaId,
-          bookTrackId = item.audiobook?.trackId,
+          bookTrackId = null,
           positionMs = positionMs,
           title = "$chapter $time".trim(),
         )
@@ -2307,8 +2261,7 @@ class PlayerViewModel(
   }
 
   fun bookmarkPositionMs(bookmark: app.gyrolet.mpvrx.database.entities.PlaybackBookmarkEntity): Long {
-    val trackId = bookmark.bookTrackId ?: return bookmark.positionMs
-    return AudiobookPlayback.book.value?.positionInBook(trackId, bookmark.positionMs) ?: bookmark.positionMs
+    return bookmark.positionMs
   }
 
   suspend fun savePlaybackBookmark(
@@ -2333,7 +2286,6 @@ class PlayerViewModel(
     if (bookmark.mediaId != bookmarkMediaId(PlaybackSession.state.value.currentItem)) return
     cancelScrubSeeks()
     if (bookmark.bookTrackId != null) {
-      AudiobookPlayback.seekToBookmark(bookmark.bookTrackId, bookmark.positionMs)
     } else {
       seekToExact(bookmark.positionMs / 1000.0)
     }
@@ -2342,28 +2294,16 @@ class PlayerViewModel(
   fun seekToPlaybackChapter(chapter: dev.vivvvek.seeker.Segment) {
     if (!chapter.start.isFinite() || chapter.start < 0) return
     cancelScrubSeeks()
-    if (PlaybackSession.state.value.currentItem
-        ?.audiobook !=
-      null
-    ) {
-      AudiobookPlayback.seekInBook((chapter.start * 1000).toLong())
-    } else {
-      val target = clampSeekTarget(chapter.start.toDouble()).toFloat()
-      _pendingChapterSeek.value = PendingChapterSeek(PlaybackSession.state.value.generation, chapter.start)
-      _precisePosition.value = target
-      seekToExact(chapter.start.toDouble())
-    }
+    val target = clampSeekTarget(chapter.start.toDouble()).toFloat()
+    _pendingChapterSeek.value = PendingChapterSeek(PlaybackSession.state.value.generation, chapter.start)
+    _precisePosition.value = target
+    seekToExact(chapter.start.toDouble())
   }
 
   fun stepPlaybackChapter(direction: Int) {
     if (direction !in setOf(-1, 1)) return
     val (item, positionMs) = PlaybackSession.bookmarkSnapshot() ?: return
-    val position =
-      item.audiobook?.let { info ->
-        AudiobookPlayback.book.value
-          ?.takeIf { it.book.id == info.bookId }
-          ?.positionInBook(info.trackId, positionMs)
-      } ?: positionMs
+    val position = positionMs
     val chapters = playbackChapters.value
     val index = chapters.indexOfLast { it.start * 1000 <= position }
     val current = chapters.getOrNull(index)
@@ -2380,19 +2320,7 @@ class PlayerViewModel(
   }
 
   fun sleepAtCurrentChapterEnd() {
-    val progress = PlaybackSession.audiobookProgress() ?: return
-    val book = AudiobookPlayback.book.value?.takeIf { it.book.id == progress.item.bookId } ?: return
-    val track = book.tracks.firstOrNull { it.id == progress.item.trackId } ?: return
-    val offset = book.positionInBook(track.id, 0)
-    val position = offset + progress.positionMs
-    val nextStart =
-      playbackChapters.value
-        .firstOrNull { it.start * 1000 > position }
-        ?.start
-        ?.times(1000)
-        ?.toLong()
-    val localEnd = nextStart?.minus(offset)?.coerceAtMost(track.durationMs) ?: track.durationMs
-    AudiobookPlayback.setTimer(null, localEnd)
+    return
   }
 
   // A quick flick can finish before the playlist enters composition.
@@ -2619,7 +2547,7 @@ class PlayerViewModel(
             if (ready &&
               audio &&
               item != null &&
-              item.audiobook == null &&
+              true &&
               !path.isNullOrBlank() &&
               session.generation > 0L &&
               lyricsStateGeneration == session.generation &&
@@ -2846,7 +2774,7 @@ class PlayerViewModel(
           val item = it.currentItem
           Triple(
             item?.declaredMediaKind() ?: DeclaredPlaybackMediaKind.UNKNOWN,
-            item?.audiobook != null,
+            false,
             it.shuffleEnabled,
           )
         }.distinctUntilChanged()
@@ -2902,7 +2830,7 @@ class PlayerViewModel(
           val item = it.currentItem
           Triple(
             item?.declaredMediaKind() ?: DeclaredPlaybackMediaKind.UNKNOWN,
-            item?.audiobook != null,
+            false,
             it.repeatMode,
           )
         }.distinctUntilChanged()
@@ -4455,7 +4383,7 @@ class PlayerViewModel(
   private fun refreshChapterDerivedSegments(chapters: List<dev.vivvvek.seeker.Segment>) {
     if (!playerPreferences.detectIntroOutroFromChapters.get() ||
       PlaybackSession.state.value.currentItem?.let {
-        it.isDefinitelyAudioOnly() && it.audiobook == null
+        it.isDefinitelyAudioOnly() && true
       } == true
     ) {
       chapterDerivedSegments = emptyList()
@@ -4919,11 +4847,9 @@ class PlayerViewModel(
       if (wasPaused) {
         val focusGranted = withContext(Dispatchers.Main) { host?.requestAudioFocus() ?: false }
         if (!focusGranted) return@launch
-        if (PlaybackSession.state.value.currentItem
-            ?.audiobook != null &&
+        if (false &&
           PlaybackSession.getPropertyBoolean("eof-reached") == true
         ) {
-          AudiobookPlayback.resumeAtEnd()
           return@launch
         }
         PlaybackSession.setPropertyBoolean("pause", false)
@@ -5016,12 +4942,6 @@ class PlayerViewModel(
     cancelFrameSeek()
     cancelScrubSeeks()
     if (offset == 0) return
-    if (PlaybackSession.state.value.currentItem
-        ?.audiobook != null
-    ) {
-      AudiobookPlayback.seekBy(offset)
-      return
-    }
     // Rex PlaybackManager.seekBy: cancel the pending tap seek, then seek from IO so the
     // blocking native call never stalls the UI thread. Mode is relative+exact only for
     // precise seeking or short clips, relative+keyframes otherwise.
@@ -6118,11 +6038,7 @@ class PlayerViewModel(
 
   fun resetPlaybackSpeed() {
     if (MpvConfigOverridePolicy.isOwnedByMpvConf("speed")) return
-    if (PlaybackSession.state.value.currentItem?.audiobook != null) {
-      AudiobookPlayback.setSpeed(1f)
-    } else {
-      PlaybackSession.setPropertyFloat("speed", 1f)
-    }
+    PlaybackSession.setPropertyFloat("speed", 1f)
   }
 
   // ==================== Frame Navigation ====================
@@ -6406,10 +6322,9 @@ class PlayerViewModel(
 
     return queue.items.mapIndexed { index, item ->
       val uri = Uri.parse(item.originalUri)
-      val book = AudiobookPlayback.book.value?.takeIf { it.book.id == item.audiobook?.bookId }
-      val bookTrack = book?.tracks?.firstOrNull { it.id == item.audiobook?.trackId }
+      val book = null
       val title =
-        bookTrack?.title?.takeIf(String::isNotBlank) ?: item.title?.takeIf { it.isNotBlank() }
+        item.title?.takeIf { it.isNotBlank() }
           ?: uri.lastPathSegment.orEmpty()
       val resolvedUri =
         if (uri.scheme == "content") {
@@ -6470,7 +6385,7 @@ class PlayerViewModel(
         duration = durationStr,
         resolution = resolutionStr,
         isAudio = isAudio,
-        tvgLogo = book?.book?.coverUri ?: item.artworkUri.orEmpty(),
+        tvgLogo = item.artworkUri.orEmpty(),
         networkConnectionId = item.networkSource?.connectionId,
         networkPath = item.networkSource?.relativePath.orEmpty(),
         queueEntryId = item.queueEntryId,
@@ -6772,12 +6687,6 @@ class PlayerViewModel(
   }
 
   fun removePlaylistItem(index: Int) {
-    // Audiobook queues are managed by AudiobookPlayback; a swipe must not rewrite their tracks.
-    if (PlaybackSession.queue.value.currentItem
-        ?.audiobook != null
-    ) {
-      return
-    }
     host?.removeQueueItem(index)
     refreshPlaylistItems()
   }
@@ -6797,10 +6706,7 @@ class PlayerViewModel(
 
         _playlistItems.value = updatedItems
 
-        if (forceMetadata &&
-          PlaybackSession.state.value.currentItem
-            ?.audiobook == null
-        ) {
+        if (forceMetadata) {
           // Load metadata only when the playlist sheet is actually in use.
           loadPlaylistMetadataAsync(updatedItems)
         }
@@ -6944,7 +6850,7 @@ class PlayerViewModel(
   fun cycleRepeatMode() {
     val queue = PlaybackSession.queue.value
     val current = queue.currentItem
-    if (current?.audiobook != null) return
+    if (false) return
     val kind = current?.declaredMediaKind() ?: DeclaredPlaybackMediaKind.UNKNOWN
 
     // Repeat is remembered separately per media kind: cycling while audio is current advances
@@ -6995,7 +6901,7 @@ class PlayerViewModel(
     // Shuffle is remembered separately per media kind: toggling while audio is current flips audio
     // shuffle, while video flips video shuffle. The effective flag drives the queue and UI.
     val current = PlaybackSession.queue.value.currentItem
-    if (current?.audiobook != null) return
+    if (false) return
     val kind = current?.declaredMediaKind() ?: DeclaredPlaybackMediaKind.UNKNOWN
     val was =
       when (kind) {
