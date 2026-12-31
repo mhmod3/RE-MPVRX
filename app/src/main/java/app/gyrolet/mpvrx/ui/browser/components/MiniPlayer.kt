@@ -317,7 +317,6 @@ private fun MiniPlayerContent(
   // Position ticks every second. Read it only where it is shown (the progress fill draws it)
   // so playback does not recompose the whole mini player each second.
   fun totalPosSec(): Float = positionState.value?.toFloat() ?: 0f
-  }
 
   fun progressFraction(): Float = if (totalDurSec > 0f) (totalPosSec() / totalDurSec).coerceIn(0f, 1f) else 0f
 
@@ -802,6 +801,8 @@ private fun MiniPlayerContent(
         )
       }
     }
+
+}
 
 private data class MiniPlayerArtwork(
   val bitmap: Bitmap?,
