@@ -13,16 +13,16 @@ internal data class VideoDimensions(
   val height: Double,
 )
 
-/** Geometry shared by playback aspect modes and both Ambient implementations. */
+/** Geometry shared by playback aspect modes and video zoom stops. */
 internal object VideoAspectGeometry {
   private val cropDimensionsRegex = Regex("""^(\d+)x(\d+)""")
 
   /**
-   * Returns the post-crop display aspect used by both Glow and YouTube Ambient.
+   * Returns the post-crop display aspect.
    *
-   * `video-params/aspect` describes the uncropped source, so it cannot size the YouTube Ambient
-   * surface once `video-crop` trims the frame. Deriving the aspect from the effective
-   * dimensions keeps both Ambient styles on the same geometry path.
+   * `video-params/aspect` describes the uncropped source, so it cannot size the video once
+   * `video-crop` trims the frame. Deriving the aspect from the effective dimensions keeps
+   * zoom stops on the same geometry path as the displayed picture.
    */
   fun currentEffectiveDisplayAspect(
     fallbackWidth: Double = 1920.0,

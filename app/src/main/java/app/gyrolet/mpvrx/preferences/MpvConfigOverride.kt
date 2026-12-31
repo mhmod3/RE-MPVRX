@@ -283,23 +283,6 @@ object MpvConfigControlledFeatures {
       "glsl-shaders",
     )
 
-  val AMBIENT =
-    setOf(
-      "glsl-shaders",
-      "video-scale-x",
-      "video-scale-y",
-      "video-zoom",
-      "video-pan-x",
-      "video-pan-y",
-      "blend-subtitles",
-      "keepaspect",
-      "video-unscaled",
-      "video-margin-ratio-left",
-      "video-margin-ratio-right",
-      "video-margin-ratio-top",
-      "video-margin-ratio-bottom",
-    )
-
   val AUDIO_TRACK_SELECTION = setOf("alang")
 
   val SUBTITLE_TRACK_SELECTION = setOf("slang")

@@ -853,7 +853,7 @@ local gesture_reference = {
         {"Hold audio / subtitle control", "Open audio delay / subtitle delay."},
         {"Hold More", "Open video filters."},
         {"Hold frame / snapshot control", "Open frame navigation."},
-        {"Hold ambient / post-processing", "Open the matching effect settings."},
+        {"Hold post-processing", "Open the matching effect settings."},
         {"Hold a custom button", "Run its configured long-press action."},
     }},
 }

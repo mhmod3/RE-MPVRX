@@ -612,7 +612,6 @@ fun PlayerControls(
   val shuffleEnabled by viewModel.shuffleEnabled.collectAsState()
   val transformState by viewModel.transformState.collectAsState()
   val isHdrOutputEnabled by viewModel.isHdrScreenOutputEnabled.collectAsState()
-  val isAmbientEnabled by viewModel.isAmbientEnabled.collectAsState()
   val isPostProcessingEnabled by viewModel.isPostProcessingEnabled.collectAsState()
   val motionInterpolationState by viewModel.motionInterpolation.state.collectAsState()
   val isMotionInterpolationEnabled = motionInterpolationState.config.enabled
@@ -2661,7 +2660,6 @@ fun PlayerControls(
             abLoopA,
             abLoopB,
             isHdrOutputEnabled,
-            isAmbientEnabled,
             isPostProcessingEnabled,
             isMotionInterpolationEnabled,
             backgroundPlaybackEnabled,
@@ -2677,7 +2675,6 @@ fun PlayerControls(
               if (transformState.isVerticalFlipped) add(PlayerButton.VERTICAL_FLIP)
               if (abLoopA != null || abLoopB != null) add(PlayerButton.AB_LOOP)
               if (isHdrOutputEnabled) add(PlayerButton.HDR_MODE)
-              if (isAmbientEnabled) add(PlayerButton.AMBIENT_MODE)
               if (isPostProcessingEnabled) add(PlayerButton.POST_PROCESSING)
               if (isMotionInterpolationEnabled) add(PlayerButton.MOTION_INTERPOLATION)
               if (backgroundPlaybackEnabled) add(PlayerButton.BACKGROUND_PLAYBACK)

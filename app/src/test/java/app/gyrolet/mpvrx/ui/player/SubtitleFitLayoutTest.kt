@@ -35,36 +35,6 @@ class SubtitleFitLayoutTest {
   }
 
   @Test
-  fun layeredAmbientCanEnterOrExitBeforeOrAfterFit() {
-    for (ambientFirst in listOf(false, true)) {
-      for (ambientExitsFirst in listOf(false, true)) {
-        val fit = SubtitleFitLayout()
-        var current = "yes"
-        var ambientOriginal: String? = null
-        fun ambientOn() { ambientOriginal = current; current = "no" }
-        fun ambientOff() { current = ambientOriginal!!; ambientOriginal = null }
-        fun fitOn(enabled: Boolean) = fit.apply(
-          "sub-use-margins", enabled, false,
-          { ambientOriginal ?: current },
-          { if (ambientOriginal != null) ambientOriginal = it else current = it },
-        )
-        if (ambientFirst) { ambientOn(); fitOn(true) } else { fitOn(true); ambientOn() }
-        assertEquals("no", current)
-        if (ambientExitsFirst) {
-          ambientOff()
-          assertEquals("no", current)
-          fitOn(false)
-        } else {
-          fitOn(false)
-          assertEquals("no", current)
-          ambientOff()
-        }
-        assertEquals("yes", current)
-      }
-    }
-  }
-
-  @Test
   fun coreResetDoesNotRestoreStaleNativeValues() {
     val fit = SubtitleFitLayout()
     var value = "yes"

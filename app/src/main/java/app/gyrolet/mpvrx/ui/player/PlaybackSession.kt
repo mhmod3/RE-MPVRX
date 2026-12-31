@@ -299,8 +299,6 @@ object PlaybackSession : MPVLib.EventObserver {
   @Volatile private var seekWaitsOnlyForDecoder = false
   private const val PLAYBACK_TRANSITION_AUDIO_RESTORE_DELAY_MS = 180L
   private const val PLAYBACK_TRANSITION_START_HOLD_FAILSAFE_MS = 1500L
-  private const val AMBIENT_SHADER_PREFIX = "ambient_"
-  private const val AMBIENT_SHADER_SUFFIX = ".glsl"
   private const val SCRIPT_QUEUE_REQUEST_PROPERTY = "user-data/mpvrx/queue_request"
   private const val SCRIPT_QUEUE_RESPONSE_PROPERTY = "user-data/mpvrx/queue_response"
   private const val SCRIPT_QUEUE_LOCK_TIMEOUT_MS = 1500L
@@ -552,8 +550,7 @@ object PlaybackSession : MPVLib.EventObserver {
   private val osdOverlayAttachedState = MutableStateFlow(false)
 
   /**
-   * FongMi build: mpv draws subtitles, statistics and OSD on the player's own layer above YouTube
-   * Ambient and the album art, instead of into the video Surface underneath them.
+   * FongMi build: mpv draws subtitles, statistics and OSD on the player's own layer above the album art, instead of into the video Surface underneath them.
    */
   internal val osdOverlayAttached: StateFlow<Boolean> = osdOverlayAttachedState.asStateFlow()
 
@@ -598,17 +595,6 @@ object PlaybackSession : MPVLib.EventObserver {
   private var playbackTransitionAudioGuardPreviousMute: Boolean? = null
   private var playbackTransitionAudioGuardCanRestore = false
   private var playbackTransitionStartHold = false
-  private val activeAmbientShaderPaths = linkedSetOf<String>()
-  private var desiredAmbientScaleX = 1.0
-  private var desiredAmbientScaleY = 1.0
-
-  // Logical video transforms remain available to gestures while Ambient owns the OUTPUT canvas.
-  private var ambientVideoTransform: MutableMap<String, Double>? = null
-
-  @Volatile var isAmbientShaderActive: Boolean = false
-    private set
-  private var youTubeAmbientSubtitleMargins: Pair<Long, String>? = null
-  private val ambientTransformProperties = setOf("video-zoom", "video-pan-x", "video-pan-y")
   private var streamingOptionsApplied = false
   private var appliedUserAgent: String? = null
   private var defaultHttpHeaderFields: String? = null
@@ -838,7 +824,6 @@ object PlaybackSession : MPVLib.EventObserver {
         pendingPositionRestoreOverride = null
         initialPositionGeneration = 0L
         clearPlaybackTransitionAudioGuardLocked(restoreMute = false)
-        resetAmbientShaderTrackingLocked()
         updateState { it.copy(phase = PlaybackPhase.INITIALIZING, error = null) }
         var coreCreated = false
         try {
@@ -912,7 +897,6 @@ object PlaybackSession : MPVLib.EventObserver {
           pendingPositionRestoreOverride = null
           initialPositionGeneration = 0L
           clearPlaybackTransitionAudioGuardLocked(restoreMute = false)
-          resetAmbientShaderTrackingLocked()
           updateState {
             it.copy(
               phase = PlaybackPhase.ERROR,
@@ -2001,11 +1985,6 @@ object PlaybackSession : MPVLib.EventObserver {
     pendingPositionRestoreOverride = null
     initialPositionGeneration = 0L
 
-    // Ambient shaders contain dimensions and scale baked for one video. Never leave them attached
-    // to the process-wide core after playback ends, even if the Activity/ViewModel that created
-    // them has already gone away.
-    clearAmbientShadersLocked(resetDesired = true)
-
     // Stop/quit must silence the native audio output before its decoder/output queues are torn
     // down, so no buffered tail escapes after the Activity has already disappeared.
     beginPlaybackTransitionAudioGuardLocked(canRestore = false)
@@ -2220,7 +2199,6 @@ object PlaybackSession : MPVLib.EventObserver {
     releaseAuxiliaryNetworkStreamsLocked()
     observers.clear()
     observedProperties.clear()
-    resetAmbientShaderTrackingLocked()
     _videoZoom.value = 0f
     _videoPanX.value = 0f
     _videoPanY.value = 0f
@@ -2747,12 +2725,6 @@ object PlaybackSession : MPVLib.EventObserver {
           app.gyrolet.mpvrx.ui.player.ytdlp.YtdlpManager
             .requiresYtdlp(playableUri)
 
-      // An OUTPUT Ambient shader bakes the previous video's aspect ratio into its GLSL. Because the
-      // libmpv core outlives PlayerActivity, a late/cancelled Ambient job can otherwise poison the
-      // next file even when the UI preference is OFF. Start every replacement load from a clean,
-      // identity-scaled shader state; an enabled Ambient mode will re-append after FILE_LOADED.
-      clearAmbientShadersLocked(resetDesired = true)
-
       // A saved video-track id belongs to the outgoing file only. Never carry it into a new load.
       suspendedVideoTrack = null
       pausedSurfacePosition = null
@@ -3008,7 +2980,6 @@ object PlaybackSession : MPVLib.EventObserver {
     if (MpvConfigOverridePolicy.shouldSuppress(command)) return
     withCore(Unit) {
       val preparedCommand = prepareSeekCommandLocked(command)
-      if (handleAmbientShaderCommandLocked(preparedCommand)) return@withCore
       MPVLib.command(*preparedCommand)
     }
   }
@@ -3032,7 +3003,7 @@ object PlaybackSession : MPVLib.EventObserver {
       if (!initialized || _state.value.generation != expectedGeneration || !isCurrent()) return@withLock false
       if (MpvConfigOverridePolicy.shouldSuppress(command)) return@withLock true
       val preparedCommand = prepareSeekCommandLocked(command)
-      if (!handleAmbientShaderCommandLocked(preparedCommand)) MPVLib.command(*preparedCommand)
+      MPVLib.command(*preparedCommand)
       true
     }
 
@@ -3057,7 +3028,7 @@ object PlaybackSession : MPVLib.EventObserver {
       if (MpvConfigOverridePolicy.shouldSuppress(command)) return@withLock true
       val before = subtitleTrackCountLocked()
       val prepared = prepareSeekCommandLocked(command)
-      if (!handleAmbientShaderCommandLocked(prepared)) MPVLib.command(*prepared)
+      MPVLib.command(*prepared)
       subtitleTrackCountLocked() > before
     }
 
@@ -3105,7 +3076,6 @@ object PlaybackSession : MPVLib.EventObserver {
     withCore(null) {
       if (MpvConfigOverridePolicy.shouldSuppress(command)) return@withCore null
       val preparedCommand = prepareSeekCommandLocked(command)
-      if (handleAmbientShaderCommandLocked(preparedCommand)) return@withCore null
       // Native call must stay under nativeLock: releasing it between prepare and execute let a
       // concurrent core destroy/recreate free the handle underneath mpv_command_node (#1134).
       MPVLib.commandNode(*preparedCommand)
@@ -3428,11 +3398,9 @@ object PlaybackSession : MPVLib.EventObserver {
   }
 
   fun getPropertyDouble(property: String): Double? {
-    if (property !in ambientTransformProperties) {
-      cachedPropertyOnMain(propDouble, property)?.let { return it }
-    }
+    cachedPropertyOnMain(propDouble, property)?.let { return it }
     return readProperty(property) {
-      ambientVideoTransform?.get(property) ?: MPVLib.getPropertyDouble(property)
+      MPVLib.getPropertyDouble(property)
     }
   }
 
@@ -3449,10 +3417,6 @@ object PlaybackSession : MPVLib.EventObserver {
       return
     }
     withCore(Unit) {
-      if (property in ambientTransformProperties && ambientVideoTransform != null) {
-        ambientVideoTransform!![property] = value
-        return@withCore
-      }
       if (property in PAUSED_SURFACE_POSITION_PROPERTIES) {
         pausedSurfacePosition = null
         ++pictureRecoveryRevision
@@ -3473,11 +3437,9 @@ object PlaybackSession : MPVLib.EventObserver {
   }
 
   fun getPropertyFloat(property: String): Float? {
-    if (property !in ambientTransformProperties) {
-      cachedPropertyOnMain(propFloat, property)?.let { return it }
-    }
+    cachedPropertyOnMain(propFloat, property)?.let { return it }
     return readProperty(property) {
-      ambientVideoTransform?.get(property)?.toFloat() ?: MPVLib.getPropertyFloat(property)
+      MPVLib.getPropertyFloat(property)
     }
   }
 
@@ -3496,12 +3458,8 @@ object PlaybackSession : MPVLib.EventObserver {
         pausedSurfacePosition = null
         ++pictureRecoveryRevision
       }
-      if (property in ambientTransformProperties && ambientVideoTransform != null) {
-        ambientVideoTransform!![property] = value.toDouble()
-      } else {
-        MPVLib.setPropertyFloat(property, value)
-        if (property == "speed") propFloat.emit(property, value)
-      }
+      MPVLib.setPropertyFloat(property, value)
+      if (property == "speed") propFloat.emit(property, value)
     }
   }
 
@@ -4264,33 +4222,14 @@ object PlaybackSession : MPVLib.EventObserver {
         }
       }
 
-      // Some shader-stack managers replace the whole list instead of using change-list/remove.
-      // If that replacement drops Ambient, restore the base video scale before the next frame.
-      if (property == "glsl-shaders" &&
-        activeAmbientShaderPaths.isNotEmpty() &&
-        !value.contains(AMBIENT_SHADER_PREFIX)
-      ) {
-        applyAmbientRenderStateLocked(listOf("glsl-shaders" to value))
-        activeAmbientShaderPaths.clear()
-        return@withCore
-      }
       // A preference update can race with a shader install. Enforce the composition boundary
       // under the same native lock, rather than trusting a blend value calculated before it.
       val autoEqFilter = if (property == "af") desiredAutoEqFilterLocked() else null
-      val valueWithAmbient =
-        when {
-          property == "blend-subtitles" && isAmbientShaderActive -> "no"
-          property == "sub-use-margins" && youTubeAmbientSubtitleMargins != null -> {
-            youTubeAmbientSubtitleMargins = youTubeAmbientSubtitleMargins?.first?.let { it to value }
-            "no"
-          }
-          else -> value
-        }
       val withAutoEq =
-        if (autoEqFilter != null && !valueWithAmbient.contains("@${AutoEq.FILTER_LABEL}:")) {
-          listOf(valueWithAmbient, autoEqFilter).filter { it.isNotBlank() }.joinToString(",")
+        if (autoEqFilter != null && !value.contains("@${AutoEq.FILTER_LABEL}:")) {
+          listOf(value, autoEqFilter).filter { it.isNotBlank() }.joinToString(",")
         } else {
-          valueWithAmbient
+          value
         }
       MPVLib.setPropertyString(property, withAutoEq)
       if (property == "af") {
@@ -4932,10 +4871,6 @@ object PlaybackSession : MPVLib.EventObserver {
 
   private val subtitleFitLayout = SubtitleFitLayout()
 
-  /**
-   * The saved ambient margin represents the non-ambient value. Compose the user's temporary
-   * fit preference with that underlying value so either mode may enter or exit first.
-   */
   internal fun applySubtitleFitLayout(
     matchSizeWithVideo: Boolean,
     insideVideo: Boolean,
@@ -4945,213 +4880,12 @@ object PlaybackSession : MPVLib.EventObserver {
         property = prop,
         enabled = enabled,
         configOwned = MpvConfigOverridePolicy.isOwnedByMpvConf(prop),
-        read = {
-          if (prop == "sub-use-margins") {
-            youTubeAmbientSubtitleMargins?.second ?: MPVLib.getPropertyString(prop)
-          } else {
-            MPVLib.getPropertyString(prop)
-          }
-        },
-        write = { value ->
-          val ambient = youTubeAmbientSubtitleMargins
-          if (prop == "sub-use-margins" && ambient != null) {
-            // Ambient still owns the live no value, but restore the user's desired underlying value.
-            youTubeAmbientSubtitleMargins = ambient.first to value
-          } else {
-            MPVLib.setPropertyString(prop, value)
-          }
-        },
+        read = { MPVLib.getPropertyString(prop) },
+        write = { value -> MPVLib.setPropertyString(prop, value) },
       )
     }
     apply("sub-scale-with-window", matchSizeWithVideo)
     apply("sub-use-margins", insideVideo)
-  }
-
-  internal fun keepYouTubeAmbientSubtitlesInsidePicture(
-    owner: Long,
-    active: Boolean,
-  ) = withCore(Unit) {
-    val saved = youTubeAmbientSubtitleMargins
-    if (active) {
-      val original = saved?.second ?: MPVLib.getPropertyString("sub-use-margins") ?: return@withCore
-      youTubeAmbientSubtitleMargins = owner to original
-      if (saved == null && original != "no") MPVLib.setPropertyString("sub-use-margins", "no")
-    } else if (saved != null && saved.first == owner) {
-      youTubeAmbientSubtitleMargins = null
-      if (MPVLib.getPropertyString("sub-use-margins") == "no" && saved.second != "no") {
-        MPVLib.setPropertyString("sub-use-margins", saved.second)
-      }
-    }
-  }
-
-  /** Read one coherent geometry snapshot; never guess a 16:9 frame during a file transition. */
-  internal fun ambientGeometry(): AmbientGeometry? =
-    withReadyCore(null) {
-      if ((MPVLib.getPropertyInt("video-params/w") ?: 0) <= 0) return@withReadyCore null
-      val aspect = VideoAspectGeometry.currentEffectiveDisplayAspect() ?: return@withReadyCore null
-      AmbientGeometry.calculate(
-        width = MPVLib.getPropertyInt("osd-width") ?: 0,
-        height = MPVLib.getPropertyInt("osd-height") ?: 0,
-        aspect = aspect,
-        panscan = MPVLib.getPropertyDouble("panscan") ?: 0.0,
-        zoom = getPropertyDouble("video-zoom") ?: 0.0,
-        panX = getPropertyDouble("video-pan-x") ?: 0.0,
-        panY = getPropertyDouble("video-pan-y") ?: 0.0,
-        alignX = MPVLib.getPropertyDouble("video-align-x") ?: 0.0,
-        alignY = MPVLib.getPropertyDouble("video-align-y") ?: 0.0,
-        recenter = MPVLib.getPropertyBoolean("video-recenter") ?: false,
-      )
-    }
-
-  /** Shader, canvas and subtitle policy change together, without an intermediate stretched frame. */
-  internal fun installAmbientShader(
-    path: String,
-    geometry: AmbientGeometry,
-    generation: Long,
-  ): Boolean =
-    withReadyCore(false) {
-      if (_state.value.generation != generation ||
-        !geometry.hasBars ||
-        MpvConfigOverridePolicy.ownsAny(MpvConfigControlledFeatures.AMBIENT) ||
-        ambientGeometry() != geometry
-      ) {
-        return@withReadyCore false
-      }
-      val shaderOptions =
-        activeAmbientShaderPaths.map { "glsl-shaders-remove" to it } +
-          ("glsl-shaders-append" to path)
-      applyAmbientRenderStateLocked(shaderOptions, geometry.canvasScaleX, geometry.canvasScaleY, true)
-      desiredAmbientScaleX = geometry.canvasScaleX
-      desiredAmbientScaleY = geometry.canvasScaleY
-      activeAmbientShaderPaths.clear()
-      activeAmbientShaderPaths += path
-      true
-    }
-
-  internal fun clearAmbientShader(): Boolean =
-    withCore(true) {
-      clearAmbientShadersLocked(resetDesired = true)
-    }
-
-  private fun handleAmbientShaderCommandLocked(command: Array<out String>): Boolean {
-    if (command.size < 3 || command[0] != "change-list" || command[1] != "glsl-shaders") return false
-
-    val action = command[2]
-    if (action == "clr") {
-      if (activeAmbientShaderPaths.isEmpty()) {
-        MPVLib.command(*command)
-      } else {
-        applyAmbientRenderStateLocked(listOf("glsl-shaders-clr" to ""))
-      }
-      activeAmbientShaderPaths.clear()
-      return true
-    }
-
-    val path = command.getOrNull(3) ?: return false
-    val isAmbient = isAmbientShaderPath(path)
-
-    if (action == "set" && !isAmbient && activeAmbientShaderPaths.isNotEmpty()) {
-      applyAmbientRenderStateLocked(listOf("glsl-shaders" to path))
-      activeAmbientShaderPaths.clear()
-      return true
-    }
-    if (!isAmbient) return false
-
-    when (action) {
-      "remove" -> {
-        if (path !in activeAmbientShaderPaths) {
-          MPVLib.command(*command)
-          return true
-        }
-        applyAmbientRenderStateLocked(listOf("glsl-shaders-remove" to path))
-        activeAmbientShaderPaths.remove(path)
-      }
-      "append", "add", "pre", "set" -> {
-        // New installs use installAmbientShader with a media generation and geometry snapshot.
-        // Generic stack reordering may only move the currently installed program.
-        if (path !in activeAmbientShaderPaths) return true
-
-        val shaderOptions =
-          buildList {
-            activeAmbientShaderPaths.forEach { oldPath -> add("glsl-shaders-remove" to oldPath) }
-            add((if (action == "set") "glsl-shaders" else "glsl-shaders-$action") to path)
-          }
-        applyAmbientRenderStateLocked(shaderOptions, desiredAmbientScaleX, desiredAmbientScaleY, true)
-        activeAmbientShaderPaths.clear()
-        activeAmbientShaderPaths += path
-      }
-      else -> return false
-    }
-    return true
-  }
-
-  private fun isAmbientShaderPath(path: String): Boolean {
-    val fileName = path.substringAfterLast('/').substringAfterLast('\\')
-    return fileName.startsWith(AMBIENT_SHADER_PREFIX) && fileName.endsWith(AMBIENT_SHADER_SUFFIX)
-  }
-
-  private fun clearAmbientShadersLocked(resetDesired: Boolean): Boolean {
-    if (activeAmbientShaderPaths.isNotEmpty() || isAmbientShaderActive) {
-      try {
-        applyAmbientRenderStateLocked(activeAmbientShaderPaths.map { path -> "glsl-shaders-remove" to path })
-      } catch (error: Exception) {
-        Log.w(TAG, "Failed to clear Ambient render state", error)
-        return false
-      }
-    }
-    activeAmbientShaderPaths.clear()
-    if (resetDesired) {
-      desiredAmbientScaleX = 1.0
-      desiredAmbientScaleY = 1.0
-    }
-    return true
-  }
-
-  private fun applyAmbientRenderStateLocked(
-    shaderOptions: List<Pair<String, String>>,
-    scaleX: Double = 1.0,
-    scaleY: Double = 1.0,
-    ambientActive: Boolean = false,
-  ) {
-    val transform =
-      ambientVideoTransform ?: if (ambientActive) {
-        ambientTransformProperties.associateWith { MPVLib.getPropertyDouble(it) ?: 0.0 }.toMutableMap()
-      } else {
-        null
-      }
-    val options =
-      buildList {
-        if (!MpvConfigOverridePolicy.isOwnedByMpvConf("glsl-shaders")) addAll(shaderOptions)
-        if (!MpvConfigOverridePolicy.isOwnedByMpvConf("video-scale-x")) add("video-scale-x" to scaleX.toString())
-        if (!MpvConfigOverridePolicy.isOwnedByMpvConf("video-scale-y")) add("video-scale-y" to scaleY.toString())
-        transform?.forEach { (name, value) ->
-          if (!MpvConfigOverridePolicy.isOwnedByMpvConf(name)) {
-            add(name to if (ambientActive) "0" else value.toString())
-          }
-        }
-        if (!MpvConfigOverridePolicy.isOwnedByMpvConf("blend-subtitles")) {
-          add("blend-subtitles" to subtitleBlendMode(ambientActive))
-        }
-      }
-    if (options.isEmpty()) return
-    val config =
-      options.joinToString("\n") { (name, value) ->
-        require(value.none { it == '\n' || it == '\r' || it == '\u0000' })
-        "$name=%${value.toByteArray(Charsets.UTF_8).size}%$value"
-      }
-    MPVLib.command("load-config-file", "memory://$config")
-    ambientVideoTransform = transform.takeIf { ambientActive }
-    isAmbientShaderActive = ambientActive
-  }
-
-  private fun resetAmbientShaderTrackingLocked() {
-    subtitleFitLayout.reset()
-    youTubeAmbientSubtitleMargins = null
-    ambientVideoTransform = null
-    isAmbientShaderActive = false
-    activeAmbientShaderPaths.clear()
-    desiredAmbientScaleX = 1.0
-    desiredAmbientScaleY = 1.0
   }
 
   /**
