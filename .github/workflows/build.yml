@@ -9,7 +9,9 @@ on:
       - '**/*.md'
       - 'website/**'
       - 'fastlane/**'
+  # Runs only when new commits reach an open PR (synchronize), not when the PR is opened.
   pull_request:
+    types: [synchronize]
     paths-ignore:
       - '*.md'
       - '**/*.md'
