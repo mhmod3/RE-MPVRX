@@ -288,7 +288,7 @@ class MediaPlayerWidget : AppWidgetProvider() {
         )
         views.setContentDescription(
           R.id.media_widget_play,
-          context.getString(if (playing) R.string.audiobook_pause else R.string.ui_play),
+          context.getString(if (playing) R.string.ui_pause else R.string.ui_play),
         )
         views.setOnClickPendingIntent(R.id.media_widget_root, open)
         views.setOnClickPendingIntent(R.id.media_widget_metadata, open)
@@ -467,7 +467,7 @@ class MediaPlayerWidget : AppWidgetProvider() {
           )
           views.setContentDescription(
             R.id.media_widget_pill_play,
-            context.getString(if (playing) R.string.audiobook_pause else R.string.ui_play),
+            context.getString(if (playing) R.string.ui_pause else R.string.ui_play),
           )
           views.setImageViewResource(
             R.id.media_widget_pill_favorite,
@@ -484,7 +484,7 @@ class MediaPlayerWidget : AppWidgetProvider() {
           val previousAvailable = item != null && PlaybackQueueReducer.peekPrevious(queue) != null
           val nextAvailable = item != null && PlaybackQueueReducer.peekNext(queue) != null
           // As the player's shuffle button: only a playlist shuffles.
-          val shuffleAvailable = item != null && item.audiobook == null && queue.isExplicitQueue
+          val shuffleAvailable = item != null && queue.isExplicitQueue
           val controls =
             listOf(
               Triple(R.id.media_widget_pill_favorite, item != null, MediaPlaybackService.ACTION_NOTIFICATION_FAVORITE),
@@ -553,10 +553,6 @@ class MediaPlayerWidget : AppWidgetProvider() {
             putExtra("internal_launch", true)
             putExtra("is_audio", item.isDefinitelyAudioOnly())
             putExtra("media_library_audio", item.isDefinitelyAudioOnly())
-            item.audiobook?.let { book ->
-              putExtra(AudiobookPlayback.EXTRA_BOOK_ID, book.bookId)
-              putExtra(AudiobookPlayback.EXTRA_TRACK_ID, book.trackId)
-            }
           }
         }
       return intent.addFlags(

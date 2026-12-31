@@ -72,11 +72,7 @@ fun ChaptersSheet(
   val initialChapterIndex = remember { currentChapter?.let(chapters::indexOf)?.coerceAtLeast(0) ?: 0 }
   val listState = rememberLazyListState(initialFirstVisibleItemIndex = initialChapterIndex)
 
-  val isAudiobook =
-    app.gyrolet.mpvrx.ui.player.PlaybackSession.state
-      .collectAsStateWithLifecycle()
-      .value.currentItem
-      ?.audiobook != null
+  val isAudiobook = false
   PlayerSheet(
     onDismissRequest,
     title = stringResource(if (isAudiobook) R.string.audiobook_chapters else R.string.btn_label_bookmarks),

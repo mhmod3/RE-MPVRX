@@ -2770,6 +2770,7 @@
   <string name="audiobook_smart_rewind">Rewind after a pause</string>
   <string name="audiobook_seconds">%1$d seconds</string>
   <string name="audiobook_pause">Pause</string>
+  <string name="ui_pause">Pause</string>
   <string name="audiobook_search">Search books, authors, narrators</string>
   <string name="audiobook_play_failed">Could not open this book. Check that its files are still accessible.</string>
   <string name="audiobook_retry">Retry</string>

@@ -14,8 +14,6 @@ import androidx.room.RoomDatabase
 import androidx.room.TypeConverters
 import app.gyrolet.mpvrx.database.converters.NetworkProtocolConverter
 import app.gyrolet.mpvrx.database.converters.NetworkStreamEntryTypeConverter
-import app.gyrolet.mpvrx.database.dao.AudiobookDao
-import app.gyrolet.mpvrx.database.dao.AudiobookshelfServerDao
 import app.gyrolet.mpvrx.database.dao.DirectoryScanDao
 import app.gyrolet.mpvrx.database.dao.DownloadItemDao
 import app.gyrolet.mpvrx.database.dao.FrameCaptureDao
@@ -30,10 +28,6 @@ import app.gyrolet.mpvrx.database.dao.RecentlyPlayedDao
 import app.gyrolet.mpvrx.database.dao.SecureMediaDao
 import app.gyrolet.mpvrx.database.dao.SnapshotFolderDao
 import app.gyrolet.mpvrx.database.dao.VideoMetadataDao
-import app.gyrolet.mpvrx.database.entities.AudiobookChapterEntity
-import app.gyrolet.mpvrx.database.entities.AudiobookEntity
-import app.gyrolet.mpvrx.database.entities.AudiobookTrackEntity
-import app.gyrolet.mpvrx.database.entities.AudiobookshelfServerEntity
 import app.gyrolet.mpvrx.database.entities.DirectoryScanEntity
 import app.gyrolet.mpvrx.database.entities.DownloadItemEntity
 import app.gyrolet.mpvrx.database.entities.FrameCaptureEntity
@@ -64,11 +58,7 @@ import app.gyrolet.mpvrx.domain.network.NetworkConnection
     JellyfinServerEntity::class,
     DownloadItemEntity::class,
     NavidromeServerEntity::class,
-    AudiobookEntity::class,
-    AudiobookTrackEntity::class,
-    AudiobookChapterEntity::class,
     PlaybackBookmarkEntity::class,
-    AudiobookshelfServerEntity::class,
     FrameCaptureEntity::class,
     SnapshotFolderEntity::class,
   ],
@@ -99,11 +89,7 @@ abstract class MpvRxDatabase : RoomDatabase() {
 
   abstract fun navidromeServerDao(): NavidromeServerDao
 
-  abstract fun audiobookDao(): AudiobookDao
-
   abstract fun playbackBookmarkDao(): PlaybackBookmarkDao
-
-  abstract fun audiobookshelfServerDao(): AudiobookshelfServerDao
 
   abstract fun frameCaptureDao(): FrameCaptureDao
 

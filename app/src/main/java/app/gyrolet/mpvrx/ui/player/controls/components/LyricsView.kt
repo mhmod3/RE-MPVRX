@@ -241,7 +241,7 @@ fun LyricsView(
   val estimatedWordAnimation by audioPreferences.lyricsEstimatedWordAnimation.collectAsState()
   val state by viewModel.lyricsUiState.collectAsState()
   val playbackState by PlaybackSession.state.collectAsState()
-  val isAudiobook = playbackState.currentItem?.audiobook != null
+  val isAudiobook = false
   val precisePosition = viewModel.precisePosition.collectAsState()
   val listState = rememberLazyListState()
   val coroutineScope = rememberCoroutineScope()

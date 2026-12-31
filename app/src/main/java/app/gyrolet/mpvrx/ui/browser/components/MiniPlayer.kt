@@ -299,7 +299,7 @@ private fun MiniPlayerContent(
   val queueState by PlaybackSession.queue.collectAsStateWithLifecycle()
   val currentItem = sessionState.currentItem
   val chapterCount by PlaybackSession.propInt["chapters"].collectAsStateWithLifecycle()
-  val hasAudioChapters = isAudioOnlyItem && currentItem?.audiobook == null && (chapterCount ?: 0) > 1
+  val hasAudioChapters = isAudioOnlyItem && (chapterCount ?: 0) > 1
   val previousAvailable = hasAudioChapters || PlaybackQueueReducer.hasPrevious(queueState)
   val nextAvailable = hasAudioChapters || PlaybackQueueReducer.hasNext(queueState)
   val paused by PlaybackSession.propBoolean["pause"].collectAsStateWithLifecycle()
@@ -312,33 +312,11 @@ private fun MiniPlayerContent(
   val isLoopBSet = loopB?.let { it.isFinite() && it >= 0.0 } == true
 
   val isPlaying = paused == false
-  val activeBook by app.gyrolet.mpvrx.ui.player.AudiobookPlayback.book
-    .collectAsStateWithLifecycle()
-  val audiobook = activeBook?.takeIf { it.book.id == currentItem?.audiobook?.bookId }
-  val isAudiobook = currentItem?.audiobook != null
+  val totalDurSec = (duration?.toFloat() ?: 0f)
 
-  val bookOffsetSec = currentItem?.audiobook?.let { audiobook?.positionInBook(it.trackId, 0) }?.div(1000f) ?: 0f
-  val totalDurSec =
-    if (audiobook != null &&
-      audiobook.durationMs > 0
-    ) {
-      audiobook.durationMs / 1000f
-    } else {
-      (duration?.toFloat() ?: 0f)
-    }
-
-  // Position ticks every second. Read it only where it is shown (the progress fill draws it, and
-  // audiobooks print it) so playback does not recompose the whole mini player each second.
-  fun totalPosSec(): Float {
-    val currentPosSec = positionState.value?.toFloat() ?: 0f
-    return if (audiobook !=
-      null
-    ) {
-      (bookOffsetSec + currentPosSec).coerceIn(0f, audiobook.durationMs / 1000f)
-    } else {
-      currentPosSec
-    }
-  }
+  // Position ticks every second. Read it only where it is shown (the progress fill draws it)
+  // so playback does not recompose the whole mini player each second.
+  fun totalPosSec(): Float = positionState.value?.toFloat() ?: 0f
 
   fun progressFraction(): Float = if (totalDurSec > 0f) (totalPosSec() / totalDurSec).coerceIn(0f, 1f) else 0f
 
@@ -346,8 +324,7 @@ private fun MiniPlayerContent(
     app.gyrolet.mpvrx.utils.media.HttpUtils
       .isYouTubeUrl(currentItem?.originalUri)
   val title =
-    audiobook?.book?.title
-      ?: queueState.currentItem?.title?.takeIf { queueState.isExplicitQueue && it.isNotBlank() }
+    queueState.currentItem?.title?.takeIf { queueState.isExplicitQueue && it.isNotBlank() }
       ?: rawMediaTitle?.takeIf {
         it.isNotBlank() &&
           (
@@ -364,7 +341,6 @@ private fun MiniPlayerContent(
       ?: currentItem?.playableUri?.takeIf { it.isNotBlank() }
   val effectiveArtworkUri =
     currentItem?.artworkUri
-      ?: audiobook?.book?.coverUri?.takeIf { it.isNotBlank() }
   val artwork =
     rememberMiniPlayerArtwork(
       pathOrUri = if (isAudioOnlyItem) coverArtPath else null,
@@ -718,7 +694,7 @@ private fun MiniPlayerContent(
         modifier = Modifier.weight(1f).then(tvOpenPlayer),
         verticalArrangement = Arrangement.Center,
       ) {
-        key(currentItem?.stableId ?: currentItem?.originalUri ?: audiobook?.book?.id) {
+        key(currentItem?.stableId ?: currentItem?.originalUri) {
           Text(
             text = title,
             style = MaterialTheme.typography.bodyMediumEmphasized,
@@ -741,19 +717,10 @@ private fun MiniPlayerContent(
               isBSet = isLoopBSet,
             )
           }
-          if (audiobook != null) {
-            MiniPlayerBookProgress(
-              author = audiobook.book.author.takeIf { it.isNotBlank() },
-              durationMs = audiobook.durationMs,
-              positionSeconds = { totalPosSec() },
-              modifier = Modifier.weight(1f),
-            )
-          } else {
-            MiniPlayerStatusText(
-              text = stringResource(if (isPlaying) R.string.notification_playing else R.string.downloads_paused),
-              modifier = Modifier.weight(1f),
-            )
-          }
+          MiniPlayerStatusText(
+            text = stringResource(if (isPlaying) R.string.notification_playing else R.string.downloads_paused),
+            modifier = Modifier.weight(1f),
+          )
         }
       }
 
@@ -793,7 +760,7 @@ private fun MiniPlayerContent(
       ) {
         AnimatedIcon(
           imageVector = if (isPlaying) Icons.RoundedFilled.Pause else Icons.RoundedFilled.PlayArrow,
-          contentDescription = stringResource(if (isPlaying) R.string.audiobook_pause else R.string.ui_play),
+          contentDescription = stringResource(if (isPlaying) R.string.ui_pause else R.string.ui_play),
           tint = MaterialTheme.colorScheme.onSurface,
           modifier = Modifier.size(26.dp),
           reduceMotion = reduceMotion,
@@ -841,18 +808,6 @@ private data class MiniPlayerArtwork(
   val motionArtwork: ByteArray? = null,
 )
 
-/** An audiobook's elapsed time ticks every second; reading it here keeps that off the whole card. */
-@Composable
-private fun MiniPlayerBookProgress(
-  author: String?,
-  durationMs: Long,
-  positionSeconds: () -> Float,
-  modifier: Modifier = Modifier,
-) {
-  val timeInfo =
-    "${DateUtils.formatElapsedTime(positionSeconds().toLong())} / ${DateUtils.formatElapsedTime(durationMs / 1000)}"
-  MiniPlayerStatusText(if (author != null) "$author • $timeInfo" else timeInfo, modifier)
-}
 
 @Composable
 private fun MiniPlayerStatusText(
