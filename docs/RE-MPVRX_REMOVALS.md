@@ -34,7 +34,8 @@ Every removal is a full deletion (code, resources, manifest entries, Gradle depe
 
 ### Decisions recorded (not yet implemented)
 - **TinyASR / Speech-to-Subtitle:** remove completely, including on-device generated lyrics (`Tiny.kt`, `TinyCaptions.kt`, `Realtime*`, `OfflineTinyASRCard`, and their use in `PlayerViewModel` and lyric UI). It is entangled with `PlayerViewModel` offline/translation functions, so it needs its own change.
-- **Sora:** keep the library because Config Editor uses `MpvScriptEditor` (a Sora wrapper). Remove only the script-editing entry points (`CustomButtonScreen`, `LuaScriptEditorScreen`). Whether Lua script management stays is still open.
+- **Sora:** keep the library because Config Editor uses `MpvScriptEditor` (a Sora wrapper). Remove the script-editing screens (`CustomButtonScreen`, `LuaScriptEditorScreen`) and the Lua Scripts management screen.
+- **Lua Scripts (decided: remove all):** touchpoints to clean up together: `LuaScriptsScreen`, `LuaScriptEditorScreen`, `CustomButtonScreen`, `ui/lua/LuaScriptsUi.kt`, the player panel `LuaScriptsPanel` and `Panels.LuaScripts` (`PlayerPanels`, `PlayerSheets`, `PlayerEnums`), `MoreSheet` Scripts entry, `PlayerActivity` script sync and `handleLuaInvocation` (around the `syncScripts`/`user-data/mpvrx` code), `MPVView` script gate, `AdvancedPreferences.enableLuaScripts` / `selectedLuaScripts`, `ScreenNavigation` routes, `TvSettingsPolicy`, and their search entries and anchors. Changes the mpv startup path, so it needs a dedicated PR.
 
 ### Known leftovers (to clean up with their owning feature)
 - `assets/mpv/stats.lua` still observes `user-data/mpvrx/statistics-language`. It is inert without the property and will be removed with the statistics overlay refactor.
