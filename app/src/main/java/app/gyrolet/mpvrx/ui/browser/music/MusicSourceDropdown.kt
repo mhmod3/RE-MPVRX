@@ -113,11 +113,7 @@ private fun MusicSourceIcon(source: MusicSourceProvider) {
     }
     else -> {
       Icon(
-        if (source == MusicSourceProvider.AUDIOBOOKS) {
-          Icons.RoundedFilled.Audiobookshelf
-        } else {
-          Icons.RoundedFilled.Folder
-        },
+        Icons.RoundedFilled.Folder,
         contentDescription = null,
         modifier = Modifier.size(20.dp),
         tint = tint,

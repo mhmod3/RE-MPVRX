@@ -1208,7 +1208,6 @@ val DatabaseModule =
     single { NetworkImageRepository(context = androidContext(), networkRepository = get()) }
     single { WatchStatsRepository(androidContext()) }
 
-    single { get<MpvRxDatabase>().audiobookDao() }
     single { get<MpvRxDatabase>().playbackBookmarkDao() }
     single { get<MpvRxDatabase>().frameCaptureDao() }
     single { get<MpvRxDatabase>().snapshotFolderDao() }
@@ -1314,24 +1313,6 @@ val DatabaseModule =
 
     single {
       app.gyrolet.mpvrx.repository.NavidromeRepository(
-        dao = get(),
-        client = get(),
-      )
-    }
-
-    single {
-      get<MpvRxDatabase>().audiobookshelfServerDao()
-    }
-
-    single {
-      app.gyrolet.mpvrx.data.audiobookshelf.AudiobookshelfClient(
-        httpClient = get(),
-        json = get(),
-      )
-    }
-
-    single {
-      app.gyrolet.mpvrx.repository.AudiobookshelfRepository(
         dao = get(),
         client = get(),
       )

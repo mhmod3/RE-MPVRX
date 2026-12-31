@@ -208,7 +208,7 @@ internal class FloatingLyricsController(
               val presence: Presence =
                 when {
                   !on || visible || !screenOn || hidden -> Hidden
-                  item != null && (item.audiobook != null || !isAudio(item)) -> Hidden
+                  item != null && (!isAudio(item)) -> Hidden
                   item != null &&
                     state.generation > 0L &&
                     state.phase in setOf(PlaybackPhase.LOADING, PlaybackPhase.READY, PlaybackPhase.BACKGROUND) ->

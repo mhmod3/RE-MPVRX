@@ -151,13 +151,6 @@ object MusicLibraryScanner {
                   }
                 if (!fileExists) continue
               }
-              if (app.gyrolet.mpvrx.domain.audiobook.AudiobookMarkerUtils.isAudiobookMediaFile(
-                  path ?: effectivePath,
-                )
-              ) {
-                continue
-              }
-
               val indexedTitle = cursor.getString(titleCol)?.trim()?.takeIf { it.isNotBlank() }
               val baseTitle = indexedTitle ?: (file?.nameWithoutExtension ?: id.toString())
               val indexedArtist =

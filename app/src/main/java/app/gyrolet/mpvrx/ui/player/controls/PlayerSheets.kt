@@ -248,14 +248,6 @@ private fun PlayerSheetContent(
     Sheets.MusicSleepTimer -> MusicSleepTimerSheet(onDismissRequest)
     Sheets.MediaInfo -> PlaybackMediaInfoSheet(onDismissRequest)
     Sheets.BookmarkEditor -> PlaybackBookmarkEditor(viewModel, { onShowSheet(Sheets.Chapters) }, onDismissRequest)
-    Sheets.AudiobookRewind,
-    Sheets.AudiobookSleepTimer,
-    ->
-      app.gyrolet.mpvrx.ui.player.controls.components.sheets.AudiobookSheet(
-        sheetShown,
-        viewModel::sleepAtCurrentChapterEnd,
-        onDismissRequest,
-      )
     Sheets.SubtitleTracks -> {
       val subtitlesPreferences = koinInject<app.gyrolet.mpvrx.preferences.SubtitlesPreferences>()
       val savedPickerPath = subtitlesPreferences.pickerPath.get()
@@ -753,16 +745,15 @@ private fun PlayerSheetContent(
     Sheets.Playlist -> {
       val playbackState by app.gyrolet.mpvrx.ui.player.PlaybackSession.state
         .composeCollectAsState()
-      if (playbackState.currentItem?.audiobook != null) {
-        ChaptersSheetWithBookmarks(
-          viewModel = viewModel,
-          chapters = chapters,
-          chapter = chapter,
-          onSeekToChapter = onSeekToChapter,
-          onShowSheet = onShowSheet,
-          onDismissRequest = onDismissRequest,
-        )
-      } else {
+      ChaptersSheetWithBookmarks(
+        viewModel = viewModel,
+        chapters = chapters,
+        chapter = chapter,
+        onSeekToChapter = onSeekToChapter,
+        onShowSheet = onShowSheet,
+        onDismissRequest = onDismissRequest,
+      )
+{
         // Observe playlist updates
         val playlist by viewModel.playlistItems.collectAsState()
         val isAudioOnly by viewModel.isAudioOnly.collectAsState()

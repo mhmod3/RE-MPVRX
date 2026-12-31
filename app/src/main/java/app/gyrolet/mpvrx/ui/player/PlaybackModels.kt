@@ -62,7 +62,6 @@ data class PlaybackItem(
   val videoHeight: Int = 0,
   /** File index inside a multi-file torrent; lets a series episode restart its stream. */
   val torrentFileIndex: Int? = null,
-  val audiobook: AudiobookPlaybackInfo? = null,
   /** UI identity for this queue entry; copies and moves retain it even for duplicate media. */
   val queueEntryId: Long = nextPlaybackQueueEntryId.getAndIncrement(),
 ) {
@@ -176,11 +175,6 @@ internal fun PlaybackItem.isIsoWithoutIsoUri(loadUri: String): Boolean =
       playableUri,
       title,
     ).filterNotNull().any { it.fileExtension().equals("iso", ignoreCase = true) }
-
-data class AudiobookPlaybackInfo(
-  val bookId: Long,
-  val trackId: Long,
-)
 
 internal fun PlaybackItem.isDefinitelyAudioOnly(): Boolean = declaredMediaKind() == DeclaredPlaybackMediaKind.AUDIO
 
@@ -358,7 +352,6 @@ internal object PlaybackQueueReducer {
 
   fun cyclePlaybackMode(previous: PlaybackQueueState): PlaybackQueueState? {
     val item = previous.currentItem ?: return null
-    if (item.audiobook != null) return null
     val hasPlaylist = previous.isExplicitQueue
     val nextMode =
       when (previous.playbackMode) {

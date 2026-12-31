@@ -1281,10 +1281,6 @@ fun AudioPlayerControls(
   val playbackState by PlaybackSession.state.collectAsStateWithLifecycle()
   val queueState by PlaybackSession.queue.collectAsStateWithLifecycle()
   val currentItem = playbackState.currentItem ?: queueState.currentItem
-  val activeBook by app.gyrolet.mpvrx.ui.player.AudiobookPlayback.book
-    .collectAsStateWithLifecycle()
-  val audiobook = activeBook?.takeIf { it.book.id == currentItem?.audiobook?.bookId }
-  val isAudiobook = currentItem?.audiobook != null
   val filePosition = viewModel.precisePosition.collectAsStateWithLifecycle()
   val playlistItems by viewModel.playlistItems.collectAsState()
   val isAudioOnly by viewModel.isAudioOnly.collectAsState()
@@ -1371,7 +1367,7 @@ fun AudioPlayerControls(
   }
 
   val currentArtworkUri =
-    audiobook?.book?.coverUri?.takeIf(String::isNotBlank)
+    null
       ?: currentItem?.artworkUri?.takeIf { it.isNotBlank() }
       ?: filteredPlaylist
         .firstOrNull {
@@ -1383,7 +1379,7 @@ fun AudioPlayerControls(
     rememberAudioPresentationMetadata(
       pathOrUri =
         currentMediaSource?.takeIf {
-          isAudiobook ||
+          false ||
             isLocalArtworkSource(it) ||
             app.gyrolet.mpvrx.domain.network.NetworkPlaybackUri
               .parse(it) != null
@@ -1431,7 +1427,7 @@ fun AudioPlayerControls(
 
   val displayArtist =
     remember(
-      audiobook?.book?.author,
+      null,
       currentItem?.artist,
       rawArtist,
       rawArtistAlt,
@@ -1440,7 +1436,7 @@ fun AudioPlayerControls(
       retrievedArtist,
     ) {
       sequenceOf(
-        audiobook?.book?.author,
+        null,
         currentItem?.artist,
         rawArtist,
         rawArtistAlt,
@@ -1459,7 +1455,7 @@ fun AudioPlayerControls(
   val highQualityArtwork by audioPreferences.highQualityArtwork.collectAsState()
   val artworkQuery =
     rememberArtworkQuery(
-      enabled = (animatedAlbumArtwork || highQualityArtwork) && !isAudiobook,
+      enabled = (animatedAlbumArtwork || highQualityArtwork) && !false,
       phase = playbackState.phase,
       generation = playbackState.generation,
       itemTitle = currentItem?.title,
@@ -1587,20 +1583,20 @@ fun AudioPlayerControls(
   val showChapterIndicators by playerPreferences.showChapterIndicators.collectAsState()
   val chapters by viewModel.playbackChapters.collectAsState()
   val pendingChapterSeekState = viewModel.pendingChapterSeek.collectAsStateWithLifecycle()
-  val bookChapterIndex by remember(currentItem?.audiobook, chapters, audiobook?.tracks) {
+  val bookChapterIndex by remember(null, chapters, null) {
     derivedStateOf {
       val seconds =
-        currentItem?.audiobook?.let { info ->
-          audiobook?.positionInBook(info.trackId, (filePosition.value * 1000).toLong())?.div(1000f)
+        null?.let { info ->
+          null
         }
           ?: filePosition.value
       viewModel.resolveChapterIndex(chapters, seconds, pendingChapterSeekState.value)
     }
   }
   val songChapters by viewModel.chapters.collectAsState()
-  val songChapterIndex by remember(isAudiobook, songChapters) {
+  val songChapterIndex by remember(false, songChapters) {
     derivedStateOf {
-      if (isAudiobook || songChapters.size < 2) {
+      if (false || songChapters.size < 2) {
         -1
       } else {
         viewModel.resolveChapterIndex(songChapters, filePosition.value, pendingChapterSeekState.value)
@@ -1612,8 +1608,8 @@ fun AudioPlayerControls(
       if (showChapterIndicators) chapters.toImmutableList() else persistentListOf()
     }
 
-  LaunchedEffect(audiobook?.book?.id, audiobook?.tracks) {
-    viewModel.refreshPlaylistItems(forceMetadata = !isAudiobook)
+  LaunchedEffect(null, null) {
+    viewModel.refreshPlaylistItems(forceMetadata = !false)
   }
 
   val configuration = LocalConfiguration.current
@@ -1624,7 +1620,7 @@ fun AudioPlayerControls(
   val dualPaneForTablet by audioPreferences.dualPaneForTablet.collectAsState()
   val useDualPane =
     isTablet &&
-      (dualPaneForTablet || isAudiobook || DeviceFormFactor.isTelevision(context))
+      (dualPaneForTablet || false || DeviceFormFactor.isTelevision(context))
   val isPhoneLandscape = !isPortrait && !isTablet && !useDualPane
   val dualPaneLandscape = !isPortrait && useDualPane
   val dualPanePortrait = isPortrait && useDualPane
@@ -2225,7 +2221,7 @@ fun AudioPlayerControls(
                     heightFirst = dualPaneLandscape,
                   )
                 }
-                val fitCover = isAudiobook || (fullArtworkSettled && !showImmersiveArtwork)
+                val fitCover = false || (fullArtworkSettled && !showImmersiveArtwork)
                 val coverScale = if (fitCover) ContentScale.Fit else ContentScale.Crop
                 val coverTopShade =
                   if (isPortrait) Modifier.artworkHeaderVignette(immersiveSurfaceColor, 120.dp) else Modifier
@@ -2262,13 +2258,13 @@ fun AudioPlayerControls(
                         showVisualizer,
                         stride,
                         showImmersiveArtwork,
-                        isAudiobook,
+                        false,
                         isPortrait,
                         containerWidthPx,
                         swipeArtworkToSeek,
                         swipeSeekSensitivity,
                       ) {
-                        if (showVisualizer || isAudiobook || swipeWidth <= 0f) return@pointerInput
+                        if (showVisualizer || false || swipeWidth <= 0f) return@pointerInput
                         if (swipeArtworkToSeek) {
                           var seekTarget = 0f
                           try {
@@ -2407,10 +2403,10 @@ fun AudioPlayerControls(
                         viewModel,
                         tapArtworkSideToSeek,
                         showVisualizer,
-                        isAudiobook,
+                        false,
                         doubleTapSeekAreaWidth,
                       ) {
-                        if (!tapArtworkSideToSeek || showVisualizer || isAudiobook || size.width <= 0) {
+                        if (!tapArtworkSideToSeek || showVisualizer || false || size.width <= 0) {
                           return@pointerInput
                         }
                         // A tap must lose to the slide detector above: anything that moves past
@@ -2612,7 +2608,7 @@ fun AudioPlayerControls(
                         )
                       }
 
-                      if (isAudioOnly && !isAudiobook && activeCoverOverride == null) {
+                      if (isAudioOnly && !false && activeCoverOverride == null) {
                         BestPartArtworkBadge(
                           format = audioFormatInfo,
                           viewModel = viewModel,
@@ -2638,8 +2634,8 @@ fun AudioPlayerControls(
           horizontalAlignment = Alignment.Start,
         ) {
           val displayTitle =
-            remember(audiobook?.book?.title, lastValidTitle, displayArtist) {
-              audiobook?.book?.title ?: cleanSongTitle(lastValidTitle, displayArtist)
+            remember(null, lastValidTitle, displayArtist) {
+              null ?: cleanSongTitle(lastValidTitle, displayArtist)
             }
 
           // 1. Song Title Only
@@ -2691,7 +2687,7 @@ fun AudioPlayerControls(
           Spacer(modifier = Modifier.height(2.dp))
 
           // 3. Track Info | A-B Loop Control
-          audiobook?.book?.narrator?.takeIf(String::isNotBlank)?.let { narrator ->
+          null?.takeIf(String::isNotBlank)?.let { narrator ->
             Text(
               text = "${stringResource(R.string.audiobook_narrator)}: $narrator",
               style = MaterialTheme.typography.bodySmall,
@@ -2703,7 +2699,7 @@ fun AudioPlayerControls(
           }
           val playlistInfo = viewModel.getPlaylistInfo()
           val trackText =
-            if (isAudiobook && bookChapterIndex >= 0) {
+            if (false && bookChapterIndex >= 0) {
               "${stringResource(R.string.audiobook_chapter_number, bookChapterIndex + 1)} / ${chapters.size}"
             } else if (songChapterIndex >= 0) {
               "${songChapterIndex + 1} / ${songChapters.size} · ${songChapters[songChapterIndex].name}"
@@ -3353,7 +3349,7 @@ fun AudioPlayerControls(
                 )
                 Spacer(Modifier.width(6.dp))
                 val emptyLine =
-                  if (isAudiobook) {
+                  if (false) {
                     stringResource(R.string.audiobook_no_text)
                   } else {
                     app.gyrolet.mpvrx.ui.player.controls.components.rememberPlaceholderLine(
@@ -3393,34 +3389,20 @@ fun AudioPlayerControls(
         val precisePosition by viewModel.precisePosition.collectAsStateWithLifecycle()
         val currentPosSec = if (precisePosition > 0f) precisePosition else position?.toFloat() ?: 0f
         val isPaused = paused ?: false
-        val bookOffset = currentItem?.audiobook?.let { audiobook?.positionInBook(it.trackId, 0) }?.div(1000f) ?: 0f
-        val timelinePosition =
-          if (audiobook !=
-            null
-          ) {
-            (bookOffset + currentPosSec).coerceIn(0f, audiobook.durationMs / 1000f)
-          } else {
-            currentPosSec
-          }
-        val timelineDuration = audiobook?.durationMs?.div(1000f) ?: currentDurSec
-        val effectiveRemaining =
-          if (audiobook !=
-            null
-          ) {
-            (timelineDuration - timelinePosition).coerceAtLeast(0f) / (playbackSpeed ?: 1f).coerceAtLeast(0.1f)
-          } else {
-            (remaining ?: 0f).takeIf { it > 0f }
-              ?: (currentDurSec - currentPosSec).coerceAtLeast(0f)
-          }
+        val bookOffset = 0f
+        val timelinePosition = currentPosSec
+        val timelineDuration = currentDurSec
+        val effectiveRemaining = (remaining ?: 0f).takeIf { it > 0f }
+          ?: (currentDurSec - currentPosSec).coerceAtLeast(0f)
 
-        androidx.compose.runtime.key(audiobook?.book?.id ?: currentItem?.stableId) {
+        androidx.compose.runtime.key(null ?: currentItem?.stableId) {
           SeekbarWithTimers(
             isLive = isLiveMedia,
             position = timelinePosition,
             duration = timelineDuration.coerceAtLeast(1f),
             remaining = effectiveRemaining,
             speed = playbackSpeed ?: 1f,
-            onValueChange = { value -> if (!isAudiobook) viewModel.scrubTo(value) },
+            onValueChange = { value -> if (!false) viewModel.scrubTo(value) },
             onValueChangeFinished = viewModel::seekAudioTo,
             timersInverted = Pair(false, invertDuration),
             durationTimerOnCLick = { playerPreferences.invertDuration.set(!invertDuration) },
@@ -3502,9 +3484,9 @@ fun AudioPlayerControls(
         // (in shuffle, first and last follow the shuffle order). Matches the artwork swipe and the
         // video player, which already stop at the ends.
         val prevEnabled =
-          if (isAudiobook) bookChapterIndex >= 0 else songChapterIndex >= 0 || playlistModeEnabled && prevItem != null
+          if (false) bookChapterIndex >= 0 else songChapterIndex >= 0 || playlistModeEnabled && prevItem != null
         val nextEnabled =
-          if (isAudiobook) {
+          if (false) {
             bookChapterIndex >= 0 && bookChapterIndex < chapters.lastIndex
           } else {
             songChapterIndex in 0 until songChapters.lastIndex || playlistModeEnabled && nextItem != null
@@ -3513,7 +3495,7 @@ fun AudioPlayerControls(
           when {
             isShortLandscape -> 42.dp
             isCompactLandscape -> 48.dp
-            isAudiobook -> 48.dp
+            false -> 48.dp
             isPortrait || useDualPane -> 64.dp
             else -> 56.dp
           }
@@ -3524,11 +3506,11 @@ fun AudioPlayerControls(
             isPortrait || useDualPane -> 72.dp
             else -> 60.dp
           }
-        val sideIconSize = if (isCompactLandscape || isAudiobook) 24.dp else 30.dp
-        val controlSpacing = if (isCompactLandscape || isAudiobook) 10.dp else 12.dp
+        val sideIconSize = if (isCompactLandscape || false) 24.dp else 30.dp
+        val controlSpacing = if (isCompactLandscape || false) 10.dp else 12.dp
         val controlPadding = if (isPortrait || useDualPane) 8.dp else 0.dp
-        val halfWidth = !isPortrait && !isAudiobook
-        val sideHeight = if (isAudiobook) sideSize else playHeight
+        val halfWidth = !isPortrait && !false
+        val sideHeight = if (false) sideSize else playHeight
         val sideWeight = if (isCompactLandscape || isShortLandscape) 56f else 68f
         val playWeight = if (isCompactLandscape || isShortLandscape) 80f else 104f
         val reducedMotion = AppMotion.playerReducedMotion()
@@ -3541,14 +3523,14 @@ fun AudioPlayerControls(
         val squishRatio = 0.15f
         val targetPrevWeight =
           when {
-            isAudiobook -> 1f
+            false -> 1f
             prevPressed && prevEnabled -> sideWeight * (1f + squishRatio)
             playPressed -> sideWeight - (playWeight * squishRatio * 0.5f)
             else -> sideWeight
           }
         val targetPlayWeight =
           when {
-            isAudiobook -> 1f
+            false -> 1f
             playPressed -> playWeight * (1f + squishRatio)
             prevPressed && prevEnabled -> playWeight - (sideWeight * squishRatio)
             nextPressed && nextEnabled -> playWeight - (sideWeight * squishRatio)
@@ -3556,7 +3538,7 @@ fun AudioPlayerControls(
           }
         val targetNextWeight =
           when {
-            isAudiobook -> 1f
+            false -> 1f
             nextPressed && nextEnabled -> sideWeight * (1f + squishRatio)
             playPressed -> sideWeight - (playWeight * squishRatio * 0.5f)
             else -> sideWeight
@@ -3600,19 +3582,19 @@ fun AudioPlayerControls(
         ) {
           ExpressiveTransportSideButton(
             onClick = {
-              viewModel.handleMediaPrevious(isAudiobook)
+              viewModel.handleMediaPrevious(false)
               actionHaptics.confirm()
             },
             enabled = prevEnabled,
             size = sideHeight,
-            width = if (isAudiobook) sideSize else null,
+            width = if (false) sideSize else null,
             interactionSource = prevInteractionSource,
-            pressedScale = if (isAudiobook) 0.90f else 0.98f,
-            modifier = if (isAudiobook) Modifier else Modifier.weight(animatedPrevWeight.coerceAtLeast(1f)),
+            pressedScale = if (false) 0.90f else 0.98f,
+            modifier = if (false) Modifier else Modifier.weight(animatedPrevWeight.coerceAtLeast(1f)),
           ) {
             Icon(
               imageVector = Icons.RoundedFilled.SkipPrevious,
-              contentDescription = if (isAudiobook) stringResource(R.string.audiobook_previous_chapter) else null,
+              contentDescription = if (false) stringResource(R.string.audiobook_previous_chapter) else null,
               tint =
                 (if (liquidGlassEnabled) MaterialTheme.colorScheme.onSurface else MaterialTheme.colorScheme.onSecondaryContainer).copy(
                   alpha = if (prevEnabled) 1f else 0.38f,
@@ -3620,7 +3602,7 @@ fun AudioPlayerControls(
               modifier = Modifier.size(sideIconSize),
             )
           }
-          if (isAudiobook) {
+          if (false) {
             AudioSeekButton(forward = false, seconds = 30, enabled = canSeek, modifier = Modifier.size(sideSize)) {
               viewModel.seekBy(-30)
               actionHaptics.confirm()
@@ -3631,14 +3613,14 @@ fun AudioPlayerControls(
             height = playHeight,
             compact = isCompactLandscape || isShortLandscape,
             interactionSource = playInteractionSource,
-            pressedScale = if (isAudiobook) 0.94f else 0.98f,
+            pressedScale = if (false) 0.94f else 0.98f,
             onClick = {
               viewModel.handleMediaPlayPause()
               actionHaptics.confirm()
             },
             modifier =
               Modifier
-                .weight(if (isAudiobook) 1f else animatedPlayWeight.coerceAtLeast(1f))
+                .weight(if (false) 1f else animatedPlayWeight.coerceAtLeast(1f))
                 .tvInitialFocus(tvPlayFocusRequester),
           ) {
             AnimatedIcon(
@@ -3649,7 +3631,7 @@ fun AudioPlayerControls(
               reduceMotion = AppMotion.playerReducedMotion(),
             )
           }
-          if (isAudiobook) {
+          if (false) {
             AudioSeekButton(forward = true, seconds = 30, enabled = canSeek, modifier = Modifier.size(sideSize)) {
               viewModel.seekBy(30)
               actionHaptics.confirm()
@@ -3657,19 +3639,19 @@ fun AudioPlayerControls(
           }
           ExpressiveTransportSideButton(
             onClick = {
-              viewModel.handleMediaNext(isAudiobook)
+              viewModel.handleMediaNext(false)
               actionHaptics.confirm()
             },
             enabled = nextEnabled,
             size = sideHeight,
-            width = if (isAudiobook) sideSize else null,
+            width = if (false) sideSize else null,
             interactionSource = nextInteractionSource,
-            pressedScale = if (isAudiobook) 0.90f else 0.98f,
-            modifier = if (isAudiobook) Modifier else Modifier.weight(animatedNextWeight.coerceAtLeast(1f)),
+            pressedScale = if (false) 0.90f else 0.98f,
+            modifier = if (false) Modifier else Modifier.weight(animatedNextWeight.coerceAtLeast(1f)),
           ) {
             Icon(
               imageVector = Icons.RoundedFilled.SkipNext,
-              contentDescription = if (isAudiobook) stringResource(R.string.audiobook_next_chapter) else null,
+              contentDescription = if (false) stringResource(R.string.audiobook_next_chapter) else null,
               tint =
                 (if (liquidGlassEnabled) MaterialTheme.colorScheme.onSurface else MaterialTheme.colorScheme.onSecondaryContainer).copy(
                   alpha = if (nextEnabled) 1f else 0.38f,
@@ -3681,11 +3663,9 @@ fun AudioPlayerControls(
       }
 
       val bottomActionRow = @Composable {
-        val timer by app.gyrolet.mpvrx.ui.player.AudiobookPlayback.timer
-          .collectAsStateWithLifecycle()
         val equalizerEnabled by audioPreferences.equalizerEnabled.collectAsState()
         val musicSleepTimerRemaining by PlaybackSession.sleepTimerRemaining.collectAsStateWithLifecycle()
-        val sleepTimerActive = musicSleepTimerRemaining > 0 || (isAudiobook && timer != null)
+        val sleepTimerActive = musicSleepTimerRemaining > 0
         val showPlaylistButton = !useDualPane
         val isQueueActive = showPlaylistButton && sheetShown == Sheets.Playlist
         val barHeight =
@@ -3696,7 +3676,7 @@ fun AudioPlayerControls(
           } else {
             50.dp
           }
-        val centerCount = if (isAudiobook) 3 else 4
+        val centerCount = if (false) 3 else 4
         BoxWithConstraints(Modifier.fillMaxWidth()) {
           val endCount = if (showPlaylistButton) 2 else 1
           val endWidth = minOf(barHeight, maxWidth * 0.15f)
@@ -3740,7 +3720,7 @@ fun AudioPlayerControls(
               verticalAlignment = Alignment.CenterVertically,
               horizontalArrangement = Arrangement.spacedBy(centerSpacing),
             ) {
-              if (isAudiobook) {
+              if (false) {
                 ExpressiveConnectedBarButton(
                   index = 0,
                   itemCount = centerCount,
@@ -3859,7 +3839,7 @@ fun AudioPlayerControls(
                   reduceMotion = AppMotion.playerReducedMotion(),
                 )
               }
-              if (!isAudiobook) {
+              if (!false) {
                 ExpressiveConnectedBarButton(
                   index = 3,
                   itemCount = centerCount,
@@ -3894,7 +3874,7 @@ fun AudioPlayerControls(
                   Icons.RoundedFilled.QueueMusic,
                   contentDescription =
                     stringResource(
-                      if (isAudiobook) R.string.audiobook_chapters else R.string.player_up_next_title,
+                      if (false) R.string.audiobook_chapters else R.string.player_up_next_title,
                     ),
                   tint =
                     when {
@@ -4296,7 +4276,6 @@ private fun DualPaneSidePanel(
   onOpenTranslateSheet: (() -> Unit)? = null,
 ) {
   val playbackState by PlaybackSession.state.collectAsStateWithLifecycle()
-  val isAudiobook = playbackState.currentItem?.audiobook != null
 
   Column(
     modifier =
@@ -4318,7 +4297,7 @@ private fun DualPaneSidePanel(
         label = {
           Text(
             text =
-              if (isAudiobook) {
+              if (false) {
                 stringResource(
                   R.string.audiobook_chapters,
                 )
@@ -4382,19 +4361,18 @@ private fun UpNextPlaylistContent(
   val isM3U = viewModel.isPlaylistM3U()
   val playbackState by PlaybackSession.state.collectAsStateWithLifecycle()
 
-  if (playbackState.currentItem?.audiobook != null) {
+  if (false) {
     val chapters by viewModel.playbackChapters.collectAsStateWithLifecycle()
     val filePosition = viewModel.precisePosition.collectAsStateWithLifecycle()
-    val activeBook by app.gyrolet.mpvrx.ui.player.AudiobookPlayback.book
-      .collectAsStateWithLifecycle()
+    val activeBook = null
     val currentItem = playbackState.currentItem
-    val audiobook = activeBook?.takeIf { it.book.id == currentItem?.audiobook?.bookId }
-    val currentChapterIndex by remember(currentItem?.audiobook, chapters, audiobook?.tracks) {
+    val audiobook = null
+    val currentChapterIndex by remember(null, chapters, null) {
       derivedStateOf {
         val positionSeconds = filePosition.value
         val seconds =
-          currentItem?.audiobook?.let { info ->
-            audiobook?.positionInBook(info.trackId, (positionSeconds * 1000).toLong())?.div(1000f)
+          null?.let { info ->
+            null
           }
             ?: positionSeconds
         chapters.indexOfLast { it.start <= seconds }
@@ -4511,7 +4489,7 @@ private fun UpNextPlaylistContent(
     displayPlaylist = playlist
   }
 
-  val showDragHandle = !isM3U && playbackState.currentItem?.audiobook == null && displayPlaylist.size > 1
+  val showDragHandle = !isM3U && true && displayPlaylist.size > 1
 
   val playingItemIndex by remember(displayPlaylist) {
     derivedStateOf { displayPlaylist.indexOfFirst { it.isPlaying } }

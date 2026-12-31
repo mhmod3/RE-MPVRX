@@ -26,7 +26,6 @@ import app.gyrolet.mpvrx.preferences.AudioPreferences
 import app.gyrolet.mpvrx.preferences.preference.collectAsState
 import app.gyrolet.mpvrx.ui.icons.Icon
 import app.gyrolet.mpvrx.ui.icons.Icons
-import app.gyrolet.mpvrx.ui.player.AudiobookPlayback
 import app.gyrolet.mpvrx.ui.player.PlaybackItem
 import app.gyrolet.mpvrx.ui.player.PlaybackPhase
 import app.gyrolet.mpvrx.ui.player.PlaybackSession
@@ -78,19 +77,12 @@ private fun AudioArtworkVideoBackground(
   val session by PlaybackSession.state.collectAsStateWithLifecycle()
   val path by PlaybackSession.propString["path"].collectAsStateWithLifecycle()
   val streamPath by PlaybackSession.propString["stream-open-filename"].collectAsStateWithLifecycle()
-  val book by AudiobookPlayback.book.collectAsStateWithLifecycle()
   val source =
     item?.originalUri?.takeIf { it.isNotBlank() }
       ?: item?.playableUri?.takeIf { it.isNotBlank() }
       ?: path?.takeIf { it.isNotBlank() }
       ?: streamPath
-  val artworkUri =
-    book
-      ?.takeIf { it.book.id == item?.audiobook?.bookId }
-      ?.book
-      ?.coverUri
-      ?.takeIf { it.isNotBlank() }
-      ?: item?.artworkUri?.takeIf { it.isNotBlank() }
+  val artworkUri = item?.artworkUri?.takeIf { it.isNotBlank() }
   val metadata = rememberAudioPresentationMetadata(source, artworkUri)
   val artwork = metadata?.artwork
   val mediaTitle by PlaybackSession.propString["media-title"].collectAsStateWithLifecycle()
@@ -105,7 +97,7 @@ private fun AudioArtworkVideoBackground(
   val highQualityEnabled by koinInject<AudioPreferences>().highQualityArtwork.collectAsState()
   val query =
     rememberArtworkQuery(
-      enabled = highQualityEnabled && item?.audiobook == null,
+      enabled = highQualityEnabled,
       phase = session.phase,
       generation = session.generation,
       itemTitle = item?.title,

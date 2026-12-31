@@ -200,7 +200,7 @@ internal object PlaybackFavorites {
     return Target(
       paths = (listOfNotNull(localPath) + sources).distinct(),
       isAudio =
-        item.audiobook != null ||
+        false ||
           playsAsAudio ||
           item.declaredMediaKind() == DeclaredPlaybackMediaKind.AUDIO,
       server = sources.firstNotNullOfOrNull { serverItem(it) },
