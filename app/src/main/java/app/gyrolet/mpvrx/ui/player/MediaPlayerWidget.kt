@@ -30,7 +30,7 @@ import app.gyrolet.mpvrx.R
 import app.gyrolet.mpvrx.domain.thumbnail.ThumbnailRepository
 import app.gyrolet.mpvrx.domain.thumbnail.getArtwork
 import app.gyrolet.mpvrx.preferences.AppearancePreferences
-import app.gyrolet.mpvrx.ui.player.components.ambientBoxBlur
+import app.gyrolet.mpvrx.ui.player.components.artworkBoxBlur
 import app.gyrolet.mpvrx.ui.theme.resolveSelectedWallpaperTheme
 import app.gyrolet.mpvrx.ui.theme.DarkMode
 import app.gyrolet.mpvrx.ui.theme.resolveAppColorScheme
@@ -720,7 +720,7 @@ class MediaPlayerWidget : AppWidgetProvider() {
         channels[index * 3 + 1] = Color.green(color).toFloat()
         channels[index * 3 + 2] = Color.blue(color).toFloat()
       }
-      ambientBoxBlur(
+      artworkBoxBlur(
         channels,
         FloatArray(channels.size),
         workingWidth,
@@ -849,7 +849,7 @@ class MediaPlayerWidget : AppWidgetProvider() {
       val bandInWorkingPixels = size.band * workingHeight.toFloat() / regionHeight
       strengths.forEachIndexed { index, strength ->
         val channels = baseChannels.copyOf()
-        ambientBoxBlur(
+        artworkBoxBlur(
           channels,
           FloatArray(channels.size),
           workingWidth,

@@ -42,25 +42,15 @@ import androidx.activity.BackEventCompat
 import androidx.activity.OnBackPressedCallback
 import androidx.activity.viewModels
 import androidx.appcompat.app.AppCompatActivity
-import androidx.compose.animation.core.animateFloatAsState
-import androidx.compose.animation.core.tween
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.consumeWindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.MonotonicFrameClock
-import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.geometry.Rect
-import androidx.compose.ui.graphics.graphicsLayer
-import androidx.compose.ui.layout.onSizeChanged
-import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.ViewCompositionStrategy
-import androidx.compose.ui.unit.IntSize
 import androidx.core.content.ContextCompat
 import androidx.core.content.pm.PackageInfoCompat
 import androidx.core.net.toUri
@@ -108,8 +98,6 @@ import app.gyrolet.mpvrx.preferences.VideoSortType
 import app.gyrolet.mpvrx.ui.browser.playlist.ALL_VIDEOS_PLAYLIST_ID
 import app.gyrolet.mpvrx.ui.browser.playlist.buildAllVideosPlaylistEntity
 import app.gyrolet.mpvrx.ui.browser.playlist.isAllVideosPlaylist
-import app.gyrolet.mpvrx.ui.player.components.VideoAmbientBackground
-import app.gyrolet.mpvrx.ui.player.components.rememberVideoAmbientFrame
 import app.gyrolet.mpvrx.ui.player.controls.PlayerControls
 import app.gyrolet.mpvrx.ui.player.controls.PresentationArtwork
 import app.gyrolet.mpvrx.ui.player.controls.components.panels.toColorHexString
@@ -117,7 +105,6 @@ import app.gyrolet.mpvrx.ui.player.controls.tvScrubStepSeconds
 import app.gyrolet.mpvrx.ui.player.ytdlp.YouTubeAuthenticationRecovery
 import app.gyrolet.mpvrx.ui.player.ytdlp.YtdlpManager
 import app.gyrolet.mpvrx.ui.remote.RemotePairingPrompt
-import app.gyrolet.mpvrx.ui.theme.AppMotion
 import app.gyrolet.mpvrx.ui.theme.DarkMode
 import app.gyrolet.mpvrx.ui.theme.MpvrxTheme
 import app.gyrolet.mpvrx.ui.torrent.torrentSelectionActivityClass
@@ -172,7 +159,6 @@ import org.koin.android.ext.android.inject
 import java.io.File
 import java.util.concurrent.TimeUnit
 import java.util.concurrent.atomic.AtomicBoolean
-import app.gyrolet.mpvrx.preferences.preference.collectAsState as collectPreferenceAsState
 import app.gyrolet.mpvrx.ui.components.AppToastType
 import app.gyrolet.mpvrx.ui.components.AppToast as Toast
 
@@ -465,7 +451,6 @@ class PlayerActivity :
   private var reusingPlaybackSessionOnLaunch = false
   private var playbackOwnerToken = 0L
   private var wasInPipMode = false
-  private var isAmbientPipMode by mutableStateOf(false)
 
   // The video layout's Liquid Glass samples this album art recording while audio plays there.
   private var presentationArtworkBackdrop by mutableStateOf<LayerBackdrop?>(null)
@@ -611,11 +596,11 @@ class PlayerActivity :
             )
           }
           Intent.ACTION_USER_PRESENT -> {
-            restoreForegroundVideoAndAmbientIfUnlocked()
+            restoreForegroundVideoIfUnlocked()
             resumePlaybackAfterScreenUnlockIfNeeded()
           }
           Intent.ACTION_SCREEN_ON -> {
-            restoreForegroundVideoAndAmbientIfUnlocked()
+            restoreForegroundVideoIfUnlocked()
             resumePlaybackAfterScreenUnlockIfNeeded()
           }
         }
@@ -976,7 +961,6 @@ class PlayerActivity :
 
     // The local/network resolver now runs in parallel with this non-critical Android/UI setup.
     setupBackPressHandler()
-    setupVideoAmbientBackground()
     setupPresentationArtwork()
     setupOsdLayer()
     setupPlayerControls()
@@ -1534,169 +1518,13 @@ class PlayerActivity :
   }
 
   /**
-   * FongMi build: mpv draws subtitles, statistics and its OSD on a layer of their own, above YouTube
-   * Ambient and the album art but below the controls, instead of into the video Surface under them.
+   * mpv draws subtitles, statistics and its OSD on a layer of their own, above the album art but
+   * below the controls, instead of into the video Surface under them.
    */
   private fun setupOsdLayer() {
     if (!DolbyVisionDirect.isBuildSupported) return
     binding.osdLayer.visibility = View.VISIBLE
     player.setOsdLayer(binding.osdLayer)
-  }
-
-  private fun setupVideoAmbientBackground() {
-    binding.ambientBackground.setViewCompositionStrategy(
-      ViewCompositionStrategy.DisposeOnViewTreeLifecycleDestroyed,
-    )
-    // Pre-Android 11 stops inset dispatch at a consuming sibling, which would starve the controls of IME insets.
-    binding.ambientBackground.consumeWindowInsets = false
-
-    // Don't mount the capture overlay until Ambient has been enabled at least once.
-    if (viewModel.isAmbientEnabled.value) {
-      setVideoAmbientBackgroundContent()
-    } else {
-      lifecycleScope.launch {
-        // `first` unsubscribes once the preference turns on, so this costs one idle subscription
-        // while the effect is off instead of a mounted composition.
-        viewModel.isAmbientEnabled.first { it }
-        setVideoAmbientBackgroundContent()
-      }
-    }
-  }
-
-  private fun setVideoAmbientBackgroundContent() {
-    binding.ambientBackground.setContent {
-      val enabled by viewModel.isAmbientEnabled.collectAsState()
-      val style by viewModel.ambientStyle.collectAsState()
-      val edgeBlend by viewModel.ambientYouTubeEdgeBlend.collectAsState()
-      val lifecycleActive by viewModel.isAmbientLifecycleActive.collectAsState()
-      val isAudioOnly by viewModel.isAudioOnly.collectAsState()
-      val presentation by viewModel.playerPresentation.collectAsState()
-      val playbackState by PlaybackSession.state.collectAsState()
-      val osdDimensions by PlaybackSession.propNode["osd-dimensions"].collectAsState()
-      val directRect by PlaybackSession.propString[ANDROID_VIDEO_RECT].collectAsState()
-      val statisticsPage by PlaybackSession.visibleStatisticsPage.collectAsState()
-      val osdLayer by PlaybackSession.osdOverlayAttached.collectAsState()
-      val hdrScreenMode by viewModel.hdrScreenMode.collectAsState()
-      val orientation = LocalConfiguration.current.orientation
-      val followZoom by playerPreferences.overlaysFollowVideoZoom.collectPreferenceAsState()
-      val zoom by viewModel.videoZoom.collectAsState()
-      val panX by viewModel.videoPanX.collectAsState()
-      val panY by viewModel.videoPanY.collectAsState()
-      var viewport by remember { mutableStateOf(IntSize.Zero) }
-      val picture =
-        remember(osdDimensions, directRect) {
-          MpvVideoRect.parse(directRect) ?: MpvVideoRect.fromOsdDimensions(osdDimensions)
-        }
-      val pictureBounds =
-        picture?.let {
-          youtubeAmbientPictureBounds(
-            it,
-            viewport,
-            if (followZoom) videoZoomMultiplier(zoom) else 1f,
-            if (followZoom) panX else 0f,
-            if (followZoom) panY else 0f,
-          )
-        } ?: Rect.Zero
-      val hasMargins =
-        !pictureBounds.isEmpty &&
-          (
-            pictureBounds.left > 0f ||
-              pictureBounds.top > 0f ||
-              pictureBounds.right < viewport.width ||
-              pictureBounds.bottom < viewport.height
-          )
-      val playbackReady =
-        playbackState.phase == PlaybackPhase.READY || playbackState.phase == PlaybackPhase.BACKGROUND
-      val canShowAmbient =
-        lifecycleActive &&
-          style == AmbientStyle.YouTube &&
-          !MpvConfigOverridePolicy.ownsAny(MpvConfigControlledFeatures.AMBIENT) &&
-          !isAudioOnly &&
-          presentation != true &&
-          !isAmbientPipMode &&
-          playbackReady &&
-          playbackState.surfaceAttached
-      val active = enabled && canShowAmbient && hasMargins
-      val fadeMillis = if (AppMotion.playerReducedMotion()) 0 else 200
-      val ambientFrame =
-        rememberVideoAmbientFrame(
-          surfaceView = binding.player,
-          active = active,
-          playbackGeneration = playbackState.generation,
-          hdrScreenMode = hdrScreenMode,
-          orientation = orientation,
-          isSurfaceReadyProvider = {
-            val state = PlaybackSession.state.value
-            state.surfaceAttached &&
-              (state.phase == PlaybackPhase.READY || state.phase == PlaybackPhase.BACKGROUND) &&
-              binding.player.isSurfaceReady &&
-              !binding.player.isLayoutRequested
-          },
-          isPlayingProvider = {
-            !PlaybackSession.state.value.paused
-          },
-          captureBoundsProvider = { picture?.let(binding.player::ambientCaptureBounds) },
-          fadeOutMillis = fadeMillis.toLong(),
-          fallbackFrameProvider = { dimension ->
-            withContext(Dispatchers.IO) {
-              runCatching { PlaybackSession.grabThumbnail(dimension) }.getOrNull()
-            }
-          },
-        )
-      MpvrxTheme {
-        // FongMi's OSD layer draws statistics above Ambient. Elsewhere mpv draws them into the video
-        // Surface under it, so Ambient only steps back while a page is open to keep them readable.
-        val fullOpacity = if (statisticsPage != 0 && !osdLayer) AMBIENT_OPACITY_WITH_STATISTICS else 1f
-        val opacity =
-          animateFloatAsState(
-            targetValue = if (active && ambientFrame.frame != null) fullOpacity else 0f,
-            animationSpec = tween(fadeMillis),
-            label = "youtubeAmbientOpacity",
-          )
-        val showOverlay = canShowAmbient && hasMargins && ambientFrame.frame != null && (active || opacity.value > 0f)
-        Box(Modifier.fillMaxSize().onSizeChanged { viewport = it }) {
-          if (showOverlay) {
-            if (!osdLayer) {
-              // mpv composites subtitles into the Surface. Keep text out of the painted margins.
-              DisposableEffect(playbackState.generation) {
-                val owner = playbackOwnerToken
-                PlaybackSession.keepYouTubeAmbientSubtitlesInsidePicture(owner, true)
-                onDispose { PlaybackSession.keepYouTubeAmbientSubtitlesInsidePicture(owner, false) }
-              }
-            }
-            // Use mpv's rendered picture as the cutout; toggling Ambient must not resize its surface.
-            VideoAmbientBackground(
-              frame = ambientFrame.frame,
-              baseColor = ambientFrame.base,
-              accentColor = ambientFrame.accent,
-              videoBounds = pictureBounds,
-              edgeBlend = edgeBlend,
-              modifier = Modifier.graphicsLayer { alpha = opacity.value },
-            )
-          }
-        }
-      }
-    }
-  }
-
-  private fun youtubeAmbientPictureBounds(
-    picture: MpvVideoRect,
-    viewport: IntSize,
-    scale: Float,
-    panX: Float,
-    panY: Float,
-  ): Rect {
-    if (viewport.width <= 0 || viewport.height <= 0) return Rect.Zero
-    val bounds = picture.scaledTo(viewport.width, viewport.height)
-    if (!bounds.intersect(0, 0, viewport.width, viewport.height)) return Rect.Zero
-    val dx = (1f - scale) * viewport.width / 2f + panX
-    val dy = (1f - scale) * viewport.height / 2f + panY
-    return Rect(
-      bounds.left * scale + dx,
-      bounds.top * scale + dy,
-      bounds.right * scale + dx,
-      bounds.bottom * scale + dy,
-    )
   }
 
   private var lastVideoTransformGeneration = -1L
@@ -1866,7 +1694,6 @@ class PlayerActivity :
     PlaybackSession.setPropertyFloat("video-zoom", if (followVideo) 0f else zoom)
     PlaybackSession.setPropertyFloat("video-pan-x", mpvPanX)
     PlaybackSession.setPropertyFloat("video-pan-y", mpvPanY)
-    viewModel.onAmbientGeometryChanged()
     applySubtitleBlendMode()
   }
 
@@ -2192,7 +2019,7 @@ class PlayerActivity :
     }
 
     // Some keyguards report unlocked only after onStart/onResume and SCREEN_ON have returned.
-    restoreForegroundVideoAndAmbientIfUnlocked()
+    restoreForegroundVideoIfUnlocked()
     // Restore bars requested with controls after keyguard, dialogs and OEM immersive resets.
     applySystemBarsForPlayback()
     if (shouldAutoHideSystemBars()) {
@@ -2741,7 +2568,6 @@ class PlayerActivity :
       super.onStop()
       return
     }
-    if (viewModelHostAttached) viewModel.setAmbientLifecycleActive(false)
     if (!ownsPlaybackSession() || isChangingConfigurations) {
       cleanupReceivers()
       if (::pipHelper.isInitialized) {
@@ -2902,7 +2728,6 @@ class PlayerActivity :
       Log.e(TAG, "Error restoring the player after PiP expansion", error)
     }
     viewModel.restartPostProcessingIfActive()
-    viewModel.restartAmbientIfActive()
   }
 
   private fun finishStoppedBackgroundPlaybackIfNeeded(): Boolean {
@@ -2953,7 +2778,7 @@ class PlayerActivity :
       setupWindowFlags()
       setupSystemUI()
 
-      if (restoreForegroundVideoAndAmbientIfUnlocked()) {
+      if (restoreForegroundVideoIfUnlocked()) {
         // Foreground playback owns the session again after unlock or app return; its notification
         // goes shortly after, as in mpv-android's onResume.
         isBackgroundPlaybackSessionActive = false
@@ -3525,7 +3350,6 @@ class PlayerActivity :
         enableVideoAfterBackground()
       }
       viewModel.restartPostProcessingIfActive()
-      viewModel.restartAmbientIfActive()
     }
 
     // SurfaceHolder and View callbacks stay on the main thread even though the native core was
@@ -4474,7 +4298,7 @@ class PlayerActivity :
   private fun onPlaybackResumed() {
     if (!mpvInitialized || !ownsPlaybackSession()) return
     if (!isInPictureInPictureMode && hasWindowFocus()) completePipExpansion()
-    restoreForegroundVideoAndAmbientIfUnlocked()
+    restoreForegroundVideoIfUnlocked()
     updateVolume()
     resumePlaybackAfterScreenUnlockIfNeeded()
     if (!screenUnlockPlaybackController.hasPendingResume()) wasPlayingBeforePause = false
@@ -4575,7 +4399,7 @@ class PlayerActivity :
       .onFailure { Log.w(TAG, "Unable to release renderer recovery wake lock", it) }
   }
 
-  private fun restoreForegroundVideoAndAmbientIfUnlocked(): Boolean {
+  private fun restoreForegroundVideoIfUnlocked(): Boolean {
     if (
       !mpvInitialized || !ownsPlaybackSession() || isFinishing || isDestroyed || !playbackActivityStarted
     ) {
@@ -4609,7 +4433,6 @@ class PlayerActivity :
     // If SurfaceView survived in Recents, no new creation callback will arrive.
     player.refreshPausedFrameAfterForegroundReturn()
     if (player.isSurfaceReady) releaseRendererRecoveryWakeLock()
-    viewModel.setAmbientLifecycleActive(true)
     updateKeepScreenOn()
     return true
   }
@@ -4633,7 +4456,7 @@ class PlayerActivity :
             return@launch
           }
           if (!isDeviceScreenOffOrLocked()) {
-            restoreForegroundVideoAndAmbientIfUnlocked()
+            restoreForegroundVideoIfUnlocked()
             resumePlaybackAfterScreenUnlockIfNeeded()
             return@launch
           }
@@ -5204,7 +5027,6 @@ class PlayerActivity :
     if (!mpvInitialized) return
     applySystemBarsForPlayback()
     updateOrientationForWindow()
-    viewModel.onOrientationChanged()
     applyPortraitSubtitleLayout()
     if (isReady) {
       handleConfigurationChange()
@@ -5580,7 +5402,7 @@ class PlayerActivity :
         if (pendingVideoParamRefreshRequiresShaderReload) {
           pendingVideoParamRefreshRequiresShaderReload = false
           withContext(playbackRenderDispatcher) {
-            viewModel.restartHdrScreenOutputAndAmbientIfActive()
+            viewModel.restartHdrScreenOutputIfActive()
           }
         }
       }
@@ -5780,8 +5602,6 @@ class PlayerActivity :
     // Reset AB loop values when video changes
     viewModel.clearABLoop()
 
-    // Drop the old ambient shader file, but keep the user's ambient preference/style.
-    viewModel.prepareAmbientForNewVideo()
     viewModel.preparePostProcessingForNewVideo()
 
     setIntentExtras(intent.extras)
@@ -5833,7 +5653,7 @@ class PlayerActivity :
     lifecycleScope.launch {
       withContext(playbackRenderDispatcher) {
         if (!PlaybackSession.isCurrentGeneration(loadGeneration)) return@withContext
-        viewModel.restartHdrScreenOutputAndAmbientIfActive()
+        viewModel.restartHdrScreenOutputIfActive()
       }
     }
 
@@ -6104,8 +5924,7 @@ class PlayerActivity :
     val backgroundColor = subtitlesPreferences.backgroundColor.get().toColorHexString()
     val shadowColor = subtitlesPreferences.shadowColor.get().toColorHexString()
 
-    // Ambient Mode can change this property independently of subtitle preferences, so the helper
-    // compares the effective mpv value instead of forcing a write on every preference refresh.
+    // The helper compares the effective mpv value instead of forcing a write on every preference refresh.
     applySubtitleBlendMode()
 
     PlaybackSession.setPropertyInt("sub-font-size", fontSize)
@@ -7751,8 +7570,6 @@ class PlayerActivity :
     super.onPictureInPictureModeChanged(isInPictureInPictureMode, newConfig)
     if (!mpvInitialized) return
 
-    isAmbientPipMode = isInPictureInPictureMode
-    viewModel.setAmbientPipActive(isInPictureInPictureMode)
     pipHelper.onPictureInPictureModeChanged(isInPictureInPictureMode)
     if (isInPictureInPictureMode) {
       viewModel.resetBrightnessToSystem()
@@ -7779,7 +7596,6 @@ class PlayerActivity :
         Log.e(TAG, "Error entering PiP UI mode", error)
       }
       viewModel.restartPostProcessingIfActive()
-      viewModel.restartAmbientIfActive()
     }
   }
 
@@ -10474,11 +10290,6 @@ class PlayerActivity :
      */
     private const val MILLISECONDS_TO_SECONDS = 1000
     private const val RENDERER_RECOVERY_WAKE_TIMEOUT_MS = 20_000L
-
-    // Without FongMi's OSD layer, mpv draws the statistics into the video Surface, under the YouTube
-    // Ambient layer. While a page is open Ambient stays at this strength, so stats text in the
-    // painted margins reads through.
-    private const val AMBIENT_OPACITY_WITH_STATISTICS = 0.5f
 
     /**
      * Factor to divide subtitle and audio delays to convert from ms to seconds.

@@ -521,7 +521,7 @@ class HdrToysShaderStackTest {
 
   @Test
   fun normalPlaybackNeverRewritesOrClearsAnUnrelatedShaderList() {
-    for (list in listOf(null, "", "custom-a.glsl:/custom/hdr-toys-experiment.glsl:ambient.glsl")) {
+    for (list in listOf(null, "", "custom-a.glsl:/custom/hdr-toys-experiment.glsl:custom-b.glsl")) {
       val runtime = Runtime(list)
       clearActiveHdrToysShaders(runtime, "/data/files/shaders")
       assertTrue(runtime.commands.isEmpty())
@@ -533,7 +533,7 @@ class HdrToysShaderStackTest {
   fun onlyActualBundledHdrPathsAreRemovedAndOtherShadersStayInPlace() {
     val relative = "~~/shaders/hdr-toys/utils/clip_both.glsl"
     val absolute = "/data/files/shaders/hdr-toys/old_shader.glsl"
-    val runtime = Runtime("custom-a.glsl:$relative:$absolute:ambient.glsl")
+    val runtime = Runtime("custom-a.glsl:$relative:$absolute:custom-b.glsl")
     clearActiveHdrToysShaders(runtime, "/data/files/shaders")
     assertEquals(
       listOf(

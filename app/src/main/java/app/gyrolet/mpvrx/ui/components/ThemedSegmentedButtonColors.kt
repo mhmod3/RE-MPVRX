@@ -19,7 +19,7 @@ import androidx.compose.ui.graphics.luminance
 /**
  * Theme-aware colors for [androidx.compose.material3.SegmentedButton], used across all
  * Video/Audio-style segmented tab rows in the app (Recently Played, Media Library, Sort
- * Dialog, Ambient Sheet, About screen, Jellyfin auth selector).
+ * Dialog, About screen, Jellyfin auth selector).
  *
  * Design intent:
  * - No solid/grey pill for the selected segment. Instead a subtle tint of the current

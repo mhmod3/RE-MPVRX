@@ -127,36 +127,6 @@ enum class Debanding(
   GPU(R.string.player_sheets_deband_gpu),
 }
 
-/** Visual style of the ambient area around the video. */
-enum class AmbientStyle(
-  @StringRes val titleRes: Int,
-) {
-  /** Edge-sampled glow bleeding outward from the video borders. */
-  Glow(R.string.ambient_glow),
-
-  /** Soft blurred projection of the whole frame, like YouTube's Ambient Mode. */
-  YouTube(R.string.ambient_style_youtube),
-
-  // ── Fx ambient modes (ported from fx_ambient GLSL package) ──────────────────
-  // These modes run as mpv OUTPUT hook shaders with user-adjustable parameters.
-
-  /** Whole-frame soft projection extending into bars, blur grows with bar depth.
-   *  Adapted from fx_ambient cinema(). */
-  Cinema(R.string.ambient_cinema),
-
-  /** Edge-parallel spatial smear that simulates light propagating outward.
-   *  Inspired by fx_ambient echo(). */
-  Echo(R.string.ambient_echo),
-
-  /** Reflected / folded UV mirror of the video edge, blur grows with depth.
-   *  Adapted from fx_ambient mirror() — top bar is dimmer than bottom. */
-  Mirror(R.string.ambient_mirror),
-
-  /** Authentic fx_ambient Glow (Ambilight) mode: each edge lights the dark beside it with
-   *  physical dual-phase emitter curves, vibrance, and bicubic B-spline diffusion. */
-  Ambilight(R.string.ambient_ambilight),
-}
-
 enum class MPVProfile(
   val displayName: String,
   val value: String,
@@ -191,7 +161,6 @@ enum class Sheets {
   VideoZoom,
   AspectRatios,
   Playlist,
-  AmbientConfig,
   FrameNavigation,
   Equalizer,
   AudioProperties,

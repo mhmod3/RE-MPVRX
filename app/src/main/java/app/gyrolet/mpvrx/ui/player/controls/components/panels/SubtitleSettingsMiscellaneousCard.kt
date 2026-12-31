@@ -351,7 +351,7 @@ fun SubtitlesMiscellaneousCard(
                 preferences.subtitlesInsideVideo.delete()
                 val defaultBlendSubtitles = preferences.blendSubtitlesWithVideo.deleteAndGet()
                 blendSubtitlesWithVideo = defaultBlendSubtitles
-                val blendMode = if (defaultBlendSubtitles && playerPreferences.isAmbientEnabled.get()) "video" else "no"
+                val blendMode = subtitleBlendMode()
                 PlaybackSession.setPropertyString("blend-subtitles", blendMode)
                 val defaultForceRtl = preferences.forceRtlSubtitles.deleteAndGet()
                 forceRtlSubtitles = defaultForceRtl

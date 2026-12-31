@@ -124,7 +124,7 @@ interface MpvShaderRuntime {
 /**
  * The active mpv list is authoritative; issue no remove/set commands when HDR Toys is absent.
  * Only remove bundled paths (including old versions under the bundled config directory), not a
- * similarly named shader elsewhere or other Ambient/user programs in the same list.
+ * similarly named shader elsewhere or other user programs in the same list.
  */
 internal fun clearActiveHdrToysShaders(runtime: MpvShaderRuntime, shaderRoot: String) {
   val active =

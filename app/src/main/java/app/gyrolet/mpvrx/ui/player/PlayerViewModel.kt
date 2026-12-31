@@ -151,7 +151,7 @@ private val gesturePropertyDispatcher = Dispatchers.IO.limitedParallelism(1)
 
 /**
  * @param hostedInBrowser the in-app music sheet adopts a core owned by [MediaPlaybackService]. It
- * never claims process-wide bindings (Syncplay, ambient/post-processing shaders, subtitle styling)
+ * never claims process-wide bindings (Syncplay, post-processing shaders, subtitle styling)
  * and only reads the core between [attachToDetachedPlayback] and [detachFromDetachedPlayback].
  */
 @Suppress("TooManyFunctions")
@@ -2638,106 +2638,6 @@ class PlayerViewModel(
   private val _isHdrScreenOutputEnabled = MutableStateFlow(false)
   val isHdrScreenOutputEnabled: StateFlow<Boolean> = _isHdrScreenOutputEnabled.asStateFlow()
 
-  // ==================== Ambience Mode ======================================
-  private val _isAmbientEnabled = MutableStateFlow(playerPreferences.isAmbientEnabled.get())
-  val isAmbientEnabled: StateFlow<Boolean> = _isAmbientEnabled.asStateFlow()
-
-  private val _ambientStyle = MutableStateFlow(playerPreferences.ambientStyle.get())
-  val ambientStyle: StateFlow<AmbientStyle> = _ambientStyle.asStateFlow()
-
-  private val _ambientBlurSamples = MutableStateFlow(playerPreferences.ambientBlurSamples.get())
-  val ambientBlurSamples: StateFlow<Int> = _ambientBlurSamples.asStateFlow()
-
-  private val _ambientMaxRadius = MutableStateFlow(playerPreferences.ambientMaxRadius.get())
-  val ambientMaxRadius: StateFlow<Float> = _ambientMaxRadius.asStateFlow()
-
-  private val _ambientGlowIntensity = MutableStateFlow(playerPreferences.ambientGlowIntensity.get())
-  val ambientGlowIntensity: StateFlow<Float> = _ambientGlowIntensity.asStateFlow()
-
-  private val _ambientSatBoost = MutableStateFlow(playerPreferences.ambientSatBoost.get())
-  val ambientSatBoost: StateFlow<Float> = _ambientSatBoost.asStateFlow()
-
-  private val _ambientVignetteStrength = MutableStateFlow(playerPreferences.ambientVignetteStrength.get())
-  val ambientVignetteStrength: StateFlow<Float> = _ambientVignetteStrength.asStateFlow()
-
-  private val _ambientWarmth = MutableStateFlow(playerPreferences.ambientWarmth.get())
-  val ambientWarmth: StateFlow<Float> = _ambientWarmth.asStateFlow()
-
-  private val _ambientFadeCurve = MutableStateFlow(playerPreferences.ambientFadeCurve.get())
-  val ambientFadeCurve: StateFlow<Float> = _ambientFadeCurve.asStateFlow()
-
-  private val _ambientOpacity = MutableStateFlow(playerPreferences.ambientOpacity.get())
-  val ambientOpacity: StateFlow<Float> = _ambientOpacity.asStateFlow()
-
-  private val _ambientGlowEdgeBlend =
-    MutableStateFlow(
-      playerPreferences.ambientGlowEdgeBlend
-        .get()
-        .takeIf { it.isFinite() }
-        ?.coerceIn(0f, 0.1f) ?: 0f,
-    )
-  val ambientGlowEdgeBlend: StateFlow<Float> = _ambientGlowEdgeBlend.asStateFlow()
-
-  private val _ambientYouTubeEdgeBlend =
-    MutableStateFlow(
-      playerPreferences.ambientYouTubeEdgeBlend
-        .get()
-        .takeIf { it.isFinite() }
-        ?.coerceIn(0f, 0.1f) ?: 0f,
-    )
-  val ambientYouTubeEdgeBlend: StateFlow<Float> = _ambientYouTubeEdgeBlend.asStateFlow()
-
-  @Volatile private var lastAmbientGeometry: AmbientGeometry? = null
-
-  @Volatile private var isAmbientPipActive = false
-  private var ambientDebounceJob: kotlinx.coroutines.Job? = null
-  private val ambientScheduleLock = Any()
-  private val ambientRenderLock = Any()
-  private val ambientUpdateGeneration = AtomicLong()
-  private val _isAmbientLifecycleActive = MutableStateFlow(false)
-  val isAmbientLifecycleActive: StateFlow<Boolean> = _isAmbientLifecycleActive.asStateFlow()
-
-  @Volatile private var ambientShaderFile: java.io.File? = null
-
-  /**
-   * Caches the [AmbientGlowShaderSpec] that was last compiled into a GLSL file.
-   * When [updateAmbientStretch] is called but every parameter is identical to
-   * the previously compiled spec, the expensive string-build + file-write +
-   * MPV shader-reload cycle is skipped entirely.
-   *
-   * Using the spec data class (instead of the raw GLSL String) as the cache
-   * key avoids allocating the multi-KB shader string and running
-   * buildSpiralTapTable trig math before the early-return guard fires.
-   *
-   * @Volatile: written on renderPrepDispatcher (background), read and nulled on
-   * the main thread in disableAmbientShader() / restartAmbientIfActive().
-   */
-  @Volatile private var lastCompiledSpec: AmbientGlowShaderSpec? = null
-
-  /**
-   * Tracks which fx-ambient spec (Cinema/Echo/Mirror + parameters) was last compiled so
-   * we can skip recompilation when the parameters haven't changed.
-   * @Volatile: written on renderPrepDispatcher, read/nulled on main thread.
-   */
-  @Volatile private var lastCompiledFxSpec: FxAmbientShaderSpec? = null
-
-  /**
-   * Latest device thermal headroom reading ([0f] = at thermal limit, [1f] = cool).
-   * Sampled every 10 s by the thermal-monitor coroutine and used to cap the ambient
-   * shader sample budget before the SoC enters hard throttling.
-   */
-  @Volatile private var thermalHeadroom: Float = 1.0f
-
-  private val _isAmbientBatterySaver = MutableStateFlow(playerPreferences.ambientBatterySaver.get())
-  private var ambientWasOnBattery = false
-  private var ambientPreBatterySaverSamples: Int = 18
-  private var ambientPreBatterySaverRadius: Float = 0.18f
-  private var ambientPreBatterySaverIntensity: Float = 1.4f
-  private var ambientPreBatterySaverSatBoost: Float = 1.2f
-  private var ambientPreBatterySaverVignette: Float = 0.5f
-  private var ambientPreBatterySaverWarmth: Float = 0.0f
-  private var ambientPreBatterySaverFadeCurve: Float = 1.5f
-  private var ambientPreBatterySaverOpacity: Float = 1.0f
   private var androidSystemInfoBridgeJob: Job? = null
 
   // ==================== Post-Processing ===================================
@@ -2817,7 +2717,6 @@ class PlayerViewModel(
   )
 
   init {
-    syncAmbientParamsForStyle(_ambientStyle.value)
     viewModelScope.launch {
       audioPreferences.floatingLyricsEnabled.changes().distinctUntilChanged().collectLatest { enabled ->
         if (!enabled) return@collectLatest
@@ -2863,10 +2762,6 @@ class PlayerViewModel(
         }
       }
     }
-    // Clean up any stale ambient shader files left in cacheDir from previous abnormal exits
-    appContext.cacheDir
-      .listFiles { _, name -> name.startsWith("ambient_") && name.endsWith(".glsl") }
-      ?.forEach { val _ = runCatching { it.delete() } }
     // Immediately clear old lyrics when a track changes, even without a foreground Activity.
     // Allow mpv to finish publishing the next song's tags before the fallback lookup.
     viewModelScope.launch {
@@ -2979,31 +2874,6 @@ class PlayerViewModel(
       }
     }
 
-    // ── Thermal monitor ────────────────────────────────────────────────────────
-    // Sample Android's PowerManager.getThermalHeadroom() every 10 s during active
-    // playback.  When thermal margin shrinks the ambient shader sample budget is
-    // capped automatically, preventing the device from entering hard CPU/GPU throttling
-    // which would otherwise manifest as dropped frames and accelerated battery drain.
-    viewModelScope.launch(playbackStateDispatcher) {
-      while (isActive) {
-        if (mpvCoreReadyState.value && paused == false) {
-          val newHeadroom = ThermalMonitor.getHeadroom(appContext)
-          if (kotlin.math.abs(newHeadroom - thermalHeadroom) > 0.08f) {
-            thermalHeadroom = newHeadroom
-            if (_isAmbientEnabled.value) {
-              // Invalidate both spec caches so the new budget cap is applied on the
-              // next scheduled ambient update.
-              lastCompiledSpec = null
-              lastCompiledFxSpec = null
-              scheduleAmbientUpdate()
-            }
-            Log.d(TAG, "Thermal headroom updated: %.2f".format(newHeadroom))
-          }
-        }
-        delay(10_000L)
-      }
-    }
-
     // Update precise duration when the integer duration changes (avoid polling)
     viewModelScope.launch(playbackStateDispatcher) {
       _duration.collect { observedDuration ->
@@ -3022,18 +2892,11 @@ class PlayerViewModel(
           checkPendingIntroLookup()
           syncplayManager.updateFileInfo(currentSyncplayFileInfo())
 
-          // --- AMBIENT FIX: Adapt shader to new file dimensions by @Chinna95P ---
-          if (_isAmbientEnabled.value) {
-            lastAmbientGeometry = null
-            // Slight delay ensures MPV's video-params (w/h/crop) are fully populated.
-            scheduleAmbientUpdate(250)
-          }
-          // --------------------------------------------------------
         }
       }
     }
 
-    // Crop, aspect and ambient work belongs to the video player's surface, never to the in-app sheet.
+    // Crop and aspect work belongs to the video player's surface, never to the in-app sheet.
 
     if (!hostedInBrowser) {
       viewModelScope.launch {
@@ -3054,24 +2917,10 @@ class PlayerViewModel(
           .distinctUntilChanged()
           .collect { (_, generation, coreReady) ->
             if (!coreReady || generation == null) {
-              disableAmbientShader()
               return@collect
             }
             refreshStretchAspectAfterCropChange()
-            restartAmbientIfActive()
           }
-      }
-    }
-
-    if (!hostedInBrowser) {
-      viewModelScope.launch {
-        combine(
-          PlaybackSession.propInt["osd-width"],
-          PlaybackSession.propInt["osd-height"],
-          PlaybackSession.propInt["video-out-params/dw"],
-          PlaybackSession.propInt["video-out-params/dh"],
-          PlaybackSession.propInt["video-out-params/rotate"],
-        ) { _, _, _, _, _ -> Unit }.collect { onAmbientGeometryChanged() }
       }
     }
 
@@ -3381,17 +3230,6 @@ class PlayerViewModel(
       }
     }
 
-    // Observe ambient battery saver preference
-    viewModelScope.launch {
-      playerPreferences.ambientBatterySaver.changes().collect { enabled ->
-        _isAmbientBatterySaver.value = enabled
-        if (enabled && _isAmbientEnabled.value) {
-          applyBatterySaverPolicy()
-        } else if (!enabled && ambientWasOnBattery && _isAmbientEnabled.value) {
-          restoreFromBatterySaver()
-        }
-      }
-    }
 
     viewModelScope.launch {
       sheetShown.collect { shownSheet ->
@@ -3400,9 +3238,6 @@ class PlayerViewModel(
         } else {
           playlistOpenedBySwipe = false
           playlistMetadataJob?.cancel()
-        }
-        if (_isAmbientEnabled.value && _ambientStyle.value != AmbientStyle.YouTube) {
-          scheduleAmbientUpdate(100)
         }
       }
     }
@@ -3420,7 +3255,6 @@ class PlayerViewModel(
   fun onMpvCoreInitialized() {
     mpvCoreReadyState.value = true
     updateHdrScreenOutputState(resolveHdrScreenMode(requestedHdrScreenMode()))
-    scheduleAmbientUpdate(0)
     startMpvStateCollectors()
     motionInterpolation.refresh()
     isMpvReadyForCustomButtons = true
@@ -3433,7 +3267,6 @@ class PlayerViewModel(
   fun onMpvCoreStopping() {
     offlineJob?.cancel()
     stopRealtimeSubtitles(showToastMessage = false)
-    disableAmbientShader()
     mpvCoreReadyState.value = false
     isMpvReadyForCustomButtons = false
     val _ = runCatching { syncplayManager.clearPlayerBindings() }
@@ -3616,11 +3449,6 @@ class PlayerViewModel(
       PlaybackSession.setPropertyInt("user-data/android/battery-level", state.level)
       PlaybackSession.setPropertyBoolean("user-data/android/battery-charging", state.charging)
       PlaybackSession.setPropertyBoolean("user-data/android/battery-plugged", state.plugged)
-      onBatteryStateChanged(
-        isCharging = state.charging,
-        level = state.level,
-        isPowerSaveMode = state.isPowerSaveMode,
-      )
     }.onFailure { error ->
       Log.w(TAG, "Failed to publish Android battery properties", error)
     }
@@ -6298,11 +6126,6 @@ class PlayerViewModel(
     cancelFrameSeek()
     cancelScrubSeeks(restorePlayback = false)
 
-    synchronized(ambientScheduleLock) {
-      ambientUpdateGeneration.incrementAndGet()
-      ambientDebounceJob?.cancel()
-      ambientDebounceJob = null
-    }
     synchronized(ppScheduleLock) {
       ppUpdateGeneration.incrementAndGet()
       ppDebounceJob?.cancel()
@@ -7191,7 +7014,6 @@ class PlayerViewModel(
     _videoAspect.value = aspect
     _currentAspectRatio.value = -1.0 // Reset custom ratio when using standard modes
 
-    onAmbientGeometryChanged()
     // Notify the UI
     if (showUpdate) {
       playerUpdate.value = PlayerUpdates.AspectRatio
@@ -7210,7 +7032,6 @@ class PlayerViewModel(
     if (resetZoom && playerPreferences.dynamicCrop.get()) playerPreferences.dynamicCrop.set(false)
     playerPreferences.lastCustomAspectRatio.set(ratio.toFloat())
     _currentAspectRatio.value = ratio
-    onAmbientGeometryChanged()
     if (showUpdate) {
       playerUpdate.value = PlayerUpdates.AspectRatio
     }
@@ -7237,7 +7058,6 @@ class PlayerViewModel(
     if (!MpvConfigOverridePolicy.isOwnedByMpvConf("video-scale-x")) {
       PlaybackSession.setPropertyDouble("video-scale-x", coerced.toDouble())
     }
-    onAmbientGeometryChanged()
   }
 
   fun setVideoScaleY(scale: Float) {
@@ -7247,7 +7067,6 @@ class PlayerViewModel(
     if (!MpvConfigOverridePolicy.isOwnedByMpvConf("video-scale-y")) {
       PlaybackSession.setPropertyDouble("video-scale-y", coerced.toDouble())
     }
-    onAmbientGeometryChanged()
   }
 
   fun resetAdvancedZoom() {
@@ -8629,7 +8448,6 @@ class PlayerViewModel(
     if (mode != HdrScreenMode.OFF) {
       decoderPreferences.lastHdrMode.set(mode)
     }
-    restartAmbientIfActive()
     playerUpdate.value =
       PlayerUpdates.ShowText(
         appContext.getString(R.string.hdr_screen_output_update, appContext.getString(resolvedMode.shortTitleRes)),
@@ -8681,12 +8499,11 @@ class PlayerViewModel(
 
   /**
    * Called after file changes so HDR remains layered with the rest of
-   * the shader stack, then the ambient shader is moved back to the final pass.
+   * the shader stack.
    */
-  fun restartHdrScreenOutputAndAmbientIfActive() {
+  fun restartHdrScreenOutputIfActive() {
     refreshHdrScreenOutputForCurrentVideo()
     restartPostProcessingIfActive()
-    restartAmbientIfActive()
   }
 
   private fun applyHdrToysMode(mode: HdrScreenMode) {
@@ -8698,758 +8515,6 @@ class PlayerViewModel(
     if (!hdrToysManager.apply(profile)) {
       playerUpdate.value = PlayerUpdates.ShowText(appContext.getString(R.string.player_hdr_shaders_unavailable))
     }
-  }
-
-  // ==================== Ambient Mode Integration ====================
-
-  fun setAmbientLifecycleActive(active: Boolean) {
-    if (_isAmbientLifecycleActive.value == active) return
-    _isAmbientLifecycleActive.value = active
-    if (active) {
-      scheduleAmbientUpdate(0)
-    } else {
-      disableAmbientShader()
-    }
-  }
-
-  private fun isAmbientRuntimeActive(): Boolean =
-    _isAmbientLifecycleActive.value &&
-      mpvCoreReadyState.value &&
-      _isAmbientEnabled.value &&
-      !isAmbientPipActive &&
-      !isAudioOnly.value &&
-      PlaybackSession.state.value.surfaceAttached &&
-      PlaybackSession.state.value.phase in setOf(PlaybackPhase.READY, PlaybackPhase.BACKGROUND) &&
-      !MpvConfigOverridePolicy.ownsAny(MpvConfigControlledFeatures.AMBIENT)
-
-  /** All shader styles share the same renderer and lifecycle. YouTube retains its capture renderer. */
-  private fun isAmbientShaderRuntimeActive(): Boolean =
-    isAmbientRuntimeActive() && _ambientStyle.value != AmbientStyle.YouTube
-
-  fun setAmbientPipActive(active: Boolean) {
-    isAmbientPipActive = active
-    if (active) disableAmbientShader() else scheduleAmbientUpdate(0)
-  }
-
-  fun onAmbientGeometryChanged() {
-    if (isAmbientShaderRuntimeActive()) scheduleAmbientUpdate(0)
-  }
-
-  fun toggleAmbientMode() {
-    if (MpvConfigOverridePolicy.ownsAny(MpvConfigControlledFeatures.AMBIENT)) return
-    // Every style but YouTube is a shader, which MediaCodec embed never draws.
-    if (!_isAmbientEnabled.value &&
-      _ambientStyle.value != AmbientStyle.YouTube &&
-      MediaCodecEmbed.blocks(appContext, R.string.btn_label_ambient)
-    ) {
-      return
-    }
-    _isAmbientEnabled.value = !_isAmbientEnabled.value
-    playerPreferences.isAmbientEnabled.set(_isAmbientEnabled.value)
-    if (_isAmbientEnabled.value) {
-      if (_ambientStyle.value != AmbientStyle.YouTube) {
-        lastAmbientGeometry = null
-        scheduleAmbientUpdate(0)
-      }
-      playerUpdate.value = PlayerUpdates.ShowText(appContext.getString(R.string.player_ambience_on))
-    } else {
-      disableAmbientShader()
-      playerUpdate.value = PlayerUpdates.ShowText(appContext.getString(R.string.player_ambience_off))
-    }
-  }
-
-  private fun syncAmbientParamsForStyle(style: AmbientStyle) {
-    when (style) {
-      AmbientStyle.Glow -> {
-        _ambientBlurSamples.value = playerPreferences.ambientBlurSamples.get()
-        _ambientMaxRadius.value = playerPreferences.ambientMaxRadius.get()
-        _ambientGlowIntensity.value = playerPreferences.ambientGlowIntensity.get()
-        _ambientSatBoost.value = playerPreferences.ambientSatBoost.get()
-        _ambientVignetteStrength.value = playerPreferences.ambientVignetteStrength.get()
-        _ambientWarmth.value = playerPreferences.ambientWarmth.get()
-        _ambientFadeCurve.value = playerPreferences.ambientFadeCurve.get()
-        _ambientOpacity.value = playerPreferences.ambientOpacity.get()
-      }
-      AmbientStyle.Cinema -> {
-        _ambientBlurSamples.value = playerPreferences.ambientCinemaBlurSamples.get()
-        _ambientMaxRadius.value = playerPreferences.ambientCinemaSpread.get()
-        _ambientGlowIntensity.value = playerPreferences.ambientCinemaIntensity.get()
-        _ambientSatBoost.value = playerPreferences.ambientCinemaSatBoost.get()
-        _ambientVignetteStrength.value = playerPreferences.ambientCinemaVignette.get()
-        _ambientWarmth.value = playerPreferences.ambientCinemaWarmth.get()
-        _ambientFadeCurve.value = playerPreferences.ambientCinemaFadeCurve.get()
-        _ambientOpacity.value = playerPreferences.ambientCinemaOpacity.get()
-      }
-      AmbientStyle.Ambilight -> {
-        _ambientBlurSamples.value = playerPreferences.ambientAmbilightBlurSamples.get()
-        _ambientMaxRadius.value = playerPreferences.ambientAmbilightSpread.get()
-        _ambientGlowIntensity.value = playerPreferences.ambientAmbilightIntensity.get()
-        _ambientSatBoost.value = playerPreferences.ambientAmbilightSatBoost.get()
-        _ambientVignetteStrength.value = playerPreferences.ambientAmbilightVignette.get()
-        _ambientWarmth.value = playerPreferences.ambientAmbilightWarmth.get()
-        _ambientFadeCurve.value = playerPreferences.ambientAmbilightFadeCurve.get()
-        _ambientOpacity.value = playerPreferences.ambientAmbilightOpacity.get()
-      }
-      AmbientStyle.Echo -> {
-        _ambientBlurSamples.value = playerPreferences.ambientEchoBlurSamples.get()
-        _ambientMaxRadius.value = playerPreferences.ambientEchoSpread.get()
-        _ambientGlowIntensity.value = playerPreferences.ambientEchoIntensity.get()
-        _ambientSatBoost.value = playerPreferences.ambientEchoSatBoost.get()
-        _ambientVignetteStrength.value = playerPreferences.ambientEchoVignette.get()
-        _ambientWarmth.value = playerPreferences.ambientEchoWarmth.get()
-        _ambientFadeCurve.value = playerPreferences.ambientEchoFadeCurve.get()
-        _ambientOpacity.value = playerPreferences.ambientEchoOpacity.get()
-      }
-      AmbientStyle.Mirror -> {
-        _ambientBlurSamples.value = playerPreferences.ambientMirrorBlurSamples.get()
-        _ambientMaxRadius.value = playerPreferences.ambientMirrorSpread.get()
-        _ambientGlowIntensity.value = playerPreferences.ambientMirrorIntensity.get()
-        _ambientSatBoost.value = playerPreferences.ambientMirrorSatBoost.get()
-        _ambientVignetteStrength.value = playerPreferences.ambientMirrorVignette.get()
-        _ambientWarmth.value = playerPreferences.ambientMirrorWarmth.get()
-        _ambientFadeCurve.value = playerPreferences.ambientMirrorFadeCurve.get()
-        _ambientOpacity.value = playerPreferences.ambientMirrorOpacity.get()
-      }
-      AmbientStyle.YouTube -> Unit
-    }
-  }
-
-  /** Switches between Glow, YouTube, Cinema, Echo, and Mirror styles. */
-  fun setAmbientStyle(style: AmbientStyle) {
-    if (MpvConfigOverridePolicy.ownsAny(MpvConfigControlledFeatures.AMBIENT)) return
-    if (_ambientStyle.value == style) return
-    if (_isAmbientEnabled.value &&
-      style != AmbientStyle.YouTube &&
-      MediaCodecEmbed.blocks(appContext, R.string.btn_label_ambient)
-    ) {
-      return
-    }
-    _ambientStyle.value = style
-    playerPreferences.ambientStyle.set(style)
-    syncAmbientParamsForStyle(style)
-    playerUpdate.value =
-      PlayerUpdates.ShowText(
-        appContext.getString(R.string.ambient_style_update, appContext.getString(style.titleRes)),
-      )
-    when (style) {
-      AmbientStyle.Glow, AmbientStyle.Ambilight, AmbientStyle.Cinema, AmbientStyle.Echo, AmbientStyle.Mirror -> {
-        // Any shader-based mode: invalidate scale and spec caches so a fresh shader is compiled
-        // for the new mode. Both lastCompiledSpec and lastCompiledFxSpec are cleared so
-        // switching between Glow and Fx modes (or between Fx modes) never hits a stale shader cache.
-        lastAmbientGeometry = null
-        lastCompiledSpec = null
-        lastCompiledFxSpec = null
-        scheduleAmbientUpdate(0)
-      }
-      AmbientStyle.YouTube -> disableAmbientShader()
-    }
-  }
-
-  /** Disables the ambient shader and resets video scale. Safe to call from any state. */
-  private fun disableAmbientShader() {
-    synchronized(ambientScheduleLock) {
-      ambientUpdateGeneration.incrementAndGet()
-      ambientDebounceJob?.cancel()
-      ambientDebounceJob = null
-    }
-    clearAmbientRenderState()
-  }
-
-  private fun clearAmbientRenderState() {
-    synchronized(ambientRenderLock) {
-      if (!PlaybackSession.clearAmbientShader()) return@synchronized
-      ambientShaderFile?.delete()
-      ambientShaderFile = null
-      lastCompiledSpec = null
-      lastCompiledFxSpec = null
-      lastAmbientGeometry = null
-    }
-  }
-
-  /** Called when the device orientation changes. Refreshes all shader-based modes for new output dimensions. */
-  fun onOrientationChanged() {
-    if (!isAmbientShaderRuntimeActive()) return
-
-    // The output dimensions are part of the compiled spec. Keep the cache intact here so a
-    // redundant orientation callback cannot recompile the same Vulkan shader.
-    scheduleAmbientUpdate(200)
-  }
-
-  /** Removes the old file-specific ambient shader while preserving the user's selected ambient mode. */
-  fun prepareAmbientForNewVideo() {
-    if (!_isAmbientEnabled.value || MpvConfigOverridePolicy.ownsAny(MpvConfigControlledFeatures.AMBIENT)) return
-    disableAmbientShader()
-    lastAmbientGeometry = null
-  }
-
-  /**
-   * Re-injects the ambient shader if ambient mode is currently ON.
-   * Called after shader-stack changes so ambient stays as the last OUTPUT pass.
-   */
-  fun restartAmbientIfActive() {
-    if (!isAmbientShaderRuntimeActive()) return
-
-    // Move the existing Ambient program back to the final OUTPUT pass without invalidating the
-    // compiled-spec cache. Rebuilding an identical file was forcing avoidable SPIR-V/pipeline work.
-    synchronized(ambientRenderLock) {
-      ambientShaderFile
-        ?.takeIf { it.exists() }
-        ?.let { file ->
-          PlaybackSession.command("change-list", "glsl-shaders", "append", file.absolutePath)
-        }
-    }
-    scheduleAmbientUpdate(200)
-  }
-
-  fun setAmbientEdgeBlend(
-    style: AmbientStyle,
-    edgeBlend: Float,
-  ) {
-    val clamped = edgeBlend.takeIf { it.isFinite() }?.coerceIn(0f, 0.1f) ?: 0f
-    when (style) {
-      AmbientStyle.Glow -> {
-        _ambientGlowEdgeBlend.value = clamped
-        playerPreferences.ambientGlowEdgeBlend.set(clamped)
-        scheduleAmbientUpdate()
-      }
-      AmbientStyle.YouTube -> {
-        _ambientYouTubeEdgeBlend.value = clamped
-        playerPreferences.ambientYouTubeEdgeBlend.set(clamped)
-      }
-      // Fx modes have fixed internal blending — edge-blend slider is hidden in the UI.
-      AmbientStyle.Ambilight, AmbientStyle.Cinema, AmbientStyle.Echo, AmbientStyle.Mirror -> Unit
-    }
-  }
-
-  fun updateAmbientParams(
-    blurSamples: Int = _ambientBlurSamples.value,
-    maxRadius: Float = _ambientMaxRadius.value,
-    glowIntensity: Float = _ambientGlowIntensity.value,
-    satBoost: Float = _ambientSatBoost.value,
-    vignetteStrength: Float = _ambientVignetteStrength.value,
-    warmth: Float = _ambientWarmth.value,
-    fadeCurve: Float = _ambientFadeCurve.value,
-    opacity: Float = _ambientOpacity.value,
-  ) {
-    // Slider updates are frequent. Persist only actual changes: writing eight preferences for
-    // a single moving slider forced unnecessary flows/disk work alongside shader compilation.
-    var changed = false
-    val style = _ambientStyle.value
-    if (_ambientBlurSamples.value != blurSamples) {
-      _ambientBlurSamples.value = blurSamples
-      when (style) {
-        AmbientStyle.Glow -> playerPreferences.ambientBlurSamples.set(blurSamples)
-        AmbientStyle.Ambilight -> playerPreferences.ambientAmbilightBlurSamples.set(blurSamples)
-        AmbientStyle.Cinema -> playerPreferences.ambientCinemaBlurSamples.set(blurSamples)
-        AmbientStyle.Echo -> playerPreferences.ambientEchoBlurSamples.set(blurSamples)
-        AmbientStyle.Mirror -> playerPreferences.ambientMirrorBlurSamples.set(blurSamples)
-        AmbientStyle.YouTube -> Unit
-      }
-      changed = true
-    }
-    if (_ambientMaxRadius.value != maxRadius) {
-      _ambientMaxRadius.value = maxRadius
-      when (style) {
-        AmbientStyle.Glow -> playerPreferences.ambientMaxRadius.set(maxRadius)
-        AmbientStyle.Ambilight -> playerPreferences.ambientAmbilightSpread.set(maxRadius)
-        AmbientStyle.Cinema -> playerPreferences.ambientCinemaSpread.set(maxRadius)
-        AmbientStyle.Echo -> playerPreferences.ambientEchoSpread.set(maxRadius)
-        AmbientStyle.Mirror -> playerPreferences.ambientMirrorSpread.set(maxRadius)
-        AmbientStyle.YouTube -> Unit
-      }
-      changed = true
-    }
-    if (_ambientGlowIntensity.value != glowIntensity) {
-      _ambientGlowIntensity.value = glowIntensity
-      when (style) {
-        AmbientStyle.Glow -> playerPreferences.ambientGlowIntensity.set(glowIntensity)
-        AmbientStyle.Ambilight -> playerPreferences.ambientAmbilightIntensity.set(glowIntensity)
-        AmbientStyle.Cinema -> playerPreferences.ambientCinemaIntensity.set(glowIntensity)
-        AmbientStyle.Echo -> playerPreferences.ambientEchoIntensity.set(glowIntensity)
-        AmbientStyle.Mirror -> playerPreferences.ambientMirrorIntensity.set(glowIntensity)
-        AmbientStyle.YouTube -> Unit
-      }
-      changed = true
-    }
-    if (_ambientSatBoost.value != satBoost) {
-      _ambientSatBoost.value = satBoost
-      when (style) {
-        AmbientStyle.Glow -> playerPreferences.ambientSatBoost.set(satBoost)
-        AmbientStyle.Ambilight -> playerPreferences.ambientAmbilightSatBoost.set(satBoost)
-        AmbientStyle.Cinema -> playerPreferences.ambientCinemaSatBoost.set(satBoost)
-        AmbientStyle.Echo -> playerPreferences.ambientEchoSatBoost.set(satBoost)
-        AmbientStyle.Mirror -> playerPreferences.ambientMirrorSatBoost.set(satBoost)
-        AmbientStyle.YouTube -> Unit
-      }
-      changed = true
-    }
-    if (_ambientVignetteStrength.value != vignetteStrength) {
-      _ambientVignetteStrength.value = vignetteStrength
-      when (style) {
-        AmbientStyle.Glow -> playerPreferences.ambientVignetteStrength.set(vignetteStrength)
-        AmbientStyle.Ambilight -> playerPreferences.ambientAmbilightVignette.set(vignetteStrength)
-        AmbientStyle.Cinema -> playerPreferences.ambientCinemaVignette.set(vignetteStrength)
-        AmbientStyle.Echo -> playerPreferences.ambientEchoVignette.set(vignetteStrength)
-        AmbientStyle.Mirror -> playerPreferences.ambientMirrorVignette.set(vignetteStrength)
-        AmbientStyle.YouTube -> Unit
-      }
-      changed = true
-    }
-    if (_ambientWarmth.value != warmth) {
-      _ambientWarmth.value = warmth
-      when (style) {
-        AmbientStyle.Glow -> playerPreferences.ambientWarmth.set(warmth)
-        AmbientStyle.Ambilight -> playerPreferences.ambientAmbilightWarmth.set(warmth)
-        AmbientStyle.Cinema -> playerPreferences.ambientCinemaWarmth.set(warmth)
-        AmbientStyle.Echo -> playerPreferences.ambientEchoWarmth.set(warmth)
-        AmbientStyle.Mirror -> playerPreferences.ambientMirrorWarmth.set(warmth)
-        AmbientStyle.YouTube -> Unit
-      }
-      changed = true
-    }
-    if (_ambientFadeCurve.value != fadeCurve) {
-      _ambientFadeCurve.value = fadeCurve
-      when (style) {
-        AmbientStyle.Glow -> playerPreferences.ambientFadeCurve.set(fadeCurve)
-        AmbientStyle.Ambilight -> playerPreferences.ambientAmbilightFadeCurve.set(fadeCurve)
-        AmbientStyle.Cinema -> playerPreferences.ambientCinemaFadeCurve.set(fadeCurve)
-        AmbientStyle.Echo -> playerPreferences.ambientEchoFadeCurve.set(fadeCurve)
-        AmbientStyle.Mirror -> playerPreferences.ambientMirrorFadeCurve.set(fadeCurve)
-        AmbientStyle.YouTube -> Unit
-      }
-      changed = true
-    }
-    if (_ambientOpacity.value != opacity) {
-      _ambientOpacity.value = opacity
-      when (style) {
-        AmbientStyle.Glow -> playerPreferences.ambientOpacity.set(opacity)
-        AmbientStyle.Ambilight -> playerPreferences.ambientAmbilightOpacity.set(opacity)
-        AmbientStyle.Cinema -> playerPreferences.ambientCinemaOpacity.set(opacity)
-        AmbientStyle.Echo -> playerPreferences.ambientEchoOpacity.set(opacity)
-        AmbientStyle.Mirror -> playerPreferences.ambientMirrorOpacity.set(opacity)
-        AmbientStyle.YouTube -> Unit
-      }
-      changed = true
-    }
-
-    if (changed) scheduleAmbientUpdate()
-  }
-
-  private fun scheduleAmbientUpdate(delayMs: Long = 275L) {
-    synchronized(ambientScheduleLock) {
-      if (!isAmbientShaderRuntimeActive()) return
-
-      val generation = ambientUpdateGeneration.incrementAndGet()
-      ambientDebounceJob?.cancel()
-      ambientDebounceJob =
-        viewModelScope.launch(renderPrepDispatcher) {
-          delay(delayMs)
-          updateAmbientStretch(generation)
-        }
-    }
-  }
-
-  fun applyAmbientProfileFast() {
-    when (_ambientStyle.value) {
-      AmbientStyle.Glow -> {
-        val preset = AmbientShaderPresets.glowFast
-        updateAmbientParams(
-          blurSamples = preset.blurSamples,
-          maxRadius = preset.maxRadius,
-          glowIntensity = preset.glowIntensity,
-          satBoost = preset.satBoost,
-          vignetteStrength = preset.vignetteStrength,
-          warmth = preset.warmth,
-          fadeCurve = preset.fadeCurve,
-          opacity = preset.opacity,
-        )
-      }
-      AmbientStyle.Cinema -> {
-        val preset = FxAmbientPresets.cinemaFast
-        updateAmbientParams(
-          blurSamples = preset.blurSamples,
-          maxRadius = preset.spread,
-          glowIntensity = preset.intensity,
-          satBoost = preset.satBoost,
-          vignetteStrength = preset.vignetteStrength,
-          warmth = preset.warmth,
-          fadeCurve = preset.fadeCurve,
-          opacity = preset.opacity,
-        )
-      }
-      AmbientStyle.Ambilight -> {
-        val preset = FxAmbientPresets.ambilightFast
-        updateAmbientParams(
-          blurSamples = preset.blurSamples,
-          maxRadius = preset.spread,
-          glowIntensity = preset.intensity,
-          satBoost = preset.satBoost,
-          vignetteStrength = preset.vignetteStrength,
-          warmth = preset.warmth,
-          fadeCurve = preset.fadeCurve,
-          opacity = preset.opacity,
-        )
-      }
-      AmbientStyle.Echo -> {
-        val preset = FxAmbientPresets.echoFast
-        updateAmbientParams(
-          blurSamples = preset.blurSamples,
-          maxRadius = preset.spread,
-          glowIntensity = preset.intensity,
-          satBoost = preset.satBoost,
-          vignetteStrength = preset.vignetteStrength,
-          warmth = preset.warmth,
-          fadeCurve = preset.fadeCurve,
-          opacity = preset.opacity,
-        )
-      }
-      AmbientStyle.Mirror -> {
-        val preset = FxAmbientPresets.mirrorFast
-        updateAmbientParams(
-          blurSamples = preset.blurSamples,
-          maxRadius = preset.spread,
-          glowIntensity = preset.intensity,
-          satBoost = preset.satBoost,
-          vignetteStrength = preset.vignetteStrength,
-          warmth = preset.warmth,
-          fadeCurve = preset.fadeCurve,
-          opacity = preset.opacity,
-        )
-      }
-      AmbientStyle.YouTube -> Unit
-    }
-  }
-
-  /** Balanced profile — good quality/performance trade-off for most devices. */
-  fun applyAmbientProfileBalanced() {
-    when (_ambientStyle.value) {
-      AmbientStyle.Glow -> {
-        val preset = AmbientShaderPresets.glowBalanced
-        updateAmbientParams(
-          blurSamples = preset.blurSamples,
-          maxRadius = preset.maxRadius,
-          glowIntensity = preset.glowIntensity,
-          satBoost = preset.satBoost,
-          vignetteStrength = preset.vignetteStrength,
-          warmth = preset.warmth,
-          fadeCurve = preset.fadeCurve,
-          opacity = preset.opacity,
-        )
-      }
-      AmbientStyle.Cinema -> {
-        val preset = FxAmbientPresets.cinemaBalanced
-        updateAmbientParams(
-          blurSamples = preset.blurSamples,
-          maxRadius = preset.spread,
-          glowIntensity = preset.intensity,
-          satBoost = preset.satBoost,
-          vignetteStrength = preset.vignetteStrength,
-          warmth = preset.warmth,
-          fadeCurve = preset.fadeCurve,
-          opacity = preset.opacity,
-        )
-      }
-      AmbientStyle.Ambilight -> {
-        val preset = FxAmbientPresets.ambilightBalanced
-        updateAmbientParams(
-          blurSamples = preset.blurSamples,
-          maxRadius = preset.spread,
-          glowIntensity = preset.intensity,
-          satBoost = preset.satBoost,
-          vignetteStrength = preset.vignetteStrength,
-          warmth = preset.warmth,
-          fadeCurve = preset.fadeCurve,
-          opacity = preset.opacity,
-        )
-      }
-      AmbientStyle.Echo -> {
-        val preset = FxAmbientPresets.echoBalanced
-        updateAmbientParams(
-          blurSamples = preset.blurSamples,
-          maxRadius = preset.spread,
-          glowIntensity = preset.intensity,
-          satBoost = preset.satBoost,
-          vignetteStrength = preset.vignetteStrength,
-          warmth = preset.warmth,
-          fadeCurve = preset.fadeCurve,
-          opacity = preset.opacity,
-        )
-      }
-      AmbientStyle.Mirror -> {
-        val preset = FxAmbientPresets.mirrorBalanced
-        updateAmbientParams(
-          blurSamples = preset.blurSamples,
-          maxRadius = preset.spread,
-          glowIntensity = preset.intensity,
-          satBoost = preset.satBoost,
-          vignetteStrength = preset.vignetteStrength,
-          warmth = preset.warmth,
-          fadeCurve = preset.fadeCurve,
-          opacity = preset.opacity,
-        )
-      }
-      AmbientStyle.YouTube -> Unit
-    }
-  }
-
-  /** High Quality profile — maximum visual fidelity for high-end devices. */
-  fun applyAmbientProfileHighQuality() {
-    when (_ambientStyle.value) {
-      AmbientStyle.Glow -> {
-        val preset = AmbientShaderPresets.glowHighQuality
-        updateAmbientParams(
-          blurSamples = preset.blurSamples,
-          maxRadius = preset.maxRadius,
-          glowIntensity = preset.glowIntensity,
-          satBoost = preset.satBoost,
-          vignetteStrength = preset.vignetteStrength,
-          warmth = preset.warmth,
-          fadeCurve = preset.fadeCurve,
-          opacity = preset.opacity,
-        )
-      }
-      AmbientStyle.Cinema -> {
-        val preset = FxAmbientPresets.cinemaHighQuality
-        updateAmbientParams(
-          blurSamples = preset.blurSamples,
-          maxRadius = preset.spread,
-          glowIntensity = preset.intensity,
-          satBoost = preset.satBoost,
-          vignetteStrength = preset.vignetteStrength,
-          warmth = preset.warmth,
-          fadeCurve = preset.fadeCurve,
-          opacity = preset.opacity,
-        )
-      }
-      AmbientStyle.Ambilight -> {
-        val preset = FxAmbientPresets.ambilightHighQuality
-        updateAmbientParams(
-          blurSamples = preset.blurSamples,
-          maxRadius = preset.spread,
-          glowIntensity = preset.intensity,
-          satBoost = preset.satBoost,
-          vignetteStrength = preset.vignetteStrength,
-          warmth = preset.warmth,
-          fadeCurve = preset.fadeCurve,
-          opacity = preset.opacity,
-        )
-      }
-      AmbientStyle.Echo -> {
-        val preset = FxAmbientPresets.echoHighQuality
-        updateAmbientParams(
-          blurSamples = preset.blurSamples,
-          maxRadius = preset.spread,
-          glowIntensity = preset.intensity,
-          satBoost = preset.satBoost,
-          vignetteStrength = preset.vignetteStrength,
-          warmth = preset.warmth,
-          fadeCurve = preset.fadeCurve,
-          opacity = preset.opacity,
-        )
-      }
-      AmbientStyle.Mirror -> {
-        val preset = FxAmbientPresets.mirrorHighQuality
-        updateAmbientParams(
-          blurSamples = preset.blurSamples,
-          maxRadius = preset.spread,
-          glowIntensity = preset.intensity,
-          satBoost = preset.satBoost,
-          vignetteStrength = preset.vignetteStrength,
-          warmth = preset.warmth,
-          fadeCurve = preset.fadeCurve,
-          opacity = preset.opacity,
-        )
-      }
-      AmbientStyle.YouTube -> Unit
-    }
-  }
-
-  private fun applyBatterySaverPolicy() {
-    if (_ambientBlurSamples.value <= 4) return
-    ambientPreBatterySaverSamples = _ambientBlurSamples.value
-    ambientPreBatterySaverRadius = _ambientMaxRadius.value
-    ambientPreBatterySaverIntensity = _ambientGlowIntensity.value
-    ambientPreBatterySaverSatBoost = _ambientSatBoost.value
-    ambientPreBatterySaverVignette = _ambientVignetteStrength.value
-    ambientPreBatterySaverWarmth = _ambientWarmth.value
-    ambientPreBatterySaverFadeCurve = _ambientFadeCurve.value
-    ambientPreBatterySaverOpacity = _ambientOpacity.value
-    ambientWasOnBattery = true
-    applyAmbientProfileFast()
-    playerUpdate.value = PlayerUpdates.ShowText(appContext.getString(R.string.player_ambient_battery_saver_on))
-  }
-
-  private fun restoreFromBatterySaver() {
-    if (!ambientWasOnBattery) return
-    ambientWasOnBattery = false
-    updateAmbientParams(
-      blurSamples = ambientPreBatterySaverSamples,
-      maxRadius = ambientPreBatterySaverRadius,
-      glowIntensity = ambientPreBatterySaverIntensity,
-      satBoost = ambientPreBatterySaverSatBoost,
-      vignetteStrength = ambientPreBatterySaverVignette,
-      warmth = ambientPreBatterySaverWarmth,
-      fadeCurve = ambientPreBatterySaverFadeCurve,
-      opacity = ambientPreBatterySaverOpacity,
-    )
-    playerUpdate.value = PlayerUpdates.ShowText(appContext.getString(R.string.player_ambient_battery_saver_off))
-  }
-
-  fun onBatteryStateChanged(
-    isCharging: Boolean,
-    level: Int = -1,
-    isPowerSaveMode: Boolean = false,
-  ) {
-    if (!_isAmbientEnabled.value) return
-    val shouldThrottle =
-      _isAmbientBatterySaver.value &&
-        (!isCharging || isPowerSaveMode || (level in 0..19))
-
-    if (shouldThrottle) {
-      applyBatterySaverPolicy()
-    } else if (ambientWasOnBattery && (isCharging || (!isPowerSaveMode && (level < 0 || level >= 20)))) {
-      restoreFromBatterySaver()
-    }
-  }
-
-  private suspend fun updateAmbientStretch(generation: Long) {
-    if (!isAmbientShaderRuntimeActive() || generation != ambientUpdateGeneration.get()) return
-    try {
-      val playbackGeneration = PlaybackSession.state.value.generation
-      val geometry = PlaybackSession.ambientGeometry()
-      if (geometry == null || !geometry.hasBars) {
-        synchronized(ambientRenderLock) {
-          if (generation == ambientUpdateGeneration.get()) clearAmbientRenderState()
-        }
-        return
-      }
-      val currentStyle = _ambientStyle.value
-      val samples = ThermalMonitor.clampAmbientSampleBudget(_ambientBlurSamples.value, thermalHeadroom)
-      val glowSpec =
-        if (currentStyle == AmbientStyle.Glow) {
-          buildAmbientSpec(
-            context = geometry.picture,
-            blurSamples = samples,
-            maxRadius = _ambientMaxRadius.value,
-            glowIntensity = _ambientGlowIntensity.value,
-            satBoost = _ambientSatBoost.value,
-            vignetteStrength = _ambientVignetteStrength.value,
-            warmth = _ambientWarmth.value,
-            fadeCurve = _ambientFadeCurve.value,
-            opacity = _ambientOpacity.value,
-            edgeBlend = _ambientGlowEdgeBlend.value,
-          )
-        } else {
-          null
-        }
-      val fxSpec =
-        if (currentStyle != AmbientStyle.Glow && currentStyle != AmbientStyle.YouTube) {
-          FxAmbientShaderSpec(
-            style = currentStyle,
-            scaleX = geometry.picture.scaleX,
-            scaleY = geometry.picture.scaleY,
-            centerX = geometry.picture.centerX,
-            centerY = geometry.picture.centerY,
-            blurSamples = samples,
-            spread = _ambientMaxRadius.value,
-            intensity = _ambientGlowIntensity.value,
-            satBoost = _ambientSatBoost.value,
-            vignetteStrength = _ambientVignetteStrength.value,
-            warmth = _ambientWarmth.value,
-            fadeCurve = _ambientFadeCurve.value,
-            opacity = _ambientOpacity.value,
-          )
-        } else {
-          null
-        }
-      if (glowSpec == null && fxSpec == null) return
-      val shaderIsCurrent =
-        synchronized(ambientRenderLock) {
-          geometry == lastAmbientGeometry &&
-            glowSpec == lastCompiledSpec &&
-            fxSpec == lastCompiledFxSpec &&
-            ambientShaderFile?.exists() == true &&
-            PlaybackSession.isAmbientShaderActive
-        }
-      if (shaderIsCurrent) return
-      val shaderCode =
-        when (currentStyle) {
-          AmbientStyle.Glow -> AmbientShaderBuilder.build(appContext, checkNotNull(glowSpec))
-          AmbientStyle.Ambilight -> FxAmbientShaderBuilder.buildAmbilight(appContext, checkNotNull(fxSpec))
-          AmbientStyle.Cinema -> FxAmbientShaderBuilder.buildCinema(appContext, checkNotNull(fxSpec))
-          AmbientStyle.Echo -> FxAmbientShaderBuilder.buildEcho(appContext, checkNotNull(fxSpec))
-          AmbientStyle.Mirror -> FxAmbientShaderBuilder.buildMirror(appContext, checkNotNull(fxSpec))
-          AmbientStyle.YouTube -> return
-        }
-      val newFile = File.createTempFile("ambient_", ".glsl", appContext.cacheDir)
-      var installed = false
-      try {
-        withContext(kotlinx.coroutines.Dispatchers.IO) { newFile.writeText(shaderCode) }
-        currentCoroutineContext().ensureActive()
-        synchronized(ambientRenderLock) {
-          if (generation != ambientUpdateGeneration.get() ||
-            !isAmbientShaderRuntimeActive() ||
-            currentStyle != _ambientStyle.value
-          ) {
-            return@synchronized
-          }
-          installed = PlaybackSession.installAmbientShader(newFile.absolutePath, geometry, playbackGeneration)
-          if (installed) {
-            val previous = ambientShaderFile
-            ambientShaderFile = newFile
-            lastAmbientGeometry = geometry
-            lastCompiledSpec = glowSpec
-            lastCompiledFxSpec = fxSpec
-            previous?.delete()
-          }
-        }
-      } finally {
-        // Includes cancellation during writeText/withContext, not only stale installs under the lock.
-        if (!installed) newFile.delete()
-      }
-    } catch (error: kotlinx.coroutines.CancellationException) {
-      throw error
-    } catch (error: Exception) {
-      Log.e(TAG, "Failed to update Ambient renderer", error)
-    }
-  }
-
-  /**
-   * Builds an [AmbientGlowShaderSpec] from the current ambient parameter values.
-   * The spec is a lightweight data class that captures all shader inputs;
-   * [AmbientShaderBuilder.build] converts it to a GLSL string only when the
-   * spec has actually changed from the last compiled version.
-   */
-  private fun buildAmbientSpec(
-    context: AmbientRenderContext,
-    blurSamples: Int,
-    maxRadius: Float,
-    glowIntensity: Float,
-    satBoost: Float,
-    vignetteStrength: Float,
-    warmth: Float,
-    fadeCurve: Float,
-    opacity: Float,
-    edgeBlend: Float,
-  ): AmbientGlowShaderSpec {
-    val shared =
-      AmbientSharedShaderConfig(
-        bezelDepth = 0f,
-        vignetteStrength = vignetteStrength,
-        opacity = opacity,
-        edgeBlend = edgeBlend,
-      )
-
-    return AmbientGlowShaderSpec(
-      context = context,
-      shared = shared,
-      blurSamples = blurSamples,
-      maxRadius = maxRadius,
-      glowIntensity = glowIntensity,
-      satBoost = satBoost,
-      warmth = warmth,
-      fadeCurve = fadeCurve,
-    )
   }
 
   // ==================== Post-Processing Implementation ====================
@@ -9598,7 +8663,6 @@ class PlayerViewModel(
         ppShaderFiles = writtenFiles
         lastCompiledPpSpec = spec
       }
-      restartAmbientIfActive()
     }.onFailure { e ->
       if (e is kotlinx.coroutines.CancellationException) throw e
       Log.e(TAG, "Failed to update post-processing shaders", e)
@@ -9793,8 +8857,6 @@ class PlayerViewModel(
     val _ = runCatching { metadataCache.evictAll() }
 
     val _ = runCatching { syncplayManager.clearPlayerBindings() }
-    _isAmbientLifecycleActive.value = false
-    val _ = runCatching { disableAmbientShader() }
     val _ = runCatching { clearPostProcessingShaders() }
   }
 }

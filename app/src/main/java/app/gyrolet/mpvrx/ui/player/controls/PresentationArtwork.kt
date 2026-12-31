@@ -14,32 +14,23 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
-import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.blur
-import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.layout.ContentScale
-import androidx.compose.ui.layout.onSizeChanged
-import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import app.gyrolet.mpvrx.preferences.AudioPreferences
-import app.gyrolet.mpvrx.preferences.MpvConfigControlledFeatures
-import app.gyrolet.mpvrx.preferences.MpvConfigOverridePolicy
 import app.gyrolet.mpvrx.preferences.preference.collectAsState
 import app.gyrolet.mpvrx.ui.icons.Icon
 import app.gyrolet.mpvrx.ui.icons.Icons
-import app.gyrolet.mpvrx.ui.player.AmbientStyle
 import app.gyrolet.mpvrx.ui.player.AudiobookPlayback
 import app.gyrolet.mpvrx.ui.player.PlaybackItem
 import app.gyrolet.mpvrx.ui.player.PlaybackPhase
 import app.gyrolet.mpvrx.ui.player.PlaybackSession
 import app.gyrolet.mpvrx.ui.player.PlayerViewModel
-import app.gyrolet.mpvrx.ui.player.components.VideoAmbientBackground
 import com.kyant.backdrop.backdrops.LayerBackdrop
 import com.kyant.backdrop.backdrops.layerBackdrop
 import com.kyant.backdrop.backdrops.rememberLayerBackdrop
@@ -47,7 +38,7 @@ import org.koin.compose.koinInject
 
 /**
  * Album art for audio switched to the video layout. PlayerActivity keeps it as a window layer
- * between YouTube Ambient and mpv's OSD layer, so statistics and subtitles draw on top of it.
+ * below mpv's OSD layer, so statistics and subtitles draw on top of it.
  * [onBackdrop] receives its recording: the video layout's Liquid Glass samples that instead of
  * mpv's empty video output.
  */
@@ -134,41 +125,15 @@ private fun AudioArtworkVideoBackground(
   // Without FongMi's OSD layer, mpv draws statistics only into the video Surface underneath.
   if (statisticsPage != 0 && !osdLayer) return
 
-  val ambientEnabled by viewModel.isAmbientEnabled.collectAsStateWithLifecycle()
-  val ambientStyle by viewModel.ambientStyle.collectAsStateWithLifecycle()
-  val edgeBlend by viewModel.ambientYouTubeEdgeBlend.collectAsStateWithLifecycle()
-  var viewport by remember { mutableStateOf(IntSize.Zero) }
   Box(
     modifier =
       modifier
         .fillMaxSize()
-        .background(MaterialTheme.colorScheme.surfaceContainer)
-        .onSizeChanged { viewport = it },
+        .background(MaterialTheme.colorScheme.surfaceContainer),
     contentAlignment = Alignment.Center,
   ) {
     if (bitmap != null) {
       val image = remember(bitmap) { bitmap.asImageBitmap() }
-      if (ambientEnabled &&
-        ambientStyle == AmbientStyle.YouTube &&
-        !MpvConfigOverridePolicy.ownsAny(MpvConfigControlledFeatures.AMBIENT) &&
-        viewport.width > 0 &&
-        viewport.height > 0
-      ) {
-        // Audio has artwork instead of a video frame that PixelCopy can sample.
-        val scale = minOf(viewport.width.toFloat() / image.width, viewport.height.toFloat() / image.height)
-        val x = (viewport.width - image.width * scale) / 2f
-        val y = (viewport.height - image.height * scale) / 2f
-        if (x >= 1f || y >= 1f) {
-          VideoAmbientBackground(
-            frame = image,
-            baseColor = null,
-            accentColor = null,
-            videoBounds = Rect(x, y, viewport.width - x, viewport.height - y),
-            edgeBlend = edgeBlend,
-            frameModifier = Modifier.blur(48.dp),
-          )
-        }
-      }
       Image(
         bitmap = image,
         contentDescription = null,

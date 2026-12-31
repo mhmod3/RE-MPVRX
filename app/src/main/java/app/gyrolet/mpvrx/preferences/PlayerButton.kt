@@ -49,7 +49,6 @@ enum class PlayerButton(
   AB_LOOP(Icons.RoundedFilled.Repeat),
   CUSTOM_SKIP(Icons.RoundedFilled.FastForward),
   BACKGROUND_PLAYBACK(Icons.RoundedFilled.Headset),
-  AMBIENT_MODE(Icons.RoundedFilled.BlurOff),
   POST_PROCESSING(Icons.RoundedFilled.PostProcessing), // lens aperture + sparkle
   TIME_NETWORK(Icons.RoundedFilled.AccessTime),
   EQUALIZER(Icons.RoundedFilled.Equalizer),
@@ -105,7 +104,6 @@ fun getPlayerButtonLabel(button: PlayerButton): String =
     PlayerButton.AB_LOOP -> stringResource(R.string.btn_label_ab_loop)
     PlayerButton.CUSTOM_SKIP -> stringResource(R.string.btn_label_custom_skip)
     PlayerButton.BACKGROUND_PLAYBACK -> stringResource(R.string.btn_label_background_playback)
-    PlayerButton.AMBIENT_MODE -> stringResource(R.string.btn_label_ambient)
     PlayerButton.POST_PROCESSING -> stringResource(R.string.btn_label_post_processing)
     PlayerButton.TIME_NETWORK -> stringResource(R.string.btn_label_time_network)
     PlayerButton.EQUALIZER -> stringResource(R.string.btn_label_equalizer)

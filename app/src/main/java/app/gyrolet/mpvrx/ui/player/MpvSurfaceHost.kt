@@ -288,16 +288,6 @@ abstract class MpvSurfaceHost(
       }
     }
 
-  internal fun ambientCaptureBounds(picture: MpvVideoRect): Rect? {
-    if (width <= 0 || height <= 0) return null
-    val directPicture = videoBounds()
-    val region = directPicture?.let { Rect(it) } ?: picture.scaledTo(width, height)
-    if (!region.intersect(0, 0, width, height)) return null
-    // Direct MediaCodec has a separate surface fitted to the picture, not the viewport.
-    if (directPicture != null) region.offset(-directPicture.left, -directPicture.top)
-    return region
-  }
-
   override fun onMeasure(
     widthMeasureSpec: Int,
     heightMeasureSpec: Int,
@@ -335,7 +325,7 @@ abstract class MpvSurfaceHost(
 
   /**
    * FongMi build: mpv draws subtitles, statistics and its OSD on [layer] instead of the video
-   * Surface. The layer is a transparent window View above YouTube Ambient and the album art but
+   * Surface. The layer is a transparent window View above the album art but
    * below the player controls, so it is composited in that order with either video renderer and
    * stays visible in Picture-in-Picture. null hands the OSD back to the video Surface.
    */

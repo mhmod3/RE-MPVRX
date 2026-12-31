@@ -17,10 +17,10 @@ Every removal is a full deletion (code, resources, manifest entries, Gradle depe
 | All languages except English | `values-ar`, `values-de`, `values-es`, `values-fr`, `values-hi`, `values-ja`, `values-pt-rBR`, `values-ru`, `values-uk`, `values-zh-rCN`. |
 | In-app language picker | `AppLanguage` enum and its list item in Advanced settings, its search entries and anchors (indices of later Advanced items shifted by one), `pref_app_language_*` strings (except the restart button label, still used by settings import). |
 | Video Compressor | `ui/browser/dialogs/VideoCompressor*` and `CompressorPresetModels` (3 files), its overlay in the file browser, media library, video list and media info screens, the bottom-bar compressor button (`onDownscaleClick`/`showDownscale`), the media-info compressor button, the "compressor" folder emblem, and `compressor_*` / `ui_compressor` / `ui_movies_compressor` strings. Kept `compressor_volume` (used by the audio output sheet) and `media3-transformer` (used by clip export). |
+| Ambient Mode (video) | Glow, YouTube, Cinema, Echo, Mirror, and Ambilight styles. Details in the "Ambient Mode removed" section. |
 | Statistics translation pipeline | `ui/player/StatisticsTranslations.kt`, `PlaybackSession.updateStatisticsLanguage`, its calls in `App` and `MPVView`, and `values/stats.xml`'s `stats_lua_labels` array with its 250 `stats_lua_*` label strings. The Lua overlay falls back to English when no labels are supplied (`labels[text] or text`). |
 
 ### Pending (Level 1)
-- Ambient Mode (GLOW, FRAME_EXTEND, shader cache)
 - Sora Code Editor (keep Config Editor)
 - Custom User Buttons (Lua/JS runtime, Lua modules)
 - AI Integration (providers, subtitle translation, renaming)
@@ -55,6 +55,24 @@ Every removal is a full deletion (code, resources, manifest entries, Gradle depe
 - `protectedNames` in the shader sync is now `emptySet()`, because the built-in Anime4K shader names it protected no longer exist.
 - Tests: `DecoderAvailabilityTest` now checks the single-argument fallback. `PlaybackStatePersistenceTest` uses `custom-a.glsl` as its sample name instead of `anime4k.glsl`.
 - Kept: `PostProcessingShaderBuilder` says its Eden Denoise port is Anime4K-derived. That is attribution for the algorithm and stays.
+
+## Ambient Mode removed
+Ambient is the video backdrop that projects the frame's colors into the area around the picture. Removed completely, with no flag.
+- Deleted files: `ui/player/AmbientGeometry.kt`, `AmbientShaderBuilder.kt`, `FxAmbientShaderBuilder.kt`, `ui/player/components/VideoAmbientBackground.kt` (the capture and overlay composable), and `ui/player/controls/components/sheets/AmbientSheet.kt`.
+- `ui/player/ThermalMonitor.kt` is deleted. Its only job was to cap the Ambient sample budget from thermal headroom. Its 10-second sampling loop in `PlayerViewModel` is gone too.
+- `PlayerViewModel`: removed the Ambient state flows, preferences mirrors, debounced shader update, battery-saver policy, the fast/balanced/high-quality profiles, the style and parameter setters, and the geometry hooks. Removed `onOrientationChanged`, which only served Ambient. Removed the battery-state call into Ambient (the `user-data/android/battery-*` mpv properties are still published).
+- `PlaybackSession`: removed the Ambient shader tracking, the shader-command interception in the `command`, `commandNode`, and subtitle-add (`sub-add`) paths, the video transform overrides for `video-zoom`/`video-pan-*` while Ambient owned the canvas, the `blend-subtitles` override, the YouTube subtitle-margin override, and `ambientGeometry`, `installAmbientShader`, `clearAmbientShader`. `applySubtitleFitLayout` keeps its behavior with plain reads and writes.
+- `PlayerActivity`: removed the Ambient layer setup and content, the YouTube picture-bounds helper, the PiP and lifecycle hooks for Ambient, and the statistics-opacity constant for the Ambient layer.
+- `MpvSurfaceHost.ambientCaptureBounds`, `MpvConfigControlledFeatures.AMBIENT`, the `PlayerButton.AMBIENT_MODE` button and its control-bar entry, `Sheets.AmbientConfig`, the `AmbientStyle` enum, and about 47 `ambient_*` preferences.
+- `PresentationArtwork`: the audio-album-art Ambient backdrop branch is removed; the plain album art stays.
+- `subtitleBlendMode()` no longer takes an Ambient flag. The zoom and the "blend subtitles with video" preference still decide the mode.
+- `player_layout.xml`: removed the `ambient_background` ComposeView.
+- `strings.xml`: removed 17 Ambient strings (style names, battery-saver messages, sheet labels, and the Ambient button label). Reworded two descriptions that mentioned Ambient: `player_sheets_sub_blend_with_video_summary` and `pref_action_feedback_overlay_summary`.
+- `assets/mpv/stats.lua`: the long-press help line "Hold ambient / post-processing" now reads "Hold post-processing". The statistics overlay stays.
+- Tests: removed `SubtitleFitLayoutTest.layeredAmbientCanEnterOrExitBeforeOrAfterFit` (it only tested Ambient layering). Renamed sample shader names that said `ambient.glsl` to `custom-b.glsl`.
+- **Moved, not removed:** `ambientBoxBlur` lived in `VideoAmbientBackground.kt`, but the home-screen widget (`MediaPlayerWidget`) uses it for its artwork backdrop. It is now `components/ArtworkBlur.kt` as `artworkBoxBlur` with the same code.
+- **Kept, different features:** Audio "ambient mode" (`audioAmbientMode`, the music player's cover-color background, its search entries and strings); Liquid Glass `Highlight.Ambient` and `LiquidGlassHighlightStyle.Ambient`; `osdOverlayAttached` (the statistics page still uses it to decide where to draw); the thermal reading shown in the statistics diagnostics.
+- Kept `VideoAspectGeometry.currentEffectiveDisplayAspect`, which the video zoom stops use. Its comments no longer name Ambient.
 
 ## CI workflow trimmed
 - `.github/workflows/build.yml` now has one job that builds `assembleStandardRelease -PtargetAbi=arm64-v8a` and uploads the arm64-v8a APK. The FongMi, No Vulkan, Play Store APK, and Play Store bundle matrix entries, the universal/x86/x86_64/armeabi-v7a outputs, the flavor-output checks, and the APK signing step are gone.

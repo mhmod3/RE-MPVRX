@@ -580,7 +580,7 @@
   <string name="player_sheets_sub_scale_by_window">Scale by window</string>
   <string name="player_sheets_sub_scale_by_window_summary">Scale subtitle size with the window; keep subtitles inside the video\'s safe-area margins</string>
   <string name="player_sheets_sub_blend_with_video">Blend subtitles with video</string>
-  <string name="player_sheets_sub_blend_with_video_summary">When ambient mode is on, draw subtitles with the video instead of over the ambient area</string>
+  <string name="player_sheets_sub_blend_with_video_summary">Draw subtitles with the video instead of over it</string>
   <string name="player_sheets_sub_scale">Scale</string>
   <string name="player_sheets_sub_position">Position</string>
   <string name="player_sheets_sub_primary_scale">Primary subtitle scale</string>
@@ -988,7 +988,7 @@
   <string name="pref_repeat_shuffle_overlay_title">Repeat &amp; shuffle feedback</string>
   <string name="pref_repeat_shuffle_overlay_summary">Show pill when toggling repeat mode or shuffle</string>
   <string name="pref_action_feedback_overlay_title">Action feedback pills</string>
-  <string name="pref_action_feedback_overlay_summary">Show brief text pills from custom buttons, ambient toggle, subtitle drag, and Lua scripts</string>
+  <string name="pref_action_feedback_overlay_summary">Show brief text pills from custom buttons, subtitle drag, and Lua scripts</string>
   <string name="pref_provider_status_overlay_title">Provider status feedback</string>
   <string name="pref_provider_status_overlay_summary">Show online provider error/status messages for Wyzie subtitle and marker lookups</string>
 
@@ -1290,7 +1290,6 @@
     <item quantity="other">Rename %1$d Files</item>
   </plurals>
   <string name="hdr_screen_output_update">HDR Screen Output: %1$s</string>
-  <string name="ambient_style_update">Ambient Style: %1$s</string>
   <string name="online_subtitle_episode">Episode %1$d</string>
   <string name="update_progress_percent">%1$d%%</string>
   <string name="ui_install">Install</string>
@@ -1304,10 +1303,6 @@
   <string name="ui_add_button">Add button</string>
   <string name="pref_add_language">Add Language</string>
   <string name="player_hdr_shaders_unavailable">HDR Toys shaders unavailable</string>
-  <string name="player_ambience_on">Ambience Mode: ON</string>
-  <string name="player_ambience_off">Ambience Mode: OFF</string>
-  <string name="player_ambient_battery_saver_on">Ambient: Battery Saver ON</string>
-  <string name="player_ambient_battery_saver_off">Ambient: Battery Saver OFF</string>
   <string name="player_move_subtitles_hint">Drag up/down to move subtitles</string>
   <string name="player_move_resize_subtitles_hint">Drag to move · Pinch with two fingers to resize</string>
   <string name="player_next_dialog">Next Dialog</string>
@@ -1398,11 +1393,6 @@
   <string name="ui_no_recently_played_videos">No recently played videos</string>
   <string name="sort_view_options">Sort &amp; View Options</string>
   <string name="ui_view_options">View Options</string>
-  <string name="ambient_glow">Glow</string>
-  <string name="ambient_style_youtube">YouTube</string>
-  <string name="ambient_color">Color</string>
-  <string name="ambient_edge_blend">Edge blend</string>
-  <string name="ambient_compositing">Compositing</string>
   <string name="controls_reset_default_title">Reset to default?</string>
   <string name="controls_reset_default_summary">This will reset the controls in this region to their default configuration.</string>
   <string name="ui_no_audio_found">No audio found</string>
@@ -1410,11 +1400,6 @@
   <string name="pref_screenshots_section">Screenshots</string>
   <string name="lua_no_mpv_folder">No MPV folder selected</string>
   <string name="lua_no_scripts_found">No scripts found</string>
-  <string name="ambient_youtube_auto_hint">Automatically lights the bars with a blurred projection of the video.</string>
-  <string name="ambient_cinema">Cinema</string>
-  <string name="ambient_echo">Echo</string>
-  <string name="ambient_mirror">Mirror</string>
-  <string name="ambient_ambilight">Ambilight</string>
   <string name="lua_delete_script_title">Delete Script?</string>
   <string name="lua_delete_script_message">Are you sure you want to delete \"%1$s\"? This action cannot be undone.</string>
   <string name="search_category_advanced">Advanced</string>
@@ -1459,7 +1444,6 @@
   <string name="btn_label_ab_loop">A-B Loop</string>
   <string name="btn_label_custom_skip">Custom Skip</string>
   <string name="btn_label_background_playback">Background Playback</string>
-  <string name="btn_label_ambient">Ambience Mode</string>
   <string name="btn_label_time_network">Time + Network</string>
   <string name="btn_label_equalizer">Equalizer</string>
   <string name="equalizer_mode_dynamic">Dynamic</string>
@@ -2000,7 +1984,6 @@
   <string name="ui_next_frame">Next Frame</string>
   <string name="ui_vertical_flip">Vertical Flip</string>
   <string name="ui_clear_loop">Clear Loop</string>
-  <string name="ui_ambience_mode">Ambience Mode</string>
   <string name="ui_time_and_network">Time and Network</string>
   <string name="ui_unlock_controls">Unlock Controls</string>
   <string name="player_press_back_again_to_unlock">Press Back again to unlock controls</string>

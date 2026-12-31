@@ -56,7 +56,6 @@ import app.gyrolet.mpvrx.ui.player.PlayerViewModel
 import app.gyrolet.mpvrx.ui.player.Sheets
 import app.gyrolet.mpvrx.ui.player.TrackNode
 import app.gyrolet.mpvrx.ui.player.controls.components.MpvConfigOwnedSheet
-import app.gyrolet.mpvrx.ui.player.controls.components.sheets.AmbientSheet
 import app.gyrolet.mpvrx.ui.player.controls.components.sheets.AspectRatioSheet
 import app.gyrolet.mpvrx.ui.player.controls.components.sheets.AudioOutputSheet
 import app.gyrolet.mpvrx.ui.player.controls.components.sheets.AudioPropertiesSheet
@@ -235,7 +234,6 @@ private fun PlayerSheetContent(
   val fullyOwnedOptions =
     when (sheetShown) {
       Sheets.Decoders -> MpvConfigControlledFeatures.HARDWARE_DECODER
-      Sheets.AmbientConfig -> MpvConfigControlledFeatures.AMBIENT
       Sheets.Equalizer -> setOf("af")
       Sheets.AspectRatios -> MpvConfigControlledFeatures.VIDEO_ASPECT
       else -> null
@@ -828,13 +826,6 @@ private fun PlayerSheetContent(
           )
         }
       }
-    }
-
-    Sheets.AmbientConfig -> {
-      AmbientSheet(
-        viewModel = viewModel,
-        onDismissRequest = onDismissRequest,
-      )
     }
 
     Sheets.PostProcessingConfig -> {
