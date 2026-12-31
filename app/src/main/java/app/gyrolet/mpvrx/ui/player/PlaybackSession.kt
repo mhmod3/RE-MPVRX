@@ -531,8 +531,6 @@ object PlaybackSession : MPVLib.EventObserver {
 
   @Volatile
   private var cachedTimelinePositionSeconds: Double? = null
-  private var loadedAudiobookDurationMs = 0L
-  private var loadedAudiobookEnded = false
   private var speedBeforeAudiobook: Float? = null
   private var attachedOsdOwner: Any? = null
   private val osdOverlayAttachedState = MutableStateFlow(false)
@@ -2239,7 +2237,7 @@ object PlaybackSession : MPVLib.EventObserver {
   fun setShuffleEnabled(enabled: Boolean) {
     nativeLock.withLock {
       _queue.value =
-        PlaybackQueueReducer.setShuffleEnabled(_queue.value, enabled && _true)
+        PlaybackQueueReducer.setShuffleEnabled(_queue.value, enabled)
     }
   }
 
@@ -3313,27 +3311,6 @@ object PlaybackSession : MPVLib.EventObserver {
     return readProperty(property) { MPVLib.getPropertyBoolean(property) }
   }
 
-  internal fun audiobookProgress(reachedEnd: Boolean = false): AudiobookProgress? =
-    withCore(null) {
-      val book = null ?: return@withCore null
-      val current = _state.value
-      if (loadedGeneration != current.generation || current.phase == PlaybackPhase.STOPPING) return@withCore null
-      if (!reachedEnd && current.phase !in setOf(PlaybackPhase.READY, PlaybackPhase.BACKGROUND)) return@withCore null
-      if (reachedEnd) loadedAudiobookEnded = true
-      val position =
-        if (reachedEnd) {
-          loadedAudiobookDurationMs
-        } else {
-          val seconds = MPVLib.getPropertyDouble("time-pos")?.takeIf { it.isFinite() } ?: return@withCore null
-          (seconds * 1000).toLong().coerceAtLeast(0)
-        }
-      AudiobookProgress(
-        book,
-        position,
-        loadedAudiobookEnded || MPVLib.getPropertyBoolean("eof-reached") == true,
-        android.os.SystemClock.elapsedRealtimeNanos(),
-      )
-    }
 
   internal fun bookmarkSnapshot(): Pair<PlaybackItem, Long>? =
     withReadyCore(null) {
@@ -3659,7 +3636,6 @@ object PlaybackSession : MPVLib.EventObserver {
       restorePausedSurfacePositionLocked()
     }
     if (action != "seek") return command
-    loadedAudiobookEnded = false
     val target = command.getOrNull(1)?.toDoubleOrNull() ?: return command
     val flags = command.getOrNull(2)?.split('+') ?: listOf("relative")
     val fromEof = rememberEofSeekLocked(target, flags)
@@ -4272,8 +4248,6 @@ object PlaybackSession : MPVLib.EventObserver {
             pendingEofSeekGeneration = null
             loadedPlaybackItem = current.currentItem
             applyAudioVolumeLimitLocked(loadedItemIsAudioOnlyLocked(current.currentItem))
-            loadedAudiobookEnded = false
-            loadedAudiobookDurationMs = ((MPVLib.getPropertyDouble("duration") ?: 0.0) * 1000).toLong().coerceAtLeast(0)
             loadNetworkCueSheetLocked(current.currentItem, current.generation)
             val restoringPosition = pendingPositionRestoreGeneration == current.generation
             val appliedPaused = restoringPosition || desiredPaused

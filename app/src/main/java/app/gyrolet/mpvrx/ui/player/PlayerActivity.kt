@@ -4077,10 +4077,7 @@ class PlayerActivity :
 
   /** Audio, audiobooks, and videos in Video-to-Audio mode always keep playing in the background. */
   private fun isAudioBackgroundPlayback(): Boolean =
-    PlaybackSession.state.value.currentItem
-      false ||
-      isCurrentPlaybackAudio() ||
-      isAudioPresentationActive()
+    isCurrentPlaybackAudio() || isAudioPresentationActive()
 
   /** A video keeps playing after Home, an app switch or screen-off with the switch on, or once. */
   private fun isBackgroundPlaybackEnabled(): Boolean =
