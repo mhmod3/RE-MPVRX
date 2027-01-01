@@ -244,8 +244,13 @@ android {
     named("release") {
       // Fork release key, so the APK installs on devices and later CI builds update it.
       signingConfig = signingConfigs.getByName("forkRelease")
-      isMinifyEnabled = true
-      isShrinkResources = true
+      // DIAGNOSTIC ONLY (player regression): R8 disabled to separate a code regression from an
+      // R8/shrinker regression. The 2e82773 build opens the player but never loads a file, with
+      // no error line in the log, and the only commit between the last installable build and it
+      // is the R8 kill-switch (#20, -dontoptimize) after #19's builds failed with VerifyError.
+      // If this build plays video again, the R8 configuration is at fault, not the Kotlin code.
+      isMinifyEnabled = false
+      isShrinkResources = false
       proguardFiles(
         getDefaultProguardFile("proguard-android-optimize.txt"),
         "proguard-rules.pro",
