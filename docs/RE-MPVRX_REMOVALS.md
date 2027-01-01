@@ -390,3 +390,24 @@ so the glass could sample it. With the effect gone it always returned false, so 
 (`hdrScreenOutput` × `hdrScreenMode`) to invalidate frame readiness, and the `MpvSurfaceHost`
 recording path stays in place as inert renderer internals — the `io.github.kyant0:backdrop-android`
 dependency therefore remains declared, and its open-source attribution row stays in About.
+
+### CI: أول تجميع كامل بعد الحذف (PR #23)
+
+بوابة الصياغة لا ترى أسماءً غير معرَّفة، فمرّت ثلاثة leftover حتى أول `compileStandardDebugKotlin`
+حقيقي في GitHub Actions، وكلها صُححت قبل أن ينجو البناء:
+
+| الخطأ | السبب | الإصلاح |
+| --- | --- | --- |
+| `mergeStandardDebugResources` FAILED | `oss_backdrop_description` فيه فاصلة عليا انجليزية (`player's`) غير هاربة | `48339c7` إعادة صياغة النص بلا فاصلة عليا |
+| `Unresolved reference` لأربع كبسولات + `Float.formatSpeed` | المسح حذف مع `PlayerUpdate` جيرانها في الملف نفسه | `340a65b` إعادتها مع فرع مسطّح (ظل + قص + تعبيفة) |
+| `plusAssign`/`minusAssign` على `Preference<Set<String>>` | `+=` و`-=` لا يتركان اسم الاستيراد ظاهراً في النص فأزالهما مُنظّف الاستيرادات | `340a65b` استيراد المشغّل لهما |
+| `shouldUseTextureRendering` import معلّق | الدالة حُذفت وبقي استيرادها | `340a65b` حذف الاستيراد |
+| `compileStandardDebugUnitTestKotlin` FAILED | `BackdropMotionTest` يستورد `ui.background` المحذوفة كلها | `d3abf70` حذف الاختبار |
+
+النتيجة: `Run unit tests` = ok، `Build release APK` = ok، `Verify APK output` = ok، فحوص R8
+وتثبيت أصناف اللامبدا = ok. التشغيل `53191311096`، commit `d3abf70`،
+الأثر `app-standard-arm64-v8a-release-...` (id 18423240354، 59MB) و`mapping-...` (id 18422712806).
+
+درس تقني: قائمة المفاتيح المحالة للتقاعد صارت 35 مفتاحاً، ومُنظّف الاستيرادات أعمى عن
+أسماء الدوال المشغّلة (operators) والتوابع الممدودة المستوردة باسم العائل؛ الفحص الموثوق هو
+مقارنة استيرادات كل ملف معدَّل بالنسخة القديمة ثم التحقق لكل اسم محذوف على حدة.
