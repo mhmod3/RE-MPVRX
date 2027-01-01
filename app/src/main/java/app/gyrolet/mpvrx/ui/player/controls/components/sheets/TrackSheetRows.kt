@@ -63,8 +63,6 @@ import app.gyrolet.mpvrx.presentation.components.LocalOverlayStyle
 import app.gyrolet.mpvrx.ui.icons.AppIcon
 import app.gyrolet.mpvrx.ui.icons.Icon
 import app.gyrolet.mpvrx.ui.icons.Icons
-import app.gyrolet.mpvrx.ui.liquidglass.LocalPlayerGlassSurfaceActive
-import app.gyrolet.mpvrx.ui.liquidglass.playerGlassContainerColor
 import app.gyrolet.mpvrx.ui.player.TrackNode
 import app.gyrolet.mpvrx.ui.player.controls.components.tvFocusHighlight
 import app.gyrolet.mpvrx.ui.theme.AppConnectedControlShapeTokens
@@ -80,23 +78,21 @@ import app.gyrolet.mpvrx.ui.theme.connectedShape
 @Composable
 internal fun playerSheetSelectionColor(
   selected: Boolean,
-  frosted: Boolean = LocalPlayerGlassSurfaceActive.current,
 ): Color {
   val colors = MaterialTheme.colorScheme
-  if (LocalOverlayStyle.current || frosted) {
+  if (LocalOverlayStyle.current) {
     return if (selected) colors.primary.copy(alpha = 0.27f) else colors.onSurface.copy(alpha = 0.08f)
   }
   val color =
     if (selected) colors.secondaryContainer else colors.surfaceContainerHigh
-  return playerGlassContainerColor(color, selected = selected, frosted = false)
+  return color
 }
 
 @Composable
 private fun playerSheetOutlineColor(
   selected: Boolean,
-  frosted: Boolean = LocalPlayerGlassSurfaceActive.current,
 ): Color? =
-  if (LocalOverlayStyle.current || frosted) {
+  if (LocalOverlayStyle.current) {
     MaterialTheme.colorScheme.onSurface.copy(alpha = if (selected) 0.24f else 0.14f)
   } else {
     null
@@ -106,16 +102,14 @@ private fun playerSheetOutlineColor(
 @Composable
 internal fun playerSheetBorder(
   selected: Boolean,
-  frosted: Boolean = LocalPlayerGlassSurfaceActive.current,
-): BorderStroke? = playerSheetOutlineColor(selected, frosted)?.let { BorderStroke(1.dp, it) }
+): BorderStroke? = playerSheetOutlineColor(selected)?.let { BorderStroke(1.dp, it) }
 
 @Composable
 internal fun Modifier.playerSheetOutline(
   shape: Shape,
   selected: Boolean,
-  frosted: Boolean = LocalPlayerGlassSurfaceActive.current,
 ): Modifier {
-  val border = playerSheetBorder(selected, frosted)
+  val border = playerSheetBorder(selected)
   return if (border == null) this else this.border(border, shape)
 }
 
@@ -128,20 +122,19 @@ internal fun playbackFilterChipBorder(selected: Boolean, enabled: Boolean = true
 @Composable
 internal fun animatedPlayerSheetSelectionColorState(
   selected: Boolean,
-  frosted: Boolean = LocalPlayerGlassSurfaceActive.current,
   label: String = "playerOptionSelection",
   pressed: Boolean = false,
   enabled: Boolean = true,
 ): State<Color> {
   val reduceMotion = AppMotion.playerReducedMotion()
-  val baseColor = playerSheetSelectionColor(selected, frosted)
+  val baseColor = playerSheetSelectionColor(selected)
   return animateColorAsState(
     targetValue =
       if (pressed && enabled) {
         androidx.compose.ui.graphics
           .lerp(
             baseColor,
-            if (frosted) MaterialTheme.colorScheme.onSurface else MaterialTheme.colorScheme.primary,
+            MaterialTheme.colorScheme.primary,
             0.10f,
           )
       } else {
@@ -155,11 +148,10 @@ internal fun animatedPlayerSheetSelectionColorState(
 @Composable
 internal fun animatedPlayerSheetSelectionColor(
   selected: Boolean,
-  frosted: Boolean = LocalPlayerGlassSurfaceActive.current,
   label: String = "playerOptionSelection",
   pressed: Boolean = false,
   enabled: Boolean = true,
-): Color = animatedPlayerSheetSelectionColorState(selected, frosted, label, pressed, enabled).value
+): Color = animatedPlayerSheetSelectionColorState(selected, label, pressed, enabled).value
 
 /**
  * Draws the animated selection background directly in the draw phase,
@@ -169,12 +161,11 @@ internal fun animatedPlayerSheetSelectionColor(
 internal fun Modifier.animatedPlayerSheetBackground(
   selected: Boolean,
   shape: Shape = MaterialTheme.shapes.medium,
-  frosted: Boolean = LocalPlayerGlassSurfaceActive.current,
   label: String = "playerOptionSelection",
 ): Modifier {
-  val colorState = animatedPlayerSheetSelectionColorState(selected, frosted, label)
+  val colorState = animatedPlayerSheetSelectionColorState(selected, label)
   return this
-    .playerSheetOutline(shape, selected, frosted)
+    .playerSheetOutline(shape, selected)
     .clip(shape)
     .drawBehind {
       drawRect(colorState.value)
@@ -188,7 +179,7 @@ data class TrackBadge(
 
 @Composable
 internal fun trackInk(selected: Boolean): Color =
-  if (selected && !LocalOverlayStyle.current && !LocalPlayerGlassSurfaceActive.current) {
+  if (selected && !LocalOverlayStyle.current) {
     MaterialTheme.colorScheme.onSecondaryContainer
   } else {
     MaterialTheme.colorScheme.onSurface
@@ -407,10 +398,10 @@ internal fun PlayerConnectedOption(
   val color = when {
     selected -> playerSheetSelectionColor(true)
     customPreset && LocalOverlayStyle.current -> colors.tertiary.copy(alpha = 0.15f)
-    customPreset && !LocalPlayerGlassSurfaceActive.current -> colors.tertiaryContainer
+    customPreset -> colors.tertiaryContainer
     else -> playerSheetSelectionColor(false)
   }
-  val ink = if (customPreset && !selected && !LocalOverlayStyle.current && !LocalPlayerGlassSurfaceActive.current) {
+  val ink = if (customPreset && !selected && !LocalOverlayStyle.current) {
     colors.onTertiaryContainer
   } else trackInk(selected)
   Surface(

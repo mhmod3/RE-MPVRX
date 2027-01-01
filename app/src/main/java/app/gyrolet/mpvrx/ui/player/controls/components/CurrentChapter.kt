@@ -40,8 +40,6 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import app.gyrolet.mpvrx.R
-import app.gyrolet.mpvrx.ui.liquidglass.LiquidPillButton
-import app.gyrolet.mpvrx.ui.liquidglass.liquidGlassActive
 import app.gyrolet.mpvrx.ui.theme.AppShapeScale
 import app.gyrolet.mpvrx.ui.theme.controlColor
 import app.gyrolet.mpvrx.ui.theme.spacing
@@ -57,7 +55,6 @@ fun CurrentChapter(
   onLongClick: () -> Unit = {},
 ) {
   val borderless = LocalBorderlessPlayerControls.current
-  val enableLiquidGlass = liquidGlassActive() && !borderless
   val chapterContentColor = if (borderless) controlColor else playerButtonContentColor()
 
   val chapterContent: @Composable () -> Unit = {
@@ -116,35 +113,23 @@ fun CurrentChapter(
     }
   }
 
-  if (enableLiquidGlass) {
-    LiquidPillButton(
-      onClick = onClick,
-      onLongClick = onLongClick,
-      height = 45.dp,
-      modifier = modifier.widthIn(max = 220.dp),
-      horizontalPadding = MaterialTheme.spacing.medium,
-    ) {
-      chapterContent()
-    }
-  } else {
-    Surface(
-      modifier =
-        modifier
-          .height(45.dp)
-          .widthIn(max = 220.dp)
-          .clip(AppShapeScale.full)
-          .combinedClickable(
-            onClick = onClick,
-            onLongClick = onLongClick,
-            onLongClickLabel = stringResource(R.string.audiobook_add_bookmark),
-          ),
-      shape = AppShapeScale.full,
-      color = if (borderless) Color.Transparent else playerButtonContainerColor(),
-      contentColor = chapterContentColor,
-      tonalElevation = 0.dp,
-      border = if (borderless) null else BorderStroke(1.dp, playerButtonBorderColor()),
-    ) {
-      chapterContent()
-    }
+  Surface(
+    modifier =
+      modifier
+        .height(45.dp)
+        .widthIn(max = 220.dp)
+        .clip(AppShapeScale.full)
+        .combinedClickable(
+          onClick = onClick,
+          onLongClick = onLongClick,
+          onLongClickLabel = stringResource(R.string.audiobook_add_bookmark),
+        ),
+    shape = AppShapeScale.full,
+    color = if (borderless) Color.Transparent else playerButtonContainerColor(),
+    contentColor = chapterContentColor,
+    tonalElevation = 0.dp,
+    border = if (borderless) null else BorderStroke(1.dp, playerButtonBorderColor()),
+  ) {
+    chapterContent()
   }
 }

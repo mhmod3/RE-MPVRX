@@ -110,10 +110,6 @@ import androidx.compose.ui.unit.dp
 import app.gyrolet.mpvrx.R
 import app.gyrolet.mpvrx.ui.icons.AppIcon
 import app.gyrolet.mpvrx.ui.icons.Icon
-import app.gyrolet.mpvrx.ui.liquidglass.LocalKyantPlayerBackdrop
-import app.gyrolet.mpvrx.ui.liquidglass.LocalPlayerGlassSurfaceActive
-import app.gyrolet.mpvrx.ui.liquidglass.playerGlassSurface
-import app.gyrolet.mpvrx.ui.liquidglass.playerGlassSurfaceEnabled
 import app.gyrolet.mpvrx.ui.player.controls.components.rememberTvInitialFocusRequester
 import app.gyrolet.mpvrx.ui.player.controls.components.tvFocusGroup
 import app.gyrolet.mpvrx.ui.player.controls.components.tvFocusHighlight
@@ -140,7 +136,6 @@ fun PlayerSheet(
   swipeOffset: Float = 0f,
   title: String? = null,
   actions: @Composable RowScope.() -> Unit = {},
-  useFrostedGlass: Boolean = true,
   scrimAlpha: Float = 0.5f,
   dragToDismiss: Boolean = true,
   confirmDismiss: () -> Boolean = { true },
@@ -152,14 +147,11 @@ fun PlayerSheet(
   content: @Composable () -> Unit,
 ) {
   if (LocalPlaybackSheets.current) {
-    PlaybackOptions(onDismissRequest, confirmDismiss, title, subtitle, leadingIcon, modifier, customMaxWidth, actions, overlayCloseButton, useFrostedGlass, content)
+    PlaybackOptions(onDismissRequest, confirmDismiss, title, subtitle, leadingIcon, modifier, customMaxWidth, actions, overlayCloseButton, content)
     return
   }
   val window = sheetWindow()
   val television = window.television
-  val liquidGlassEnabled = playerGlassSurfaceEnabled()
-  val playerBackdrop = LocalKyantPlayerBackdrop.current
-  val isFrosted = useFrostedGlass && liquidGlassEnabled
   // TV/remote: request focus INTO the sheet content when it opens, so the D-pad can navigate/select
   // its rows instead of being trapped behind the (hidden) first-layer player controls. Ported from
   // mpvEx-TV; rememberTvInitialFocusRequester retries across the entrance animation and is TV-gated.
@@ -342,19 +334,15 @@ fun PlayerSheet(
               state = anchoredDraggableState,
               orientation = Orientation.Vertical,
               enabled = dragEnabled,
-            ).playerGlassSurface(playerBackdrop, sheetShape, baseContainerColor, enabled = isFrosted),
+            ),
         shape = sheetShape,
-        color = if (isFrosted) Color.Transparent else baseContainerColor.copy(alpha = 1f),
-        tonalElevation = if (isFrosted) 0.dp else tonalElevation,
+        color = baseContainerColor.copy(alpha = 1f),
+        tonalElevation = tonalElevation,
         border =
-          if (isFrosted) {
-            null
-          } else {
-            BorderStroke(
-              1.dp,
-              MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.28f),
-            )
-          },
+          BorderStroke(
+            1.dp,
+            MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.28f),
+          ),
       ) {
         PredictiveBackHandler(enabled = !closing && !dismissalDelivered) { events ->
           try {
@@ -368,7 +356,6 @@ fun PlayerSheet(
           settleBackPreview()
         }
         CompositionLocalProvider(
-          LocalPlayerGlassSurfaceActive provides isFrosted,
           LocalMotionPolicy provides MotionPolicy(reduceMotion = reducedMotion),
           androidx.compose.material3.LocalContentColor provides MaterialTheme.colorScheme.onSurface,
         ) {
@@ -503,12 +490,7 @@ internal fun SheetHeaderIcon(icon: AppIcon?) {
       icon,
       null,
       Modifier.size(22.dp),
-      tint =
-        if (LocalPlayerGlassSurfaceActive.current) {
-          MaterialTheme.colorScheme.onSurface
-        } else {
-          MaterialTheme.colorScheme.primary
-        },
+      tint = MaterialTheme.colorScheme.primary,
     )
   }
 }
@@ -609,12 +591,7 @@ fun PlayerSheetSectionHeader(
     Surface(
       modifier = Modifier.size(width = 4.dp, height = 24.dp),
       shape = MaterialTheme.shapes.extraSmall,
-      color =
-        if (LocalPlayerGlassSurfaceActive.current) {
-          MaterialTheme.colorScheme.onSurface
-        } else {
-          MaterialTheme.colorScheme.primary
-        },
+      color = MaterialTheme.colorScheme.primary,
       content = {},
     )
     Text(

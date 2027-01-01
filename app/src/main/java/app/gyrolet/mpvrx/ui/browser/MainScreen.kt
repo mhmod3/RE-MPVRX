@@ -108,41 +108,32 @@ import androidx.compose.ui.layout.positionInRoot
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.platform.LocalView
-import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
-import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.constrainHeight
 import androidx.compose.ui.unit.dp
-import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import app.gyrolet.mpvrx.R
 import app.gyrolet.mpvrx.preferences.AppearancePreferences
 import app.gyrolet.mpvrx.preferences.PlayerPreferences
 import app.gyrolet.mpvrx.preferences.preference.collectAsState
 import app.gyrolet.mpvrx.presentation.Screen
-import app.gyrolet.mpvrx.presentation.components.ProvideLiquidGlassBackdrop
 import app.gyrolet.mpvrx.ui.browser.fab.LocalFabTrailingInset
 import app.gyrolet.mpvrx.ui.browser.folderlist.FolderListScreen
 import app.gyrolet.mpvrx.ui.browser.networkstreaming.NetworkStreamingScreen
 import app.gyrolet.mpvrx.ui.icons.Icon
 import app.gyrolet.mpvrx.ui.icons.Icons
-import app.gyrolet.mpvrx.ui.liquidglass.drawShapeTint
-import app.gyrolet.mpvrx.ui.liquidglass.liquidGlassEffects
-import app.gyrolet.mpvrx.ui.liquidglass.rememberLiquidGlassSettings
 import app.gyrolet.mpvrx.ui.player.BackAnimationStyle
 import app.gyrolet.mpvrx.ui.player.controls.components.rememberTvInitialFocusRequester
 import app.gyrolet.mpvrx.ui.player.controls.components.tvFocusHighlight
 import app.gyrolet.mpvrx.ui.player.controls.components.tvInitialFocus
 import app.gyrolet.mpvrx.ui.theme.AppMotion
-import app.gyrolet.mpvrx.ui.theme.LocalAppBackgroundBackdrop
-import app.gyrolet.mpvrx.ui.theme.wallpaperAwareBackgroundColor
 import app.gyrolet.mpvrx.ui.tv.RegisterTvContentFocus
 import app.gyrolet.mpvrx.ui.tv.TvEdgeToEdgeScreen
 import app.gyrolet.mpvrx.ui.tv.TvFocusMemory
@@ -159,13 +150,6 @@ import app.gyrolet.mpvrx.ui.utils.clipToDisplayCorners
 import app.gyrolet.mpvrx.ui.utils.navigateTo
 import app.gyrolet.mpvrx.ui.utils.navigationDurationMillis
 import app.gyrolet.mpvrx.ui.utils.navigationTabAnimationSpec
-import com.kyant.backdrop.Backdrop
-import com.kyant.backdrop.backdrops.layerBackdrop
-import com.kyant.backdrop.backdrops.rememberCombinedBackdrop
-import com.kyant.backdrop.backdrops.rememberLayerBackdrop
-import com.kyant.backdrop.drawBackdrop
-import com.kyant.backdrop.highlight.Highlight
-import com.kyant.backdrop.shadow.Shadow
 import dev.chrisbanes.haze.HazeInput
 import dev.chrisbanes.haze.HazeProgressive
 import dev.chrisbanes.haze.HazeState
@@ -242,25 +226,8 @@ object MainScreen : Screen, TvEdgeToEdgeScreen {
     val reduceMotion = AppMotion.shouldReduceMotion()
     val showProfileTab by appearancePreferences.showProfileTab.collectAsState()
     val showNetworkTab by appearancePreferences.showNetworkTab.collectAsState()
-    val liquidGlassEnabled by appearancePreferences.liquidGlassEnabled.collectAsState()
     val legacyNavigationBar by appearancePreferences.legacyNavigationBar.collectAsState()
     val progressiveNavigationBlur by appearancePreferences.progressiveNavigationBlur.collectAsState()
-    val appBackgroundBackdrop = LocalAppBackgroundBackdrop.current
-    val backdropBackgroundColor = MaterialTheme.colorScheme.background
-    val liquidLayerBackdrop =
-      rememberLayerBackdrop {
-        // Previews or other hosts without a background capture still need an opaque source.
-        if (appBackgroundBackdrop == null) drawRect(backdropBackgroundColor)
-        drawContent()
-      }
-    // Transparent pages contain text without the wallpaper behind it. Composite the real
-    // background before blur/refraction so the original sharp text cannot show through.
-    val liquidNavigationBackdrop =
-      if (appBackgroundBackdrop != null) {
-        rememberCombinedBackdrop(appBackgroundBackdrop, liquidLayerBackdrop)
-      } else {
-        liquidLayerBackdrop
-      }
     val hideNavigationBar = NavigationBarState.shouldHideNavigationBar
     val isPermissionDenied = NavigationBarState.isPermissionDenied
     val isDualPaneFolderSelected = NavigationBarState.isDualPaneFolderSelected
@@ -321,12 +288,10 @@ object MainScreen : Screen, TvEdgeToEdgeScreen {
       onDispose {
         NavigationBarState.isNavBarVisible = false
         NavigationBarState.isDualPaneLayout = false
-        NavigationBarState.dockBackdrop = null
       }
     }
     SideEffect {
       NavigationBarState.isNavBarVisible = backStack.lastOrNull() == MainScreen && showBottomNavigation
-      NavigationBarState.dockBackdrop = liquidLayerBackdrop
       NavigationBarState.navigationBarBottomSpacing =
         if (legacyNavigationBar) 0.dp else NavigationBarState.floatingBarSpacing
     }
@@ -602,8 +567,6 @@ object MainScreen : Screen, TvEdgeToEdgeScreen {
           onTabSelected = onTabSelected,
           pagerState = pagerState,
           hazeBackdrop = navigationBackdrop,
-          kyantBackdrop = liquidNavigationBackdrop,
-          liquidGlassEnabled = liquidGlassEnabled,
           modifier = modifier,
         )
       }
@@ -642,7 +605,7 @@ object MainScreen : Screen, TvEdgeToEdgeScreen {
     // Scaffold with bottom navigation bar
     Scaffold(
       modifier = Modifier.fillMaxSize(),
-      containerColor = wallpaperAwareBackgroundColor(),
+      containerColor = MaterialTheme.colorScheme.background,
     ) { paddingValues ->
       Box(
         modifier =
@@ -656,9 +619,8 @@ object MainScreen : Screen, TvEdgeToEdgeScreen {
               Modifier
                 .fillMaxSize()
                 .padding(tvContentPadding)
-                .then(if (liquidGlassEnabled) Modifier.layerBackdrop(liquidLayerBackdrop) else Modifier)
                 .then(
-                  if (!legacyNavigationBar && (!liquidGlassEnabled || progressiveNavigationBlur)) {
+                  if (!legacyNavigationBar && progressiveNavigationBlur) {
                     Modifier.hazeSource(navigationBackdrop)
                   } else {
                     Modifier
@@ -710,9 +672,8 @@ object MainScreen : Screen, TvEdgeToEdgeScreen {
                       }
                     }
                   }.nestedScroll(NavigationBarState.navScrollConnection)
-                  .then(if (liquidGlassEnabled) Modifier.layerBackdrop(liquidLayerBackdrop) else Modifier)
-                  .then(
-                    if (!legacyNavigationBar && (!liquidGlassEnabled || progressiveNavigationBlur)) {
+                    .then(
+                    if (!legacyNavigationBar && progressiveNavigationBlur) {
                       Modifier.hazeSource(navigationBackdrop)
                     } else {
                       Modifier
@@ -751,135 +712,128 @@ object MainScreen : Screen, TvEdgeToEdgeScreen {
         }
 
         // Animated bottom navigation bar with slide animations
-        ProvideLiquidGlassBackdrop(
-          backdrop = liquidLayerBackdrop,
-          enabled = liquidGlassEnabled,
+        AnimatedVisibility(
+          visible = showBottomNavigation,
+          enter =
+            slideInVertically(
+              animationSpec = tween(duration, easing = FastOutSlowInEasing),
+              initialOffsetY = { fullHeight -> fullHeight / 2 },
+            ) + fadeIn(tween((duration * 0.82f).roundToInt())),
+          exit =
+            slideOutVertically(
+              animationSpec = tween((duration * 0.78f).roundToInt(), easing = FastOutSlowInEasing),
+              targetOffsetY = { fullHeight -> fullHeight / 2 },
+            ) + fadeOut(tween((duration * 0.62f).roundToInt())),
+          modifier =
+            Modifier
+              .fillMaxWidth()
+              .align(Alignment.BottomStart),
         ) {
-          AnimatedVisibility(
-            visible = showBottomNavigation,
-            enter =
-              slideInVertically(
-                animationSpec = tween(duration, easing = FastOutSlowInEasing),
-                initialOffsetY = { fullHeight -> fullHeight / 2 },
-              ) + fadeIn(tween((duration * 0.82f).roundToInt())),
-            exit =
-              slideOutVertically(
-                animationSpec = tween((duration * 0.78f).roundToInt(), easing = FastOutSlowInEasing),
-                targetOffsetY = { fullHeight -> fullHeight / 2 },
-              ) + fadeOut(tween((duration * 0.62f).roundToInt())),
-            modifier =
-              Modifier
-                .fillMaxWidth()
-                .align(Alignment.BottomStart),
-          ) {
-            Box(Modifier.fillMaxWidth()) {
-              Box(Modifier.matchParentSize()) {
-                // Haze only runs while its navigation surface is visible.
-                if (progressiveNavigationBlur && !legacyNavigationBar) {
-                  ProgressiveNavigationBackdrop(
-                    state = navigationBackdrop,
-                    modifier =
-                      Modifier
-                        .fillMaxHeight()
-                        .fillMaxWidth(if (isDualPaneFolderSelected && selectedTab == MainTab.HOME) 0.4f else 1f)
-                        .align(Alignment.BottomStart),
-                  )
-                }
-              }
-              BoxWithConstraints(
-                modifier =
-                  Modifier
-                    .fillMaxWidth()
-                    .windowInsetsPadding(
-                      if (legacyNavigationBar) {
-                        WindowInsets(0)
-                      } else {
-                        WindowInsets.systemBars
-                          .union(WindowInsets.displayCutout)
-                          .only(WindowInsetsSides.Horizontal + WindowInsetsSides.Bottom)
-                      },
-                    ).padding(
-                      top = 24.dp,
-                      bottom = if (legacyNavigationBar) 0.dp else NavigationBarState.floatingBarSpacing,
-                    ),
-              ) {
-                if (legacyNavigationBar) {
-                  LegacyMaterialNavigationBar(
-                    visibleTabs = navigationTabs,
-                    selectedTab = navigationSelectedTab,
-                    onTabSelected = onTabSelected,
-                    modifier = Modifier.fillMaxWidth(),
-                  )
-                } else {
-                  val canPlaceMiniPlayerBeside =
-                    isMiniPlayerVisible &&
-                      !(isDualPaneFolderSelected && selectedTab == MainTab.HOME) &&
-                      NavigationBarState.canPlaceMiniPlayerBesideNavigation(maxWidth)
-                  val horizontalMargin by animateDpAsState(
-                    targetValue =
-                      if (NavigationBarState.isMiniPlayerDocked || canPlaceMiniPlayerBeside) {
-                        NavigationBarState.floatingBarSpacing
-                      } else {
-                        NavigationBarState.navigationPillMaxMargin - 30.dp * NavigationBarState.navLabelVisibility
-                      },
-                    animationSpec = if (reduceMotion) snap() else tween(300, easing = NavigationBarEasing),
-                    label = "navigation_margin",
-                  )
-                  val centerFraction =
-                    animateFloatAsState(
-                      targetValue =
-                        when {
-                          isDualPaneFolderSelected && selectedTab == MainTab.HOME -> 0.2f
-                          NavigationBarState.isMiniPlayerDocked -> 0.5f
-                          canPlaceMiniPlayerBeside -> 0f
-                          else -> 0.5f
-                        },
-                      animationSpec =
-                        if (reduceMotion) {
-                          snap()
-                        } else {
-                          tween(navigationDurationMillis(animSpeed, 320), easing = NavigationBarEasing)
-                        },
-                      label = "pill_alignment",
-                    )
-
-                  val navModifier =
+          Box(Modifier.fillMaxWidth()) {
+            Box(Modifier.matchParentSize()) {
+              // Haze only runs while its navigation surface is visible.
+              if (progressiveNavigationBlur && !legacyNavigationBar) {
+                ProgressiveNavigationBackdrop(
+                  state = navigationBackdrop,
+                  modifier =
                     Modifier
-                      .layout { measurable, constraints ->
-                        val margin = horizontalMargin.roundToPx()
-                        val paneWidth =
-                          if (isDualPaneFolderSelected && selectedTab == MainTab.HOME) {
-                            (constraints.maxWidth * 0.4f).roundToInt()
-                          } else {
-                            constraints.maxWidth
-                          }
-                        val availableWidth = (paneWidth - margin * 2).coerceAtLeast(0)
-                        val maxNuvioWidth = minOf(NavigationBarState.navigationPillMaxWidth.roundToPx(), availableWidth)
-                        val placeable =
-                          measurable.measure(
-                            constraints.copy(minWidth = 0, maxWidth = maxNuvioWidth),
-                          )
-                        layout(constraints.maxWidth, placeable.height) {
-                          val desired =
-                            (constraints.maxWidth * centerFraction.value - placeable.width / 2f)
-                              .roundToInt()
-                          val maxStart = (paneWidth - margin - placeable.width).coerceAtLeast(margin)
-                          val start = desired.coerceIn(margin, maxStart)
-                          placeable.placeRelative(start, 0)
-                        }
-                      }
-
-                  ExpressivePillNavigationBar(
-                    visibleTabs = navigationTabs,
-                    selectedTab = navigationSelectedTab,
-                    onTabSelected = onTabSelected,
-                    pagerState = pagerState,
-                    hazeBackdrop = navigationBackdrop,
-                    kyantBackdrop = liquidNavigationBackdrop,
-                    liquidGlassEnabled = liquidGlassEnabled,
-                    modifier = navModifier,
+                      .fillMaxHeight()
+                      .fillMaxWidth(if (isDualPaneFolderSelected && selectedTab == MainTab.HOME) 0.4f else 1f)
+                      .align(Alignment.BottomStart),
+                )
+              }
+            }
+            BoxWithConstraints(
+              modifier =
+                Modifier
+                  .fillMaxWidth()
+                  .windowInsetsPadding(
+                    if (legacyNavigationBar) {
+                      WindowInsets(0)
+                    } else {
+                      WindowInsets.systemBars
+                        .union(WindowInsets.displayCutout)
+                        .only(WindowInsetsSides.Horizontal + WindowInsetsSides.Bottom)
+                    },
+                  ).padding(
+                    top = 24.dp,
+                    bottom = if (legacyNavigationBar) 0.dp else NavigationBarState.floatingBarSpacing,
+                  ),
+            ) {
+              if (legacyNavigationBar) {
+                LegacyMaterialNavigationBar(
+                  visibleTabs = navigationTabs,
+                  selectedTab = navigationSelectedTab,
+                  onTabSelected = onTabSelected,
+                  modifier = Modifier.fillMaxWidth(),
+                )
+              } else {
+                val canPlaceMiniPlayerBeside =
+                  isMiniPlayerVisible &&
+                    !(isDualPaneFolderSelected && selectedTab == MainTab.HOME) &&
+                    NavigationBarState.canPlaceMiniPlayerBesideNavigation(maxWidth)
+                val horizontalMargin by animateDpAsState(
+                  targetValue =
+                    if (NavigationBarState.isMiniPlayerDocked || canPlaceMiniPlayerBeside) {
+                      NavigationBarState.floatingBarSpacing
+                    } else {
+                      NavigationBarState.navigationPillMaxMargin - 30.dp * NavigationBarState.navLabelVisibility
+                    },
+                  animationSpec = if (reduceMotion) snap() else tween(300, easing = NavigationBarEasing),
+                  label = "navigation_margin",
+                )
+                val centerFraction =
+                  animateFloatAsState(
+                    targetValue =
+                      when {
+                        isDualPaneFolderSelected && selectedTab == MainTab.HOME -> 0.2f
+                        NavigationBarState.isMiniPlayerDocked -> 0.5f
+                        canPlaceMiniPlayerBeside -> 0f
+                        else -> 0.5f
+                      },
+                    animationSpec =
+                      if (reduceMotion) {
+                        snap()
+                      } else {
+                        tween(navigationDurationMillis(animSpeed, 320), easing = NavigationBarEasing)
+                      },
+                    label = "pill_alignment",
                   )
-                }
+
+                val navModifier =
+                  Modifier
+                    .layout { measurable, constraints ->
+                      val margin = horizontalMargin.roundToPx()
+                      val paneWidth =
+                        if (isDualPaneFolderSelected && selectedTab == MainTab.HOME) {
+                          (constraints.maxWidth * 0.4f).roundToInt()
+                        } else {
+                          constraints.maxWidth
+                        }
+                      val availableWidth = (paneWidth - margin * 2).coerceAtLeast(0)
+                      val maxNuvioWidth = minOf(NavigationBarState.navigationPillMaxWidth.roundToPx(), availableWidth)
+                      val placeable =
+                        measurable.measure(
+                          constraints.copy(minWidth = 0, maxWidth = maxNuvioWidth),
+                        )
+                      layout(constraints.maxWidth, placeable.height) {
+                        val desired =
+                          (constraints.maxWidth * centerFraction.value - placeable.width / 2f)
+                            .roundToInt()
+                        val maxStart = (paneWidth - margin - placeable.width).coerceAtLeast(margin)
+                        val start = desired.coerceIn(margin, maxStart)
+                        placeable.placeRelative(start, 0)
+                      }
+                    }
+
+                ExpressivePillNavigationBar(
+                  visibleTabs = navigationTabs,
+                  selectedTab = navigationSelectedTab,
+                  onTabSelected = onTabSelected,
+                  pagerState = pagerState,
+                  hazeBackdrop = navigationBackdrop,
+                  modifier = navModifier,
+                )
               }
             }
           }
@@ -928,12 +882,9 @@ internal fun ExpressivePillNavigationBar(
   modifier: Modifier = Modifier,
   pagerState: PagerState? = null,
   hazeBackdrop: HazeState? = null,
-  kyantBackdrop: Backdrop? = null,
-  liquidGlassEnabled: Boolean = false,
 ) {
   if (visibleTabs.isEmpty()) return
 
-  val glassSettings = rememberLiquidGlassSettings()
   val initialFocusRequester = rememberTvInitialFocusRequester(visibleTabs.isNotEmpty())
   val isRtl = LocalLayoutDirection.current == LayoutDirection.Rtl
   val selectedIndex =
@@ -1130,7 +1081,6 @@ internal fun ExpressivePillNavigationBar(
         },
       )
 
-  val renderLiquidGlass = liquidGlassEnabled && kyantBackdrop != null
   val pixelsPerDp = density.density
   val navigationMotionLayer: GraphicsLayerScope.() -> Unit = {
     val frame = motion.frame
@@ -1147,69 +1097,28 @@ internal fun ExpressivePillNavigationBar(
 
   Box(baseModifier) {
     Box(
-      Modifier.matchParentSize().then(if (renderLiquidGlass) Modifier else navigationMotionModifier),
+      Modifier.matchParentSize().then(navigationMotionModifier),
     ) {
-      if (renderLiquidGlass) {
-        Box(
-          modifier =
-            Modifier
-              .matchParentSize()
-              .drawBackdrop(
-                backdrop = checkNotNull(kyantBackdrop),
-                shape = { navigationShape },
-                effects = {
-                  liquidGlassEffects(
-                    glassSettings,
-                    8.dp.toPx(),
-                    24.dp.toPx(),
-                    24.dp.toPx(),
-                    vibrant = true,
-                  )
-                },
-                layerBlock = navigationMotionLayer,
-                highlight = {
-                  glassSettings.highlight(Highlight.Ambient.copy(alpha = 0.58f * glowStrength * (1f - dockProgress)))
-                },
-                shadow = {
-                  Shadow(
-                    radius = 8.dp,
-                    color = Color.Black.copy(alpha = 0.14f * glowStrength * (1f - dockProgress)),
-                  )
-                },
-                onDrawSurface = {
-                  drawShapeTint(navigationShape, glassSettings.surfaceColor(surfaceColor.copy(alpha = 0.34f)))
-                },
-              ).navigationGlassRim(
-                glowStrength * glassSettings.highlightStrength.coerceAtMost(1f),
-                navigationShape,
-                dockProgress,
-              ).drawWithContent {
-                drawContent()
-                drawNavigationJellyGlow(motion.frame, accentColor.copy(alpha = glowStrength))
-              },
+      Box(
+        modifier =
+          Modifier
+            .matchParentSize()
+            .clip(navigationShape)
+            .drawWithContent {
+              drawContent()
+              drawNavigationJellyGlow(motion.frame, accentColor.copy(alpha = glowStrength))
+            },
+      ) {
+        NavigationGlassSurface(
+          hazeBackdrop,
+          surfaceColor,
+          glowStrength,
+          Modifier.matchParentSize(),
+          navigationShape,
+          dockProgress,
         )
-      } else {
-        Box(
-          modifier =
-            Modifier
-              .matchParentSize()
-              .clip(navigationShape)
-              .drawWithContent {
-                drawContent()
-                drawNavigationJellyGlow(motion.frame, accentColor.copy(alpha = glowStrength))
-              },
-        ) {
-          NavigationGlassSurface(
-            hazeBackdrop,
-            surfaceColor,
-            glowStrength,
-            Modifier.matchParentSize(),
-            navigationShape,
-            dockProgress,
-          )
-        }
       }
-      Box(Modifier.matchParentSize().then(if (renderLiquidGlass) navigationMotionModifier else Modifier)) {
+      Box(Modifier.matchParentSize()) {
         Box(
           Modifier.matchParentSize().drawWithContent {
             clipPath(navigationJellyPath(motion.frame, visibleTabs.size), ClipOp.Difference) {

@@ -11,7 +11,6 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.size
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.mutableStateOf
@@ -46,27 +45,19 @@ import app.gyrolet.mpvrx.ui.player.PlaybackPhase
 import app.gyrolet.mpvrx.ui.player.PlaybackSession
 import app.gyrolet.mpvrx.ui.player.resolveUri
 import app.gyrolet.mpvrx.ui.player.PlayerViewModel
-import com.kyant.backdrop.backdrops.LayerBackdrop
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
-import com.kyant.backdrop.backdrops.layerBackdrop
-import com.kyant.backdrop.backdrops.rememberLayerBackdrop
 import org.koin.compose.koinInject
 
 /**
  * Album art for audio switched to the video layout. PlayerActivity keeps it as a window layer
  * below mpv's OSD layer, so statistics and subtitles draw on top of it.
- * [onBackdrop] receives its recording: the video layout's Liquid Glass samples that instead of
- * mpv's empty video output.
  */
 @Composable
 @Suppress("ViewModelForwarding")
-internal fun PresentationArtwork(
-  viewModel: PlayerViewModel,
-  onBackdrop: (LayerBackdrop?) -> Unit,
-) {
+internal fun PresentationArtwork(viewModel: PlayerViewModel) {
   val isAudioOnly by viewModel.isAudioOnly.collectAsStateWithLifecycle()
   val defaultAudioLayout by viewModel.defaultAudioLayout.collectAsStateWithLifecycle()
   // Artwork is the player backdrop only when the media plays without a video track.
@@ -74,16 +65,10 @@ internal fun PresentationArtwork(
 
   val session by PlaybackSession.state.collectAsStateWithLifecycle()
   val queue by PlaybackSession.queue.collectAsStateWithLifecycle()
-  val scene = rememberLayerBackdrop()
-  DisposableEffect(scene) {
-    onBackdrop(scene)
-    onDispose { onBackdrop(null) }
-  }
   key(session.generation) {
     AudioArtworkVideoBackground(
       viewModel = viewModel,
       item = session.currentItem ?: queue.currentItem,
-      modifier = Modifier.layerBackdrop(scene),
     )
   }
 }

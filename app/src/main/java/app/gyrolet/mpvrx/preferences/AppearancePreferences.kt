@@ -38,8 +38,6 @@ import app.gyrolet.mpvrx.R
 import app.gyrolet.mpvrx.preferences.preference.Preference
 import app.gyrolet.mpvrx.preferences.preference.PreferenceStore
 import app.gyrolet.mpvrx.preferences.preference.getEnum
-import app.gyrolet.mpvrx.ui.background.BackgroundType
-import app.gyrolet.mpvrx.ui.background.RandomInterval
 import app.gyrolet.mpvrx.ui.player.controls.components.rememberTvInitialFocusRequester
 import app.gyrolet.mpvrx.ui.player.controls.components.tvFocusGroup
 import app.gyrolet.mpvrx.ui.player.controls.components.tvFocusHighlight
@@ -47,62 +45,23 @@ import app.gyrolet.mpvrx.ui.player.controls.components.tvInitialFocus
 import app.gyrolet.mpvrx.ui.theme.AppTheme
 import app.gyrolet.mpvrx.ui.theme.CustomThemeDefinition
 import app.gyrolet.mpvrx.ui.theme.DarkMode
-import app.gyrolet.mpvrx.ui.theme.WallpaperScaleMode
 import app.gyrolet.mpvrx.ui.theme.spacing
 import app.gyrolet.mpvrx.utils.device.DeviceFormFactor
 import app.gyrolet.mpvrx.utils.device.DevicePerformance
 import kotlinx.collections.immutable.ImmutableList
 
-enum class LiquidGlassHighlightStyle { Component, Default, Ambient, Plain }
 
 class AppearancePreferences(
   preferenceStore: PreferenceStore,
   context: Context,
 ) {
-  companion object {
-    const val CUSTOM_WALLPAPER_URI_KEY = "custom_wallpaper_uri"
-  }
-
-  private val television = DeviceFormFactor.isTelevision(context)
-
   val darkMode = preferenceStore.getEnum("dark_mode", DarkMode.System)
   val appTheme = preferenceStore.getEnum("app_theme", AppTheme.Lavender)
   val customTheme = preferenceStore.getString("custom_theme", "")
   val selectedCustomThemeName = preferenceStore.getString("selected_custom_theme_name", "")
-  val customWallpaperUri = preferenceStore.getString(CUSTOM_WALLPAPER_URI_KEY, "")
-  val customWallpaperZoom = preferenceStore.getFloat("custom_wallpaper_zoom", 1f)
-  val customWallpaperOffsetX = preferenceStore.getFloat("custom_wallpaper_offset_x", 0f)
-  val customWallpaperOffsetY = preferenceStore.getFloat("custom_wallpaper_offset_y", 0f)
-  val customWallpaperScaleMode = preferenceStore.getEnum("custom_wallpaper_scale_mode", WallpaperScaleMode.Fit)
-  val customWallpaperBlur = preferenceStore.getFloat("custom_wallpaper_blur", 0f)
-  val customWallpaperAlpha = preferenceStore.getFloat("custom_wallpaper_alpha", 1f)
-  val customWallpaperUseColors = preferenceStore.getBoolean("custom_wallpaper_use_colors", false)
   val amoledMode = preferenceStore.getBoolean("amoled_mode", false)
   val enableBounceAnimation = preferenceStore.getBoolean("enable_bounce_animation", false)
 
-  // Opt-in: glass records the screen behind it every frame and moves player video to a TextureView.
-  val liquidGlassEnabled = preferenceStore.getBoolean("liquid_glass_enabled", false)
-  val liquidGlassInHdr = preferenceStore.getBoolean("liquid_glass_in_hdr", false)
-  val liquidGlassInVideoPlayer = preferenceStore.getBoolean("liquid_glass_in_video_player", true)
-  val liquidGlassInAudioPlayer = preferenceStore.getBoolean("liquid_glass_in_audio_player", true)
-  val liquidGlassOpacity = preferenceStore.getFloat("liquid_glass_opacity", 1f)
-  val liquidGlassBlur = preferenceStore.getFloat("liquid_glass_blur", 1f)
-  val liquidGlassRefractionHeight = preferenceStore.getFloat("liquid_glass_refraction_height", 1f)
-  val liquidGlassRefractionAmount = preferenceStore.getFloat("liquid_glass_refraction_amount", 1f)
-  val liquidGlassDepthEffect = preferenceStore.getBoolean("liquid_glass_depth_effect", false)
-  val liquidGlassChromaticAberration = preferenceStore.getBoolean("liquid_glass_chromatic_aberration", true)
-  val liquidGlassVibrancy = preferenceStore.getBoolean("liquid_glass_vibrancy", true)
-  val liquidGlassSaturation = preferenceStore.getFloat("liquid_glass_saturation", 1f)
-  val liquidGlassBrightness = preferenceStore.getFloat("liquid_glass_brightness", 0f)
-  val liquidGlassContrast = preferenceStore.getFloat("liquid_glass_contrast", 1f)
-  val liquidGlassHighlightStyle =
-    preferenceStore.getEnum(
-      "liquid_glass_highlight_style",
-      LiquidGlassHighlightStyle.Component,
-    )
-  val liquidGlassHighlightStrength = preferenceStore.getFloat("liquid_glass_highlight_strength", 1f)
-  val liquidGlassHighlightWidth = preferenceStore.getFloat("liquid_glass_highlight_width", 1f)
-  val liquidGlassHighlightBlur = preferenceStore.getFloat("liquid_glass_highlight_blur", 1f)
   val navigationBarGlow = preferenceStore.getBoolean("navigation_bar_glow", true)
   val connectedMiniPlayerNavigation = preferenceStore.getBoolean("connected_mini_player_navigation", true)
 
@@ -174,36 +133,6 @@ class AppearancePreferences(
   val showQuickPlayFab = preferenceStore.getBoolean("show_quick_play_fab", true)
   val quickPlayFabDirect = preferenceStore.getBoolean("quick_play_fab_direct", false)
 
-  // Background animation (see ui/background)
-  val backgroundType = preferenceStore.getEnum("background_type", BackgroundType.NONE)
-  val backgroundParallax = preferenceStore.getBoolean("background_parallax", true)
-  val backgroundOverWallpaper = preferenceStore.getBoolean("background_over_wallpaper", true)
-
-  // Seasonal backdrops animate behind every screen; TV boxes start without them.
-  val seasonalThemes = preferenceStore.getBoolean("seasonal_themes", !television)
-  val randomBackgroundInterval = preferenceStore.getEnum("random_background_interval", RandomInterval.EACH_LAUNCH)
-  val lastRandomBackground = preferenceStore.getString("last_random_background", "")
-  val lastRandomBackgroundDay = preferenceStore.getLong("last_random_background_day", 0L)
-
-  fun resetLiquidGlassOptions() {
-    listOf<Preference<*>>(
-      liquidGlassOpacity,
-      liquidGlassBlur,
-      liquidGlassRefractionHeight,
-      liquidGlassRefractionAmount,
-      liquidGlassDepthEffect,
-      liquidGlassChromaticAberration,
-      liquidGlassVibrancy,
-      liquidGlassSaturation,
-      liquidGlassBrightness,
-      liquidGlassContrast,
-      liquidGlassHighlightStyle,
-      liquidGlassHighlightStrength,
-      liquidGlassHighlightWidth,
-      liquidGlassHighlightBlur,
-    ).forEach { it.delete() }
-  }
-
   val topLeftControls =
     preferenceStore.getString(
       "top_left_controls",
@@ -247,12 +176,6 @@ class AppearancePreferences(
     preferenceStore.getBoolean("frame_navigation_zoom_button_migration_complete", false)
 
   init {
-    // The advanced Liquid Glass optics rely on modern Android rendering primitives. A restored
-    // preference must not re-enable the expensive glass path on Android 11 or below.
-    if (Build.VERSION.SDK_INT < Build.VERSION_CODES.S && liquidGlassEnabled.get()) {
-      liquidGlassEnabled.set(false)
-    }
-
     // Retired manually created palettes remain archived in custom_theme. Never apply them.
     if (selectedCustomThemeName.get().isNotBlank()) {
       selectedCustomThemeName.set("")

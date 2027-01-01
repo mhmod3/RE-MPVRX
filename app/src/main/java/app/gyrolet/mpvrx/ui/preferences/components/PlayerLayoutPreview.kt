@@ -48,13 +48,10 @@ import app.gyrolet.mpvrx.preferences.PlayerButton
 import app.gyrolet.mpvrx.preferences.PlayerPreferences
 import app.gyrolet.mpvrx.preferences.SeekbarStyle
 import app.gyrolet.mpvrx.preferences.preference.collectAsState
-import app.gyrolet.mpvrx.presentation.components.captureLiquidGlassBackdrop
-import app.gyrolet.mpvrx.presentation.components.rememberLiquidGlassBackdrop
 import app.gyrolet.mpvrx.ui.icons.AppIcon
 import app.gyrolet.mpvrx.ui.icons.Icon
 import app.gyrolet.mpvrx.ui.icons.Icons
 import app.gyrolet.mpvrx.ui.liquidglass.AdaptiveControlsContainer
-import app.gyrolet.mpvrx.ui.liquidglass.LocalKyantPlayerBackdrop
 import app.gyrolet.mpvrx.ui.player.controls.BottomSlot
 import app.gyrolet.mpvrx.ui.player.controls.LandscapeActionGroup
 import app.gyrolet.mpvrx.ui.player.controls.LandscapeActionSize
@@ -94,7 +91,6 @@ internal fun PlayerLayoutPreview(
   val forceDark by appearance.forceDarkPlayerButtonsBackground.collectAsState()
   val opacity by appearance.playerButtonsBackgroundOpacity.collectAsState()
   val seekbarStyle by appearance.seekbarStyle.collectAsState()
-  val glassEnabled by appearance.liquidGlassEnabled.collectAsState()
   val playbackPreference =
     if (region.isPortrait) {
       appearance.portraitPlaybackControlsPlacement
@@ -170,7 +166,6 @@ internal fun PlayerLayoutPreview(
                       preset,
                       playbackControlsPlacement,
                       playlist,
-                      glassEnabled,
                       seekbarStyle,
                       wavy,
                       sceneWidth,
@@ -205,7 +200,6 @@ private fun PreviewScene(
   preset: VideoControlsLayoutPreset,
   playbackControlsPlacement: PlaybackControlsPlacement,
   playlist: Boolean,
-  glassEnabled: Boolean,
   seekbarStyle: SeekbarStyle,
   wavy: Boolean,
   sceneWidth: Dp,
@@ -240,149 +234,146 @@ private fun PreviewScene(
   val previewLandscapeButton: @Composable (PlayerButton) -> Unit = { button ->
     PreviewIcon(button.icon, LandscapeActionSize)
   }
-  val backdrop = rememberLiquidGlassBackdrop()
   val background = Brush.linearGradient(listOf(Color(0xFF112333), Color(0xFF27434A), Color(0xFF10131D)))
   Box(Modifier.fillMaxSize()) {
-    Box(Modifier.fillMaxSize().captureLiquidGlassBackdrop(backdrop, glassEnabled).background(background))
-    CompositionLocalProvider(LocalKyantPlayerBackdrop provides backdrop.takeIf { glassEnabled }) {
+    Box(Modifier.fillMaxSize().background(background))
+    Row(
+      Modifier
+        .align(
+          Alignment.TopCenter,
+        ).fillMaxWidth()
+        .padding(horizontal = spacing.large, vertical = spacing.small),
+      verticalAlignment = Alignment.CenterVertically,
+      horizontalArrangement = Arrangement.spacedBy(spacing.small),
+    ) {
       Row(
-        Modifier
-          .align(
-            Alignment.TopCenter,
-          ).fillMaxWidth()
-          .padding(horizontal = spacing.large, vertical = spacing.small),
+        Modifier.weight(1f),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(spacing.small),
       ) {
-        Row(
-          Modifier.weight(1f),
-          verticalAlignment = Alignment.CenterVertically,
-          horizontalArrangement = Arrangement.spacedBy(spacing.small),
-        ) {
-          PreviewIcon(Icons.RoundedFilled.ArrowBack, 48.dp)
-          Text(
-            stringResource(R.string.ui_video_title),
-            color = Color.White,
-            maxLines = 1,
-            overflow = TextOverflow.Ellipsis,
-            modifier = Modifier.weight(1f),
-          )
-        }
-        if (!region.isPortrait) {
-          LandscapeActionGroup(
-            buttons = topRightButtons,
-            modifier =
-              Modifier
-                .widthIn(
-                  max =
-                    (sceneWidth - spacing.large * 2 - LandscapeActionSize - spacing.extraSmall)
-                      .coerceAtLeast(LandscapeActionSize),
-                ).then(highlightRegion(region == ControlRegion.TOP_RIGHT))
-                .fadingHorizontalScroll(rememberScrollState(), reverseScrolling = true, shadowRoom = 0.dp),
-            endAligned = true,
-            fillWidth = false,
-            renderButton = previewLandscapeButton,
-          )
-        }
-      }
-      if (playbackControlsPlacement == PlaybackControlsPlacement.Center) {
-        PreviewPlayback(
-          playlist,
-          geometry,
-          if (region.isPortrait) {
-            Modifier.align(Alignment.Center).fillMaxWidth().padding(horizontal = spacing.large)
-          } else {
-            Modifier.align(Alignment.Center)
-          },
+        PreviewIcon(Icons.RoundedFilled.ArrowBack, 48.dp)
+        Text(
+          stringResource(R.string.ui_video_title),
+          color = Color.White,
+          maxLines = 1,
+          overflow = TextOverflow.Ellipsis,
+          modifier = Modifier.weight(1f),
         )
       }
-      Column(
-        Modifier
-          .align(Alignment.BottomCenter)
-          .fillMaxWidth()
-          .padding(
-            horizontal = if (region.isPortrait) spacing.large else 0.dp,
-            // The player keeps at least this gap below its lowest row; in landscape it mirrors the
-            // header's margin from the top edge.
-            vertical = if (region.isPortrait) PortraitSectionGap else spacing.small,
-          ),
-        verticalArrangement = Arrangement.spacedBy(if (region.isPortrait) PortraitSectionGap else spacing.extraSmall),
-      ) {
-        layout.bottomToTop.asReversed().forEach { slot ->
-          when (slot) {
-            BottomSlot.Seekbar ->
-              Box(Modifier.padding(horizontal = if (region.isPortrait) 0.dp else spacing.large)) {
-                SeekbarStylePreview(seekbarStyle, useWavySeekbar = wavy)
-              }
-            BottomSlot.Playback -> {
-              if (region.isPortrait) {
-                PreviewPlayback(
-                  playlist,
-                  geometry,
-                  Modifier.fillMaxWidth(),
-                )
-              } else {
-                LandscapeControlsRow(
-                  leftButtons = bottomLeftButtons,
-                  rightButtons = bottomRightButtons,
-                  playbackWidth =
-                    if (playlist) {
-                      geometry.playPauseSize + geometry.skipButtonSize * 2 +
-                        geometry.buttonGap * 2
-                    } else {
-                      geometry.playPauseSize
-                    },
-                  modifier =
-                    Modifier.padding(
-                      horizontal = spacing.medium,
-                      vertical = if (glassEnabled) 8.dp else 0.dp,
-                    ),
-                  leftModifier = highlightRegion(region == ControlRegion.BOTTOM_LEFT),
-                  rightModifier = highlightRegion(region == ControlRegion.BOTTOM_RIGHT),
-                  renderButton = previewLandscapeButton,
-                  playbackControls = { PreviewPlayback(playlist, geometry) },
-                )
-              }
+      if (!region.isPortrait) {
+        LandscapeActionGroup(
+          buttons = topRightButtons,
+          modifier =
+            Modifier
+              .widthIn(
+                max =
+                  (sceneWidth - spacing.large * 2 - LandscapeActionSize - spacing.extraSmall)
+                    .coerceAtLeast(LandscapeActionSize),
+              ).then(highlightRegion(region == ControlRegion.TOP_RIGHT))
+              .fadingHorizontalScroll(rememberScrollState(), reverseScrolling = true, shadowRoom = 0.dp),
+          endAligned = true,
+          fillWidth = false,
+          renderButton = previewLandscapeButton,
+        )
+      }
+    }
+    if (playbackControlsPlacement == PlaybackControlsPlacement.Center) {
+      PreviewPlayback(
+        playlist,
+        geometry,
+        if (region.isPortrait) {
+          Modifier.align(Alignment.Center).fillMaxWidth().padding(horizontal = spacing.large)
+        } else {
+          Modifier.align(Alignment.Center)
+        },
+      )
+    }
+    Column(
+      Modifier
+        .align(Alignment.BottomCenter)
+        .fillMaxWidth()
+        .padding(
+          horizontal = if (region.isPortrait) spacing.large else 0.dp,
+          // The player keeps at least this gap below its lowest row; in landscape it mirrors the
+          // header's margin from the top edge.
+          vertical = if (region.isPortrait) PortraitSectionGap else spacing.small,
+        ),
+      verticalArrangement = Arrangement.spacedBy(if (region.isPortrait) PortraitSectionGap else spacing.extraSmall),
+    ) {
+      layout.bottomToTop.asReversed().forEach { slot ->
+        when (slot) {
+          BottomSlot.Seekbar ->
+            Box(Modifier.padding(horizontal = if (region.isPortrait) 0.dp else spacing.large)) {
+              SeekbarStylePreview(seekbarStyle, useWavySeekbar = wavy)
             }
-            BottomSlot.Buttons -> {
-              if (!region.isPortrait) {
-                LandscapeControlsRow(
-                  leftButtons = bottomLeftButtons,
-                  rightButtons = bottomRightButtons,
-                  playbackWidth = 0.dp,
-                  modifier = Modifier.padding(horizontal = spacing.medium),
-                  leftModifier = highlightRegion(region == ControlRegion.BOTTOM_LEFT),
-                  rightModifier = highlightRegion(region == ControlRegion.BOTTOM_RIGHT),
-                  renderButton = previewLandscapeButton,
-                  playbackControls = {},
-                )
-              } else {
-                val left = if (region.isPortrait) emptyList() else bottomLeftButtons
-                val right = if (region.isPortrait) portraitBottomButtons else bottomRightButtons
-                val actionGap = if (region.isPortrait) spacing.small else spacing.extraSmall
-                Row(
-                  Modifier.fillMaxWidth().heightIn(min = 48.dp),
-                  verticalAlignment = Alignment.CenterVertically,
-                  horizontalArrangement = Arrangement.spacedBy(spacing.smaller),
-                ) {
-                  if (left.isNotEmpty()) {
-                    PreviewButtons(
-                      left,
-                      region == ControlRegion.BOTTOM_LEFT,
-                      Modifier.weight(1f),
-                      buttonGap = actionGap,
-                    )
-                  }
-                  if (right.isNotEmpty()) {
-                    PreviewButtons(
-                      right,
-                      region == ControlRegion.BOTTOM_RIGHT || region == ControlRegion.PORTRAIT_BOTTOM,
-                      Modifier.weight(1f),
-                      endAligned = !region.isPortrait,
-                      centered = region.isPortrait,
-                      buttonGap = actionGap,
-                    )
-                  }
+          BottomSlot.Playback -> {
+            if (region.isPortrait) {
+              PreviewPlayback(
+                playlist,
+                geometry,
+                Modifier.fillMaxWidth(),
+              )
+            } else {
+              LandscapeControlsRow(
+                leftButtons = bottomLeftButtons,
+                rightButtons = bottomRightButtons,
+                playbackWidth =
+                  if (playlist) {
+                    geometry.playPauseSize + geometry.skipButtonSize * 2 +
+                      geometry.buttonGap * 2
+                  } else {
+                    geometry.playPauseSize
+                  },
+                modifier =
+                  Modifier.padding(
+                    horizontal = spacing.medium,
+                    vertical = 0.dp,
+                  ),
+                leftModifier = highlightRegion(region == ControlRegion.BOTTOM_LEFT),
+                rightModifier = highlightRegion(region == ControlRegion.BOTTOM_RIGHT),
+                renderButton = previewLandscapeButton,
+                playbackControls = { PreviewPlayback(playlist, geometry) },
+              )
+            }
+          }
+          BottomSlot.Buttons -> {
+            if (!region.isPortrait) {
+              LandscapeControlsRow(
+                leftButtons = bottomLeftButtons,
+                rightButtons = bottomRightButtons,
+                playbackWidth = 0.dp,
+                modifier = Modifier.padding(horizontal = spacing.medium),
+                leftModifier = highlightRegion(region == ControlRegion.BOTTOM_LEFT),
+                rightModifier = highlightRegion(region == ControlRegion.BOTTOM_RIGHT),
+                renderButton = previewLandscapeButton,
+                playbackControls = {},
+              )
+            } else {
+              val left = if (region.isPortrait) emptyList() else bottomLeftButtons
+              val right = if (region.isPortrait) portraitBottomButtons else bottomRightButtons
+              val actionGap = if (region.isPortrait) spacing.small else spacing.extraSmall
+              Row(
+                Modifier.fillMaxWidth().heightIn(min = 48.dp),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(spacing.smaller),
+              ) {
+                if (left.isNotEmpty()) {
+                  PreviewButtons(
+                    left,
+                    region == ControlRegion.BOTTOM_LEFT,
+                    Modifier.weight(1f),
+                    buttonGap = actionGap,
+                  )
+                }
+                if (right.isNotEmpty()) {
+                  PreviewButtons(
+                    right,
+                    region == ControlRegion.BOTTOM_RIGHT || region == ControlRegion.PORTRAIT_BOTTOM,
+                    Modifier.weight(1f),
+                    endAligned = !region.isPortrait,
+                    centered = region.isPortrait,
+                    buttonGap = actionGap,
+                  )
                 }
               }
             }

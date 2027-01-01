@@ -359,7 +359,7 @@ internal object PlayerSheetTransitions {
   }
 
   /**
-   * Replays the app's existing wallpaper recording behind a moving navigation page. [origin] is
+   * Replays the app's existing background recording behind a moving navigation page. [origin] is
    * the page's top-left in window coordinates: the recording spans the whole window while the
    * page can be inset by the system bars, so it is aligned to the page rather than requiring
    * equal sizes (a mismatch used to fall back to an opaque colour and hide the background for
@@ -430,7 +430,7 @@ internal object PlayerSheetTransitions {
           fullAnchor?.takeIf { it.capture?.isRecorded == true }
             ?: restingHandOff(mediaId)?.endpoints?.full
             ?: return null
-        // When AppWallpaperHost is active, browserBackdrop is transparent over the wallpaper; don't
+        // While the app background is recorded, browserBackdrop is transparent over it; don't
         // run the morph without both layers frozen.
         if (wallpaper != null && browserWallpaper == null) return null
         PlayerSheetEndpoints(

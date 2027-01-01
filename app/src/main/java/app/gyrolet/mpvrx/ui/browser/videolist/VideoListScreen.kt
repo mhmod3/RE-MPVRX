@@ -436,8 +436,7 @@ data class VideoListScreen(
         contentWindowInsets = FabPlacement.scaffoldInsets(),
         modifier =
           Modifier
-            .fillMaxSize()
-            ,
+            .fillMaxSize(),
         containerColor =
           MaterialTheme.colorScheme.background,
         topBar = {

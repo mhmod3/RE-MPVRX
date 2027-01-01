@@ -15,8 +15,6 @@ import android.media.AudioManager
 import android.os.Handler
 import android.os.Looper
 import android.provider.Settings
-import android.view.View
-import androidx.activity.compose.BackHandler
 import androidx.activity.compose.LocalActivity
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.core.FastOutSlowInEasing
@@ -32,10 +30,7 @@ import androidx.compose.animation.scaleOut
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.background
-import androidx.compose.foundation.basicMarquee
 import androidx.compose.foundation.clickable
-import androidx.compose.foundation.combinedClickable
-import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -70,7 +65,6 @@ import androidx.compose.material3.LocalRippleConfiguration
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
-import androidx.compose.material3.ripple
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.DisposableEffect
@@ -84,7 +78,6 @@ import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableLongStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -133,14 +126,6 @@ import app.gyrolet.mpvrx.ui.components.SwipeDismissibleToast
 import app.gyrolet.mpvrx.ui.icons.Icon
 import app.gyrolet.mpvrx.ui.icons.Icons
 import app.gyrolet.mpvrx.ui.liquidglass.AdaptiveControlsContainer
-import app.gyrolet.mpvrx.ui.liquidglass.LiquidGlassPlayerKind
-import app.gyrolet.mpvrx.ui.liquidglass.LiquidPillButton
-import app.gyrolet.mpvrx.ui.liquidglass.LocalGlassSettings
-import app.gyrolet.mpvrx.ui.liquidglass.LocalKyantPlayerBackdrop
-import app.gyrolet.mpvrx.ui.liquidglass.LocalLiquidGlassPlayerKind
-import app.gyrolet.mpvrx.ui.liquidglass.LocalPlayerHdrOutputEnabled
-import app.gyrolet.mpvrx.ui.liquidglass.LocalPlayerLiquidGlassActive
-import app.gyrolet.mpvrx.ui.liquidglass.collectGlassSettings
 import app.gyrolet.mpvrx.ui.player.ControlsAnimationStyle
 import app.gyrolet.mpvrx.ui.player.DeclaredPlaybackMediaKind
 import app.gyrolet.mpvrx.ui.player.Decoder.Companion.getDecoderFromValue
@@ -155,9 +140,6 @@ import app.gyrolet.mpvrx.ui.player.PlayerUpdates
 import app.gyrolet.mpvrx.ui.player.PlayerViewModel
 import app.gyrolet.mpvrx.ui.player.Sheets
 import app.gyrolet.mpvrx.ui.player.VideoOpenAnimationOverlay
-import app.gyrolet.mpvrx.ui.player.components.VideoGlassBackdropSource
-import app.gyrolet.mpvrx.ui.player.components.rememberVideoGlassSource
-import app.gyrolet.mpvrx.ui.player.components.rememberViewGlassSource
 import app.gyrolet.mpvrx.ui.player.controls.components.AnimatedPlayPauseIcon
 import app.gyrolet.mpvrx.ui.player.controls.components.BrightnessSlider
 import app.gyrolet.mpvrx.ui.player.controls.components.BufferingPhase
@@ -182,17 +164,12 @@ import app.gyrolet.mpvrx.ui.player.controls.components.sheets.toFixed
 import app.gyrolet.mpvrx.ui.player.controls.components.tvFocusHighlight
 import app.gyrolet.mpvrx.ui.player.controls.components.tvInitialFocus
 import app.gyrolet.mpvrx.ui.player.declaredMediaKind
-import app.gyrolet.mpvrx.ui.player.isNativeHdrSource
-import app.gyrolet.mpvrx.ui.player.shouldUseTextureRendering
 import app.gyrolet.mpvrx.ui.theme.AppMotion
 import app.gyrolet.mpvrx.ui.theme.playerRippleConfiguration
 import app.gyrolet.mpvrx.ui.theme.spacing
 import app.gyrolet.mpvrx.utils.device.DeviceFormFactor
 import app.gyrolet.mpvrx.utils.logging.Log
 import app.gyrolet.mpvrx.utils.storage.FileTypeUtils
-import com.kyant.backdrop.backdrops.LayerBackdrop
-import com.kyant.backdrop.backdrops.layerBackdrop
-import com.kyant.backdrop.backdrops.rememberLayerBackdrop
 import kotlinx.collections.immutable.persistentListOf
 import kotlinx.collections.immutable.toImmutableList
 import kotlinx.coroutines.Dispatchers
@@ -203,8 +180,6 @@ import org.koin.compose.koinInject
 import kotlin.math.abs
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.setValue
-import app.gyrolet.mpvrx.preferences.preference.minusAssign
-import app.gyrolet.mpvrx.preferences.preference.plusAssign
 
 @Suppress("CompositionLocalAllowlist")
 val LocalPlayerButtonsClickEvent = staticCompositionLocalOf { {} }
@@ -228,31 +203,15 @@ fun PlayerControls(
   onBackPress: () -> Unit,
   videoSurface: MPVView? = null,
   modifier: Modifier = Modifier,
-  artworkView: View? = null,
-  artworkBackdrop: LayerBackdrop? = null,
 ) {
   val spacing = MaterialTheme.spacing
   val isTelevision = DeviceFormFactor.isTelevision(LocalContext.current)
   val advancedPreferences = koinInject<AdvancedPreferences>()
   val appearancePreferences = koinInject<AppearancePreferences>()
   val showMediaExtensions by koinInject<BrowserPreferences>().showExtensionField.collectAsState()
-  val liquidGlassPreference by appearancePreferences.liquidGlassEnabled.collectAsState()
-  val glassInAudio by appearancePreferences.liquidGlassInAudioPlayer.collectAsState()
-  val liquidGlassInVideoPlayer by appearancePreferences.liquidGlassInVideoPlayer.collectAsState()
-  val liquidGlassInHdr by appearancePreferences.liquidGlassInHdr.collectAsState()
   val sourceGamma by PlaybackSession.propString["video-params/gamma"].collectAsStateWithLifecycle()
   val hdrOutputPreference by koinInject<DecoderPreferences>().hdrScreenOutput.collectAsState()
   val mediaCodecEmbedPreference by koinInject<DecoderPreferences>().mediaCodecEmbed.collectAsState()
-  // Glass needs the video on the Compose-recordable renderer, so this mirrors the renderer choice.
-  // When HDR output keeps the video on a native surface ("Liquid glass in HDR" off, or HDR owned by
-  // mpv.conf), every player control uses its regular form, exactly as with Liquid Glass off.
-  val videoLiquidGlass =
-    shouldUseTextureRendering(
-      liquidGlass = liquidGlassPreference && liquidGlassInVideoPlayer,
-      hdrOutput = hdrOutputPreference || isNativeHdrSource(sourceGamma),
-      liquidGlassInHdr = liquidGlassInHdr,
-      mediaCodecEmbed = mediaCodecEmbedPreference,
-    )
   val forceDarkButtonBackground by appearancePreferences.forceDarkPlayerButtonsBackground.collectAsState()
   val portraitSeekbarPlacement by appearancePreferences.portraitSeekbarPlacement.collectAsState()
   val landscapeSeekbarPlacement by appearancePreferences.landscapeSeekbarPlacement.collectAsState()
@@ -435,9 +394,6 @@ fun PlayerControls(
     }
   // The album art layer and the volume feedback follow the layout resolved here.
   LaunchedEffect(viewModel, defaultAudioPlayer) { viewModel.onDefaultPlayerLayoutResolved(defaultAudioPlayer) }
-  // Audio here shows album art from its own layer, which glass samples without a video renderer.
-  val enableLiquidGlass =
-    if (defaultAudioPlayer) liquidGlassPreference && glassInAudio else videoLiquidGlass
 
   val playerActivity = LocalActivity.current as PlayerActivity
   val configuration = LocalConfiguration.current
@@ -643,7 +599,7 @@ fun PlayerControls(
   // anchored to the frame edges whatever animation style the bars themselves use.
   val edgeVignetteAlpha by animateFloatAsState(
     if (controlsShown && !areControlsLocked && !areSlidersShown) {
-      if (enableLiquidGlass) 0.6f else 1f
+      1f
     } else {
       0f
     },
@@ -658,35 +614,6 @@ fun PlayerControls(
     label = "controls_edge_vignette",
   )
 
-  val glassSource = rememberVideoGlassSource(videoSurface)
-  val videoSurfaceReady = videoSurface?.surfaceReady?.collectAsState()?.value == true
-  val videoFrameReady = videoSurface?.textureFrameReadyState?.collectAsState()?.value == true
-  // Recreate the recorder when the source or color space changes so it cannot replay stale frames.
-  val videoBackdrop =
-    key(glassSource, isHdrOutputEnabled, liquidGlassInHdr) {
-      rememberLayerBackdrop(onDraw = { with(glassSource) { drawVideo() } })
-    }
-  // Audio has no picture in mpv's output, only the album art layer PlayerActivity shows under the
-  // OSD layer. The glass samples that recording, live, the same way as the video's GPU layer.
-  val artworkGlassSource = rememberViewGlassSource(artworkView, artworkBackdrop)
-  val artworkGlassBackdrop =
-    key(artworkGlassSource) {
-      rememberLayerBackdrop(onDraw = { with(artworkGlassSource) { drawVideo() } })
-    }
-  val activeGlassSource = if (defaultAudioPlayer) artworkGlassSource else glassSource
-  val playerKyantBackdrop =
-    if (defaultAudioPlayer) {
-      artworkGlassBackdrop.takeIf { enableLiquidGlass && artworkGlassSource.scene != null }
-    } else {
-      videoBackdrop.takeIf {
-        enableLiquidGlass &&
-          (!isHdrOutputEnabled || liquidGlassInHdr) &&
-          videoSurface?.isTextureSurface == true &&
-          videoSurfaceReady &&
-          videoFrameReady &&
-          glassSource.scene != null
-      }
-    }
 
   if (isTelevision) {
     val tvSheetShown by viewModel.sheetShown.collectAsState()
@@ -736,11 +663,7 @@ fun PlayerControls(
     }
 
     CompositionLocalProvider(
-      LocalPlayerHdrOutputEnabled provides isHdrOutputEnabled,
       LocalPlaybackSheets provides true,
-      LocalKyantPlayerBackdrop provides playerKyantBackdrop,
-      LocalPlayerLiquidGlassActive provides enableLiquidGlass,
-      LocalLiquidGlassPlayerKind provides (if (defaultAudioPlayer) LiquidGlassPlayerKind.Audio else LiquidGlassPlayerKind.Video),
       LocalForceDarkPlayerButtonsBackground provides forceDarkButtonBackground,
     ) {
       PlayerControlsContentTheme {
@@ -751,9 +674,6 @@ fun PlayerControls(
               .clipToBounds()
               .onSizeChanged { playerBounds = it },
         ) {
-          if (playerKyantBackdrop != null) {
-            VideoGlassBackdropSource(activeGlassSource, playerKyantBackdrop)
-          }
           VideoOpenAnimationOverlay(
             style = videoOpenAnim,
             speedMultiplier = animSpeed,
@@ -784,29 +704,27 @@ fun PlayerControls(
             modifier = Modifier.fillMaxSize(),
           )
 
-          CompositionLocalProvider(LocalKyantPlayerBackdrop provides playerKyantBackdrop) {
-            TvPlayerControls(
-              viewModel = viewModel,
-              controlsShown = controlsShown,
-              overlayOpen = tvSheetShown != Sheets.None || tvPanelShown != Panels.None,
-              paused = paused == true,
-              mediaTitle = mediaTitle,
-              chapterTitle = currentChapter?.let(chapters::getOrNull)?.name,
-              durationSeconds = seekbarDuration,
-              chapterStarts = if (showChapterIndicators) tvChapterStarts else emptyList(),
-              showBufferedRange = showBufferedRange,
-              hasSubtitles = true,
-              hasAudioTracks = tvAudioTracks.isNotEmpty(),
-              hasChapters = chapters.isNotEmpty(),
-              showQualityButton = showVideoQualitySelector,
-              playbackSpeed = playbackSpeed ?: 1f,
-              decoder = decoder,
-              skipSegmentLabel = currentSkippableSegment?.type?.labelRes?.let { stringResource(it) },
-              showBuffering = showBufferingIndicator,
-              autoHideMillis = playerTimeToDisappear.toLong(),
-              onOpenSheet = onOpenSheet,
-            )
-          }
+          TvPlayerControls(
+            viewModel = viewModel,
+            controlsShown = controlsShown,
+            overlayOpen = tvSheetShown != Sheets.None || tvPanelShown != Panels.None,
+            paused = paused == true,
+            mediaTitle = mediaTitle,
+            chapterTitle = currentChapter?.let(chapters::getOrNull)?.name,
+            durationSeconds = seekbarDuration,
+            chapterStarts = if (showChapterIndicators) tvChapterStarts else emptyList(),
+            showBufferedRange = showBufferedRange,
+            hasSubtitles = true,
+            hasAudioTracks = tvAudioTracks.isNotEmpty(),
+            hasChapters = chapters.isNotEmpty(),
+            showQualityButton = showVideoQualitySelector,
+            playbackSpeed = playbackSpeed ?: 1f,
+            decoder = decoder,
+            skipSegmentLabel = currentSkippableSegment?.type?.labelRes?.let { stringResource(it) },
+            showBuffering = showBufferingIndicator,
+            autoHideMillis = playerTimeToDisappear.toLong(),
+            onOpenSheet = onOpenSheet,
+          )
 
           PlayerSheets(
             viewModel = viewModel,
@@ -893,12 +811,7 @@ fun PlayerControls(
   }
 
   CompositionLocalProvider(
-    LocalGlassSettings provides if (enableLiquidGlass) collectGlassSettings(isHdrOutputEnabled) else null,
-    LocalKyantPlayerBackdrop provides playerKyantBackdrop,
-    LocalPlayerHdrOutputEnabled provides isHdrOutputEnabled,
     LocalPlaybackSheets provides true,
-    LocalPlayerLiquidGlassActive provides enableLiquidGlass,
-    LocalLiquidGlassPlayerKind provides (if (defaultAudioPlayer) LiquidGlassPlayerKind.Audio else LiquidGlassPlayerKind.Video),
     LocalForceDarkPlayerButtonsBackground provides forceDarkButtonBackground,
     LocalPlayerButtonsOpacity provides playerButtonsBackgroundOpacity.coerceIn(0f, 1f),
   ) {
@@ -934,9 +847,6 @@ fun PlayerControls(
           speedMultiplier = animSpeed,
           playbackStartedAtMs = videoOpenedAtMs,
         )
-        if (enableLiquidGlass && playerKyantBackdrop != null) {
-          VideoGlassBackdropSource(activeGlassSource, playerKyantBackdrop)
-        }
         BrightnessDimOverlay(
           viewModel = viewModel,
           modifier = Modifier.zIndex(0f),
@@ -959,7 +869,6 @@ fun PlayerControls(
         CompositionLocalProvider(
           LocalRippleConfiguration provides playerRippleConfiguration,
           LocalPlayerButtonsClickEvent provides { resetControlsTimestamp.value = System.currentTimeMillis() },
-          LocalKyantPlayerBackdrop provides playerKyantBackdrop,
           LocalForceDarkPlayerButtonsBackground provides forceDarkButtonBackground,
           LocalContentColor provides MaterialTheme.colorScheme.onSurface,
         ) {
@@ -977,7 +886,7 @@ fun PlayerControls(
                 Modifier
                   .fillMaxSize()
                   .drawBehind {
-                    if (reduceMotion && !enableLiquidGlass && transparentOverlay > 0f) {
+                    if (reduceMotion && transparentOverlay > 0f) {
                       drawRect(FullScreenScrimBrush, alpha = transparentOverlay)
                     }
                     // Only while the bars are up, and only at the edges, so the frame stays clean.
@@ -1030,7 +939,6 @@ fun PlayerControls(
               val playPauseSize = playbackGeometry.playPauseSize
               val skipButtonSize = playbackGeometry.skipButtonSize
               val playbackButtonGap = playbackGeometry.buttonGap
-              val playbackShadowRoom = if (enableLiquidGlass) PlaybackShadowRoom else 0.dp
               val fullWidthPlaybackRow = isPortrait && hasPlaylistControls
               val landscapePlaybackWidth =
                 if (hasPlaylistControls) playPauseSize + skipButtonSize * 2 + playbackButtonGap * 2 else playPauseSize
@@ -1066,41 +974,32 @@ fun PlayerControls(
                 when (slot) {
                   BottomSlot.Buttons -> buttonsHeight
                   BottomSlot.Seekbar -> measured(bottomHeights.seekbar, BottomClusterFallbackRowHeight)
-                  BottomSlot.Playback -> measured(bottomHeights.playback, playPauseSize + playbackShadowRoom * 2)
+                  BottomSlot.Playback -> measured(bottomHeights.playback, playPauseSize)
                 }
 
               // Keep the seekbar close to its controls. Bands come from remembered heights, so a
               // layer leaving the layout (buffering, volume/brightness sliders, hidden controls) moves nothing.
-              fun portraitInset(slot: BottomSlot?): Dp =
-                if (isPortrait) portraitGlassShadowRoom(slot, enableLiquidGlass) else 0.dp
 
               // The lowest visible surface rests on the bottom safe area, with no extra gap below it.
               // Its transparent glass shadow room may extend into the inset.
               val lowestBand = bottomStack.firstOrNull { bandHeight(it) > 0.dp }
-              val restingEdge = -portraitInset(lowestBand)
               // A thin or missing safe area (no navigation bar, or a hidden gesture bar that reports no
               // height) left that surface on the screen edge. It keeps a minimum gap instead: the top
               // bar's margin in landscape, so both edges match, and the section gap in portrait, where
               // the top bar sits lower to clear the cutout.
-              val lowestBandShadowRoom =
-                when {
-                  isPortrait -> portraitInset(lowestBand)
-                  lowestBand == BottomSlot.Playback -> playbackShadowRoom
-                  else -> 0.dp
-                }
               // The landscape seekbar centres its track and timers in its touch row, which already
               // keeps them that far off the edge; lifting the row as well floated it above the top bar.
               val lowestBandClearsEdge = !isPortrait && lowestBand == BottomSlot.Seekbar
               val bottomSafeArea = with(density) { bottomSafeAreaInsets.getBottom(density).toDp() }
               val minimumBottomGap = if (isPortrait) PortraitSectionGap else spacing.small
-              val visibleBottomGap = bottomSafeArea + restingEdge + lowestBandShadowRoom
-              val clusterEdge =
+              val visibleBottomGap = bottomSafeArea
+                val clusterEdge =
                 if (lowestBandClearsEdge) {
-                  restingEdge
+                  0.dp
                 } else {
-                  restingEdge + (minimumBottomGap - visibleBottomGap).coerceAtLeast(0.dp)
+                  (minimumBottomGap - visibleBottomGap).coerceAtLeast(0.dp)
                 }
-              val clusterGap = if (isPortrait) PortraitSectionGap else spacing.extraSmall
+            val clusterGap = if (isPortrait) PortraitSectionGap else spacing.extraSmall
               val bandCenters = HashMap<BottomSlot, Dp>()
               var nextBandBottom = clusterEdge
               var bottomClusterTop = clusterEdge
@@ -1108,7 +1007,6 @@ fun PlayerControls(
               for (slot in bottomStack) {
                 val height = bandHeight(slot)
                 if (height > 0.dp && isPortrait && previousVisibleSlot != null) {
-                  nextBandBottom -= portraitInset(previousVisibleSlot) + portraitInset(slot)
                 }
                 bandCenters[slot] = nextBandBottom + height / 2
                 if (height > 0.dp) {
@@ -1547,42 +1445,24 @@ fun PlayerControls(
                     blue = segmentColor.blue * 0.72f,
                     alpha = 0.96f,
                   ).asPlayerButtonBackground()
-                if (enableLiquidGlass) {
-                  LiquidPillButton(
-                    onClick = {
-                      resetControlsTimestamp.value = System.currentTimeMillis()
-                      viewModel.skipActiveSegment()
-                    },
-                    surfaceColor = segmentSurfaceColor,
-                    horizontalPadding = 16.dp,
-                    height = 40.dp,
-                  ) {
-                    Text(
-                      text = stringResource(segment.type.labelRes),
-                      style = MaterialTheme.typography.labelLarge.copy(fontWeight = FontWeight.Bold),
-                      color = segmentColor.copy(alpha = 1f),
-                    )
-                  }
-                } else {
-                  Surface(
-                    shape = RoundedCornerShape(999.dp),
-                    color = segmentSurfaceColor,
-                    border = BorderStroke(1.5.dp, segmentBorderColor),
-                    modifier =
-                      Modifier
-                        .clip(RoundedCornerShape(999.dp))
-                        .clickable {
-                          resetControlsTimestamp.value = System.currentTimeMillis()
-                          viewModel.skipActiveSegment()
-                        },
-                  ) {
-                    Text(
-                      text = stringResource(segment.type.labelRes),
-                      style = MaterialTheme.typography.labelLarge.copy(fontWeight = FontWeight.Bold),
-                      color = segmentColor.copy(alpha = 1f),
-                      modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp),
-                    )
-                  }
+                Surface(
+                  shape = RoundedCornerShape(999.dp),
+                  color = segmentSurfaceColor,
+                  border = BorderStroke(1.5.dp, segmentBorderColor),
+                  modifier =
+                    Modifier
+                      .clip(RoundedCornerShape(999.dp))
+                      .clickable {
+                        resetControlsTimestamp.value = System.currentTimeMillis()
+                        viewModel.skipActiveSegment()
+                      },
+                ) {
+                  Text(
+                    text = stringResource(segment.type.labelRes),
+                    style = MaterialTheme.typography.labelLarge.copy(fontWeight = FontWeight.Bold),
+                    color = segmentColor.copy(alpha = 1f),
+                    modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp),
+                  )
                 }
               }
 
@@ -1632,12 +1512,15 @@ fun PlayerControls(
                       bufferingState.phase == BufferingPhase.OPENING -> stringResource(R.string.player_opening_stream)
                       else -> stringResource(R.string.ui_buffering)
                     }
-                  if (enableLiquidGlass) {
-                    LiquidPillButton(
-                      onClick = {},
-                      isInteractive = false,
-                      horizontalPadding = 12.dp,
-                      height = 32.dp,
+                  Surface(
+                    shape = CircleShape,
+                    color = MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.9f),
+                    border = BorderStroke(1.dp, MaterialTheme.colorScheme.primary.copy(alpha = 0.3f)),
+                  ) {
+                    Row(
+                      modifier = Modifier.padding(horizontal = 12.dp, vertical = 4.dp),
+                      verticalAlignment = Alignment.CenterVertically,
+                      horizontalArrangement = Arrangement.spacedBy(6.dp),
                     ) {
                       Box(
                         modifier =
@@ -1649,36 +1532,9 @@ fun PlayerControls(
                       Text(
                         text = bufferText,
                         style = MaterialTheme.typography.labelMedium,
-                        color = playerButtonContentColor(),
+                        color = MaterialTheme.colorScheme.onPrimaryContainer,
                         fontWeight = FontWeight.SemiBold,
-                        maxLines = 1,
                       )
-                    }
-                  } else {
-                    Surface(
-                      shape = CircleShape,
-                      color = MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.9f),
-                      border = BorderStroke(1.dp, MaterialTheme.colorScheme.primary.copy(alpha = 0.3f)),
-                    ) {
-                      Row(
-                        modifier = Modifier.padding(horizontal = 12.dp, vertical = 4.dp),
-                        verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(6.dp),
-                      ) {
-                        Box(
-                          modifier =
-                            Modifier
-                              .size(6.dp)
-                              .clip(CircleShape)
-                              .background(MaterialTheme.colorScheme.primary),
-                        )
-                        Text(
-                          text = bufferText,
-                          style = MaterialTheme.typography.labelMedium,
-                          color = MaterialTheme.colorScheme.onPrimaryContainer,
-                          fontWeight = FontWeight.SemiBold,
-                        )
-                      }
                     }
                   }
                 }
@@ -1839,8 +1695,7 @@ fun PlayerControls(
               ) {
                 Box(
                   Modifier
-                    .onSizeChanged { if (it.height > 0) bottomHeights.playback = it.height }
-                    .padding(vertical = playbackShadowRoom),
+                    .onSizeChanged { if (it.height > 0) bottomHeights.playback = it.height },
                 ) {
                   if (!sharedLandscapeRow) {
                     playbackControls()
@@ -2371,74 +2226,6 @@ private val ControlsEdgeVignetteBrush =
     0.95f to Color.Black.copy(alpha = 0.52f),
     1.00f to Color.Black.copy(alpha = 0.58f),
   )
-
-@OptIn(ExperimentalFoundationApi::class)
-@Composable
-private fun CustomControlButton(
-  label: String,
-  liquidGlass: Boolean,
-  onClick: () -> Unit,
-  onLongClick: () -> Unit,
-) {
-  if (liquidGlass) {
-    LiquidPillButton(
-      onClick = onClick,
-      onLongClick = onLongClick,
-      height = 36.dp,
-      horizontalPadding = 12.dp,
-    ) {
-      Text(
-        text = label,
-        modifier = Modifier.basicMarquee(),
-        style = MaterialTheme.typography.labelLarge.copy(fontWeight = FontWeight.Bold),
-        maxLines = 1,
-        softWrap = false,
-      )
-    }
-  } else {
-    val buttonInteractionSource = remember { MutableInteractionSource() }
-    val hideBackground = LocalPlayerButtonsOpacity.current <= 0f
-    Surface(
-      shape = CircleShape,
-      color =
-        MaterialTheme.colorScheme.secondaryContainer
-          .copy(alpha = 0.85f)
-          .asPlayerButtonBackground(),
-      contentColor = if (hideBackground) playerButtonContentColor() else MaterialTheme.colorScheme.onSecondaryContainer,
-      border =
-        if (hideBackground) {
-          null
-        } else {
-          BorderStroke(
-            1.dp,
-            MaterialTheme.colorScheme.outline
-              .copy(alpha = 0.1f)
-              .asPlayerButtonBackground(),
-          )
-        },
-      modifier =
-        Modifier
-          .clip(CircleShape)
-          .combinedClickable(
-            interactionSource = buttonInteractionSource,
-            indication = ripple(),
-            onClick = onClick,
-            onLongClick = onLongClick,
-          ),
-    ) {
-      Text(
-        text = label,
-        modifier =
-          Modifier
-            .padding(horizontal = 12.dp, vertical = 6.dp)
-            .basicMarquee(),
-        style = MaterialTheme.typography.labelLarge.copy(fontWeight = FontWeight.Bold),
-        maxLines = 1,
-        softWrap = false,
-      )
-    }
-  }
-}
 
 /**
  * Auto-hide timer for the player controls, isolated in its own composable so per-tap writes to

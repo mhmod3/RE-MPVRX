@@ -34,7 +34,6 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.DialogProperties
-import app.gyrolet.mpvrx.ui.components.rememberPopupBlur
 import app.gyrolet.mpvrx.ui.theme.AppConnectedShapeTokens
 import app.gyrolet.mpvrx.ui.theme.ConnectedLayout
 import app.gyrolet.mpvrx.ui.theme.appDialogEnter
@@ -78,15 +77,14 @@ fun AppAlertDialog(
   val hasHeader = title != null || icon != null
   val sections = (if (hasHeader) 1 else 0) + (if (text != null) 1 else 0) + 1
   val bodyIndex = if (hasHeader) 1 else 0
-  val popupBlur = rememberPopupBlur(containerColor, shape)
-  val surfaceColor = popupBlur?.surfaceColor ?: containerColor
+  val surfaceColor = containerColor
   BasicAlertDialog(onDismissRequest = onDismissRequest, modifier = modifier, properties = properties) {
     Surface(
-      modifier = Modifier.appDialogEnter().then(popupBlur?.modifier ?: Modifier),
+      modifier = Modifier.appDialogEnter(),
       shape = shape,
       color = surfaceColor,
       border = BorderStroke(1.dp, colors.outlineVariant.copy(alpha = 0.45f)),
-      tonalElevation = if (popupBlur != null) 0.dp else tonalElevation,
+      tonalElevation = tonalElevation,
     ) {
       Column(
         modifier =

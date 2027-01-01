@@ -84,9 +84,6 @@ import app.gyrolet.mpvrx.preferences.BrowserPreferences
 import app.gyrolet.mpvrx.preferences.GesturePreferences
 import app.gyrolet.mpvrx.preferences.preference.collectAsState
 import app.gyrolet.mpvrx.presentation.Screen
-import app.gyrolet.mpvrx.presentation.components.ProvideLiquidGlassBackdrop
-import app.gyrolet.mpvrx.presentation.components.captureLiquidGlassBackdrop
-import app.gyrolet.mpvrx.presentation.components.rememberLiquidGlassBackdrop
 import app.gyrolet.mpvrx.ui.browser.LocalNavigationBarHeight
 import app.gyrolet.mpvrx.ui.browser.MainScreen
 import app.gyrolet.mpvrx.ui.browser.NavigationBarState
@@ -467,7 +464,6 @@ open class MainActivity : AppCompatActivity() {
         openUpdateSheet = false
       }
     }
-    val liquidGlassEnabled by appearancePreferences.liquidGlassEnabled.collectAsState()
     val legacyNavigationBar by appearancePreferences.legacyNavigationBar.collectAsState()
     val connectedMiniPlayerNavigation by appearancePreferences.connectedMiniPlayerNavigation.collectAsState()
 
@@ -485,7 +481,6 @@ open class MainActivity : AppCompatActivity() {
       }
 
       if (hasNavEntries) {
-        val miniPlayerBackdrop = rememberLiquidGlassBackdrop()
         var browserRootLeft by remember { mutableStateOf(0f) }
         // Nuvio-style top banner: it sits below the status bar and pushes the browser
         // down instead of opening the update sheet unasked. Tapping it opens the sheet,
@@ -603,8 +598,7 @@ open class MainActivity : AppCompatActivity() {
                 modifier =
                   Modifier
                     .fillMaxSize()
-                    .playerSheetBackdrop()
-                    .captureLiquidGlassBackdrop(miniPlayerBackdrop, liquidGlassEnabled),
+                    .playerSheetBackdrop(),
                 backStack = typedBackstack,
                 opaqueFrom = app.gyrolet.mpvrx.ui.preferences.PreferencesScreen,
                 tvSafeArea = true,
@@ -737,14 +731,9 @@ open class MainActivity : AppCompatActivity() {
                       .copy(alpha = 0.96f),
                   ),
             )
-            ProvideLiquidGlassBackdrop(
-              backdrop = NavigationBarState.dockBackdrop?.takeIf { dockFraction > 0f } ?: miniPlayerBackdrop,
-              enabled = liquidGlassEnabled,
-            ) {
-              MiniPlayer(
-                modifier = miniPlayerModifier,
-              )
-            }
+            MiniPlayer(
+              modifier = miniPlayerModifier,
+            )
             PlayerSheetTransitionOverlay(PlayerSheetDestination.MINI, Modifier.matchParentSize())
           }
         }

@@ -16,7 +16,6 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.size
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.IconButtonDefaults
-import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.SearchBarDefaults
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -28,7 +27,6 @@ import app.gyrolet.mpvrx.R
 import app.gyrolet.mpvrx.ui.components.InlineSearchBar
 import app.gyrolet.mpvrx.ui.icons.Icon
 import app.gyrolet.mpvrx.ui.icons.Icons
-import app.gyrolet.mpvrx.ui.liquidglass.LocalPlayerGlassSurfaceActive
 
 /**
  * Shared Material 3 Expressive search input for sheet lists. Filtering remains controlled by the
@@ -50,7 +48,6 @@ fun PlayerSheetSearchField(
   }
   // On a frosted player sheet the default solid SearchBar surface and its shadow fight the glass
   // material; fall back to the translucent tint the other sheet rows use.
-  val frosted = LocalPlayerGlassSurfaceActive.current
   InlineSearchBar(
     query = query,
     onQueryChange = onQueryChange,
@@ -58,9 +55,9 @@ fun PlayerSheetSearchField(
     modifier = modifier.fillMaxWidth(),
     inputFieldModifier = inputFieldModifier,
     placeholder = { Text(placeholder) },
-    containerColor = if (frosted) MaterialTheme.colorScheme.surfaceContainerLow.copy(alpha = 0.35f) else null,
-    tonalElevation = if (frosted) 0.dp else SearchBarDefaults.TonalElevation,
-    shadowElevation = if (frosted) 0.dp else SearchBarDefaults.ShadowElevation,
+    containerColor = null,
+    tonalElevation = SearchBarDefaults.TonalElevation,
+    shadowElevation = SearchBarDefaults.ShadowElevation,
     leadingIcon = {
       if (onSubmit != null) {
         IconButton(

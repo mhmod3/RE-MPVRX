@@ -55,7 +55,6 @@ import app.gyrolet.mpvrx.presentation.components.AppPickerSheet
 import app.gyrolet.mpvrx.presentation.components.PlayerSheetSearchField
 import app.gyrolet.mpvrx.ui.icons.Icon
 import app.gyrolet.mpvrx.ui.icons.Icons
-import app.gyrolet.mpvrx.ui.liquidglass.LocalPlayerGlassSurfaceActive
 import app.gyrolet.mpvrx.ui.player.controls.components.sheets.playerSheetSelectionColor
 import app.gyrolet.mpvrx.ui.theme.AppShapeScale
 import kotlinx.coroutines.CancellationException
@@ -297,11 +296,7 @@ private fun PlaylistItemCard(
     colors =
       CardDefaults.cardColors(
         containerColor =
-          if (LocalPlayerGlassSurfaceActive.current) {
-            playerSheetSelectionColor(isWorking)
-          } else {
-            MaterialTheme.colorScheme.surfaceVariant
-          },
+          MaterialTheme.colorScheme.surfaceVariant
       ),
   ) {
     Row(
@@ -358,11 +353,7 @@ private fun EmptyPlaylistsMessage(
     colors =
       CardDefaults.cardColors(
         containerColor =
-          if (LocalPlayerGlassSurfaceActive.current) {
-            playerSheetSelectionColor(false)
-          } else {
-            MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.5f)
-          },
+          MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.5f)
       ),
   ) {
     Column(

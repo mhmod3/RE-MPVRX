@@ -419,10 +419,6 @@ private fun DolbyVisionPreference(
   val policy by preferences.dolbyVisionPolicy.collectAsState()
   val mediaCodecEmbed by preferences.mediaCodecEmbed.collectAsState()
   val hwdec by preferences.tryHWDecoding.collectAsState()
-  val hdrOutput by preferences.hdrScreenOutput.collectAsState()
-  val appearance = koinInject<AppearancePreferences>()
-  val liquidGlass by appearance.liquidGlassEnabled.collectAsState()
-  val liquidGlassInHdr by appearance.liquidGlassInHdr.collectAsState()
   val configOwned = MpvConfigControlledFeatures.DOLBY_VISION.any(configOwnedOptions::contains)
   val hasDecoder = DolbyVisionDirect.hasDolbyVisionDecoder
   // FongMi's TV policy: Auto takes the best supported path (direct when a DV decoder exists,
@@ -438,8 +434,6 @@ private fun DolbyVisionPreference(
       mediaCodecEmbed -> R.string.pref_decoder_dovi_embed
       policy == DolbyVisionOutputPolicy.Automatic && !hasDecoder -> R.string.pref_decoder_dovi_no_decoder
       directRequested && !hwdec -> R.string.pref_decoder_dovi_direct_needs_hwdec
-      directRequested && shouldUseTextureRendering(liquidGlass, hdrOutput, liquidGlassInHdr, mediaCodecEmbed) ->
-        R.string.pref_decoder_dolby_vision_direct_needs_surface
       else -> null
     }
 

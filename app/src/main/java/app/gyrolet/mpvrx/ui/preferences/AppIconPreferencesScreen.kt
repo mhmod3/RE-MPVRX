@@ -90,7 +90,6 @@ import androidx.lifecycle.compose.LifecycleEventEffect
 import app.gyrolet.mpvrx.R
 import app.gyrolet.mpvrx.ui.components.ColorPickerMode
 import app.gyrolet.mpvrx.ui.components.ExpressiveColorPicker
-import app.gyrolet.mpvrx.ui.components.rememberPopupBlur
 import app.gyrolet.mpvrx.ui.icons.Icon
 import app.gyrolet.mpvrx.ui.icons.Icons
 import app.gyrolet.mpvrx.ui.theme.AppConnectedShapeTokens
@@ -326,14 +325,13 @@ object AppIconPreferencesScreen : ScrollableSettingsScreen {
     }
 
     confirming?.let { target ->
-      val popupBlur = rememberPopupBlur(AlertDialogDefaults.containerColor, AlertDialogDefaults.shape)
       AlertDialog(
         onDismissRequest = {
           confirming = null
           confirmingCustomColor = null
         },
-        modifier = popupBlur?.modifier ?: Modifier,
-        containerColor = popupBlur?.surfaceColor ?: AlertDialogDefaults.containerColor,
+        modifier = Modifier,
+        containerColor = AlertDialogDefaults.containerColor,
         title = { Text(stringResource(R.string.app_icon_confirm_title)) },
         text = {
           Text(

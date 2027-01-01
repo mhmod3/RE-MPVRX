@@ -27,7 +27,6 @@ import androidx.compose.ui.unit.dp
 import app.gyrolet.mpvrx.R
 import app.gyrolet.mpvrx.preferences.PlayerButton
 import app.gyrolet.mpvrx.ui.icons.Icons
-import app.gyrolet.mpvrx.ui.liquidglass.liquidGlassActive
 import app.gyrolet.mpvrx.ui.player.Panels
 import app.gyrolet.mpvrx.ui.player.PlayerActivity
 import app.gyrolet.mpvrx.ui.player.PlayerViewModel
@@ -112,7 +111,6 @@ internal fun BottomPlayerControlsPortrait(
   scrollTracker: ScrollInProgressTracker? = null,
 ) {
   PlayerButtonTheme {
-    val enableLiquidGlass = liquidGlassActive()
     val scrollState = rememberScrollState()
     if (scrollTracker != null) {
       TrackScrollInProgress(scrollState, scrollTracker)
@@ -124,8 +122,8 @@ internal fun BottomPlayerControlsPortrait(
           .fillMaxWidth()
           .fadingHorizontalScroll(
             scrollState,
-            shadowRoom = if (enableLiquidGlass) PortraitActionShadowRoom else 0.dp,
-          ).padding(horizontal = if (enableLiquidGlass) 8.dp else 0.dp),
+            shadowRoom = 0.dp,
+          ).padding(horizontal = 0.dp),
       horizontalArrangement =
         if (alignToEnd) {
           Arrangement.spacedBy(MaterialTheme.spacing.small, Alignment.End)

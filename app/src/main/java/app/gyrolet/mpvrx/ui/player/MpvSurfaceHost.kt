@@ -36,8 +36,6 @@ import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.platform.ComposeView
 import androidx.compose.ui.platform.ViewCompositionStrategy
 import androidx.compose.ui.viewinterop.AndroidView
-import app.gyrolet.mpvrx.preferences.MpvConfigControlledFeatures
-import app.gyrolet.mpvrx.preferences.MpvConfigOverridePolicy
 import app.gyrolet.mpvrx.ui.player.screenshot.compositeScreenshotOverlay
 import com.kyant.backdrop.backdrops.LayerBackdrop
 import com.kyant.backdrop.backdrops.layerBackdrop
@@ -49,22 +47,6 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.suspendCancellableCoroutine
 import kotlinx.coroutines.withContext
 import kotlin.coroutines.resume
-
-/**
- * HDR stays on a native SurfaceView: Android tone-maps TextureView content into the app window's
- * SDR buffer. [liquidGlassInHdr] is the user's explicit opt-in to that trade for live glass.
- * [mediaCodecEmbed] always does too: MediaCodec draws its frames straight into the SurfaceView.
- */
-internal fun shouldUseTextureRendering(
-  liquidGlass: Boolean,
-  hdrOutput: Boolean,
-  liquidGlassInHdr: Boolean,
-  mediaCodecEmbed: Boolean,
-): Boolean {
-  if (!liquidGlass || mediaCodecEmbed) return false
-  if (liquidGlassInHdr) return true
-  return !hdrOutput && !MpvConfigOverridePolicy.ownsAny(MpvConfigControlledFeatures.HDR_OUTPUT)
-}
 
 /** mpvlib 1.1.8.4+: where direct MediaCodec output (vo=mediacodec_embed) needs the video view. */
 internal const val ANDROID_VIDEO_RECT = "android-video-rect"

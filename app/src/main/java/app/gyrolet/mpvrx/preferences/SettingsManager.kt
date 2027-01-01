@@ -24,7 +24,6 @@ import app.gyrolet.mpvrx.preferences.preference.PreferenceStore
 import app.gyrolet.mpvrx.preferences.preference.defaultSharedPreferences
 import app.gyrolet.mpvrx.preferences.preference.isRetiredPreference
 import app.gyrolet.mpvrx.sync.SyncSettingsFilter
-import app.gyrolet.mpvrx.ui.theme.saveWallpaperCopy
 import app.gyrolet.mpvrx.utils.media.findChildIgnoreCase
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
@@ -292,10 +291,6 @@ class SettingsManager(
     includeDatabase: Boolean = true,
   ): ExportStats {
     val allPreferences: MutableMap<String, Any?> = preferenceStore.getAll().toMutableMap()
-    val wallpaper = allPreferences[AppearancePreferences.CUSTOM_WALLPAPER_URI_KEY] as? String
-    if (!wallpaper.isNullOrBlank() && keyFilter(AppearancePreferences.CUSTOM_WALLPAPER_URI_KEY)) {
-      allPreferences[AppearancePreferences.CUSTOM_WALLPAPER_URI_KEY] = saveWallpaperCopy(context, wallpaper)
-    }
     val serializer: XmlSerializer = Xml.newSerializer()
     serializer.setOutput(outputStream, "UTF-8")
     serializer.startDocument("UTF-8", true)
@@ -663,13 +658,9 @@ class SettingsManager(
     return key to
       when (value) {
         is String -> {
-          if (key == AppearancePreferences.CUSTOM_WALLPAPER_URI_KEY) {
-            if (value.isBlank()) value else saveWallpaperCopy(context, value)
-          } else {
-            require(value.length <= MAX_TEXT_LENGTH) { "Value is too large" }
-            require(preferenceStore.acceptsStoredText(key, value)) { "Unreadable value" }
-            value
-          }
+          require(value.length <= MAX_TEXT_LENGTH) { "Value is too large" }
+          require(preferenceStore.acceptsStoredText(key, value)) { "Unreadable value" }
+          value
         }
         is Float -> value.also { require(it.isFinite()) { "Invalid number" } }
         is Set<*> ->

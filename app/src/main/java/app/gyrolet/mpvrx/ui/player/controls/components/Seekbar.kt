@@ -58,6 +58,7 @@ import androidx.compose.runtime.withFrameMillis
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.drawWithCache
 import androidx.compose.ui.focus.focusProperties
 import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
@@ -100,10 +101,7 @@ import app.gyrolet.mpvrx.preferences.SeekbarStyle
 import app.gyrolet.mpvrx.ui.icons.Icon
 import app.gyrolet.mpvrx.ui.icons.Icons
 import app.gyrolet.mpvrx.ui.liquidglass.DampedDragAnimation
-import app.gyrolet.mpvrx.ui.liquidglass.LocalKyantPlayerBackdrop
 import app.gyrolet.mpvrx.ui.liquidglass.drawCapsuleTint
-import app.gyrolet.mpvrx.ui.liquidglass.liquidGlassEffects
-import app.gyrolet.mpvrx.ui.liquidglass.rememberLiquidGlassSettings
 import app.gyrolet.mpvrx.ui.player.SkipSegment
 import app.gyrolet.mpvrx.ui.player.SkipSegmentType
 import app.gyrolet.mpvrx.ui.player.clip.ClipEditorUiState
@@ -118,15 +116,6 @@ import app.gyrolet.mpvrx.ui.theme.ConnectedLayout
 import app.gyrolet.mpvrx.ui.theme.rememberConnectedShape
 import app.gyrolet.mpvrx.ui.theme.spacing
 import app.gyrolet.mpvrx.utils.device.DeviceFormFactor
-import com.kyant.backdrop.backdrops.layerBackdrop
-import com.kyant.backdrop.backdrops.rememberBackdrop
-import com.kyant.backdrop.backdrops.rememberCombinedBackdrop
-import com.kyant.backdrop.backdrops.rememberLayerBackdrop
-import com.kyant.backdrop.drawBackdrop
-import com.kyant.backdrop.highlight.Highlight
-import com.kyant.backdrop.shadow.InnerShadow
-import com.kyant.backdrop.shadow.Shadow
-import com.kyant.shapes.Capsule
 import androidx.compose.foundation.gestures.detectDragGestures
 import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.runtime.mutableIntStateOf
@@ -1923,7 +1912,6 @@ private fun LiquidSeekbar(
   bufferDuration: Float? = null,
   modifier: Modifier = Modifier,
 ) {
-  val glassSettings = rememberLiquidGlassSettings()
   val accentColor = primaryColor
   // Scoped only to the playback Liquid seekbar; preference sliders keep their own colors.
   val liquidThumbFilm =
@@ -1956,8 +1944,6 @@ private fun LiquidSeekbar(
   )
 
   val chapterStarts = remember(chapters) { chapters.map(Segment::start) }
-  val playerBackdrop = LocalKyantPlayerBackdrop.current
-  val trackBackdrop = rememberLayerBackdrop()
   val density = LocalDensity.current
   val isLtr = LocalLayoutDirection.current == LayoutDirection.Ltr
   val animationScope = rememberCoroutineScope()
@@ -2028,13 +2014,12 @@ private fun LiquidSeekbar(
       }
     }
 
-    // 1. The Track Layer with its own LayerBackdrop for refraction sampling
+    // 1. The playback track
     Box(
       modifier =
         Modifier
           .fillMaxWidth()
-          .height(48.dp)
-          .layerBackdrop(trackBackdrop),
+          .height(48.dp),
       contentAlignment = Alignment.Center,
     ) {
       Canvas(modifier = Modifier.fillMaxWidth().height(48.dp)) {
@@ -2092,21 +2077,9 @@ private fun LiquidSeekbar(
       }
     }
 
-    // Kyant's liquid thumb, driven by the existing Seeker interaction layer.
+    // The thumb keeps its size, position, press scale, and film colors; it simply draws them
+    // itself instead of sampling a blurred backdrop.
     val thumbWidthDp = 40.dp
-    // The pressed thumb magnifies the track. It refracts the video as well once the player exposes
-    // a sampled video layer; until then (and in the settings preview) it refracts the track alone.
-    val trackLensBackdrop =
-      rememberBackdrop(trackBackdrop) { drawBackdrop ->
-        val progress = dampedDragAnimation.pressProgress
-        val scaleX = lerp(2f / 3f, 1f, progress)
-        val scaleY = lerp(0f, 1f, progress)
-        scale(scaleX, scaleY) {
-          drawBackdrop()
-        }
-      }
-    val thumbBackdrop =
-      if (playerBackdrop != null) rememberCombinedBackdrop(playerBackdrop, trackLensBackdrop) else trackLensBackdrop
     Box(
       modifier =
         Modifier
@@ -2118,59 +2091,23 @@ private fun LiquidSeekbar(
               (trackWidthPx * playedFractionNow())
                 .coerceIn(minCenterPx, trackWidthPx - minCenterPx)
             translationX = (safeCenterPx - thumbWidthPx / 2f) * if (isLtr) 1f else -1f
-          }.drawBackdrop(
-            backdrop = thumbBackdrop,
-            shape = { Capsule() },
-            effects = {
-              val progress = dampedDragAnimation.pressProgress
-              liquidGlassEffects(
-                glassSettings,
-                with(density) { 8.dp.toPx() * (1f - progress) },
-                with(density) { 10.dp.toPx() * progress },
-                with(density) { 14.dp.toPx() * progress },
+            scaleX = dampedDragAnimation.scaleX
+            scaleY = dampedDragAnimation.scaleY
+            val velocity = dampedDragAnimation.velocity / 10f
+            scaleX /= 1f - (velocity * 0.75f).fastCoerceIn(-0.2f, 0.2f)
+            scaleY *= 1f - (velocity * 0.25f).fastCoerceIn(-0.2f, 0.2f)
+          }
+          .drawWithCache {
+            val progress = dampedDragAnimation.pressProgress.coerceIn(0f, 1f)
+            val film =
+              androidx.compose.ui.graphics.lerp(
+                Color.White,
+                liquidThumbFilm.copy(alpha = 0.72f - 0.28f * progress),
+                progress,
               )
-            },
-            highlight = {
-              val progress = dampedDragAnimation.pressProgress
-              glassSettings.highlight(
-                Highlight.Ambient.copy(
-                  width = Highlight.Ambient.width / 1.5f,
-                  blurRadius = Highlight.Ambient.blurRadius / 1.5f,
-                  alpha = progress,
-                ),
-              )
-            },
-            shadow = {
-              Shadow(
-                radius = 4.dp,
-                color = Color.Black.copy(alpha = 0.05f),
-              )
-            },
-            innerShadow = {
-              val progress = dampedDragAnimation.pressProgress
-              InnerShadow(
-                radius = 4.dp * progress,
-                alpha = progress,
-              )
-            },
-            layerBlock = {
-              scaleX = dampedDragAnimation.scaleX
-              scaleY = dampedDragAnimation.scaleY
-              val velocity = dampedDragAnimation.velocity / 10f
-              scaleX /= 1f - (velocity * 0.75f).fastCoerceIn(-0.2f, 0.2f)
-              scaleY *= 1f - (velocity * 0.25f).fastCoerceIn(-0.2f, 0.2f)
-            },
-            onDrawSurface = {
-              val progress = dampedDragAnimation.pressProgress
-              val film =
-                androidx.compose.ui.graphics.lerp(
-                  Color.White,
-                  liquidThumbFilm.copy(alpha = 0.72f - 0.28f * progress),
-                  progress.coerceIn(0f, 1f),
-                )
-              drawCapsuleTint(glassSettings.surfaceColor(film))
-            },
-          ).size(thumbWidthDp, 24.dp),
+            onDrawWithContent { drawCapsuleTint(film) }
+          }
+          .size(thumbWidthDp, 24.dp),
     )
   }
 }
