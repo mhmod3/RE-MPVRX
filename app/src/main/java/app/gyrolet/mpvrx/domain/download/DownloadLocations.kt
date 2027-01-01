@@ -90,16 +90,6 @@ class DownloadLocations(
 
   fun torrentsDir(title: String): File = subDir(subDir(root(), "Torrents"), sanitizeName(title))
 
-  fun jellyfinMovieDir(title: String): File = subDir(subDir(root(), "Jellyfin"), sanitizeName(title))
-
-  fun jellyfinSeasonDir(
-    seriesName: String,
-    seasonNumber: Int?,
-  ): File {
-    val seriesDir = subDir(subDir(root(), "Jellyfin"), sanitizeName(seriesName))
-    return if (seasonNumber != null) subDir(seriesDir, "Season %02d".format(seasonNumber)) else seriesDir
-  }
-
   private fun subDir(
     parent: File,
     name: String,

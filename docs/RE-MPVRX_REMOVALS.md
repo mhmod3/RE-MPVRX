@@ -261,3 +261,58 @@ substitutions were checked one by one: each keeps the exact behaviour the
 condition had for non-audiobook media (the feature was never active for them), so
 they are inert leftovers rather than regressions. The removals themselves are
 *not* reverted — the audiobook feature stays gone.
+
+## Jellyfin, Seerr, Navidrome and the Music tab
+
+Scope agreed for this pass: **Jellyfin, Seerr and Navidrome only**. Xtream/IPTV, DLNA/UPnP and
+SMB/FTP/WebDAV browsing stay, so `domain/network`, `data/network` and the network-streaming browser
+are untouched apart from the metadata fallback described below.
+
+**Removed (49 files).** `data/jellyfin`, `data/navidrome`, `domain/jellyfin`, `domain/navidrome`,
+`domain/seerr`, the three repositories (`JellyfinRepository`, `NavidromeRepository`,
+`SeerrRepository`), `preferences/SeerrPreferences`, `preferences/MediaServerPreferences` (which held
+`MusicSourceProvider`), the `JellyfinServer*`/`NavidromeServer*` DAOs and entities,
+`utils/media/JellyfinSessionReporter`, `ui/browser/jellyfin` including its `seerr/` subtree,
+`ui/browser/navidrome`, `ui/browser/music` (the music source dropdown and shared rows),
+`ui/preferences/MediaServersPreferencesScreen`, the Jellyfin metadata unit test, the
+`ic_jellyfin`/`ic_navidrome`/`ic_seerr_logo` drawables and `Icons.Jellyfin`/`Icons.Seerr`.
+
+**Music bottom tab.** `MainScreen.MainTab` is now `HOME, NETWORK, PROFILE`: `MUSIC` and `JELLYFIN`
+are gone with their `show_music_tab`/`show_jellyfin_tab` switches, the reorderable navigation
+preferences, the browser preview, the tab labels and icons, and the tab-content branches. The default
+`bottom_navigation_tab_order` is `HOME, NETWORK, PROFILE`; the stored order is filtered through that
+list when it is read, so an existing installation that had `MUSIC`/`JELLYFIN` in it simply loses
+those entries instead of needing a stored-value migration.
+
+**Call sites.** `MainScreen` no longer builds the Jellyfin/Navidrome view models or the music-source
+lookup; `PlayerActivity` lost the Jellyfin playback-session reporter (start/progress/stop plus its
+10-second loop) and the `isJellyfinLaunchSource` guard, which only ever suppressed recently-played
+rows for streams this build cannot produce; `PlaybackFavorites` keeps local playlist favorites and
+drops the media-server star mirroring (server lookup, refresh throttle, update channel);
+`AddToPlaylistViewModel` and its dialog lose the `isJellyfin` mode; `BrowserSortDialogs` loses
+`JellyfinSortDialog` and `MusicSortDialog` (the enums they keyed on lived in `MusicModels.kt` and are
+gone, and no caller remains); `NetworkStreamingViewModel` loses its Jellyfin artwork fallback, so a
+torrent title that TMDB/Wyzie cannot resolve now simply keeps the plain name; `ThumbnailRepository`
+loses the Jellyfin image-URL builder and the HTTP fetch that only served it;
+`AppDownloadManager` loses the Jellyfin duplicate/completed lookups; `DownloadLocations` loses the
+`Jellyfin/` directory helpers; `PlayerViewModel` loses `currentJellyfinVideoSource`, so downloading a
+selected quality goes through yt-dlp as before; the settings search index drops the media-server
+entries, rows and anchors.
+
+**Database (version 36 → 37).** `MIGRATION_36_37` drops `jellyfin_servers` and `navidrome_servers`.
+The three nullable `jellyfinServerId`/`jellyfinItemId`/`jellyfinSeriesName` columns on
+`download_items` and their entity fields stay on purpose: downloads made by an older build still
+carry values, and dropping them would rewrite the largest table for no visible gain. The historical
+migrations that *created* those tables also stay, because they belong to upgrade paths from much
+older versions and `MIGRATION_36_37` drops the tables for anyone arriving through them.
+
+**Settings backup/sync.** Every key whose feature left (music source provider, Jellyfin/Navidrome
+view and sort keys, the two tab switches, the ten `seerr_*` account keys) is listed in
+`RETIRED_PREFERENCE_KEYS` next to `LEGACY_CLIPBOARD_LINK_KEY`, so a backup file written by an older
+build cannot restore state nothing reads — including Seerr account data for a login this build has no
+way to use.
+
+**CI.** The build now runs `./gradlew testStandardDebugUnitTest` before assembling the APK and turns
+failures into annotations. Tests had never run in CI, which is how `LyricsViewportFocusTest` kept
+compiling against `lyricsViewportFocusIndex` after PR #19 removed that symbol from every main source
+file; the orphaned test is deleted here.

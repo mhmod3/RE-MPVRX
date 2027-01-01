@@ -415,12 +415,6 @@ object PreferencesScreen : ScrollableSettingsScreen {
               null
             },
             SettingsDestination(
-              title = stringResource(R.string.pref_media_servers_title),
-              summary = stringResource(R.string.pref_media_servers_summary),
-              icon = Icons.RoundedFilled.BringYourOwnIp,
-              screen = MediaServersPreferencesScreen,
-            ),
-            SettingsDestination(
               title =
                 stringResource(
                   if (television) R.string.remote_settings_title_tv else R.string.remote_settings_title_phone,

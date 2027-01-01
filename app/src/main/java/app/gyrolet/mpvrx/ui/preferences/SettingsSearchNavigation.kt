@@ -257,14 +257,6 @@ private val settingsSearchListAnchors: Map<Screen, List<SettingsSearchListAnchor
         SettingsSearchListAnchor(titleRes = R.string.pref_debug_log_size_title, itemIndex = 10),
         SettingsSearchListAnchor(titleRes = R.string.pref_advanced_dump_logs_title, itemIndex = 10),
       ),
-    MediaServersPreferencesScreen to
-      listOf(
-        SettingsSearchListAnchor(titleRes = R.string.pref_media_servers_title, itemIndex = 0),
-        SettingsSearchListAnchor(titleRes = R.string.pref_jellyfin_server_management, itemIndex = 1),
-        SettingsSearchListAnchor(titleRes = R.string.pref_seerr_server_management, itemIndex = 3),
-        SettingsSearchListAnchor(titleRes = R.string.pref_navidrome_title, itemIndex = 5),
-        SettingsSearchListAnchor(titleRes = R.string.pref_audiobookshelf_title, itemIndex = 7),
-      ),
     NetworkConfigurationPreferencesScreen to
       listOf(
         SettingsSearchListAnchor(titleRes = R.string.ui_yt_dlp_manager, itemIndex = 0),

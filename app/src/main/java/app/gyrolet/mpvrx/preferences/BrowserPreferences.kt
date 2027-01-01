@@ -12,9 +12,6 @@ package app.gyrolet.mpvrx.preferences
 import app.gyrolet.mpvrx.preferences.preference.Preference
 import app.gyrolet.mpvrx.preferences.preference.PreferenceStore
 import app.gyrolet.mpvrx.preferences.preference.getEnum
-import app.gyrolet.mpvrx.ui.browser.music.MusicSortField
-import app.gyrolet.mpvrx.ui.browser.music.MusicSortOrder
-import app.gyrolet.mpvrx.ui.browser.music.MusicViewMode
 import app.gyrolet.mpvrx.utils.device.DeviceFormFactor
 
 /**
@@ -52,7 +49,6 @@ class BrowserPreferences(
   companion object {
     internal const val ONBOARDING_COMPLETED_KEY = "onboarding_completed"
     internal const val SUGGEST_CLIPBOARD_LINKS_KEY = "suggest_clipboard_links"
-    internal const val JELLYFIN_LAST_SERVER_ID_KEY = "jellyfin_last_server_id"
     internal const val DEFAULT_VIDEO_SWIPE_ZONE_PERCENT = 25
     internal val VIDEO_SWIPE_ZONE_RANGE = 1..50
   }
@@ -135,9 +131,6 @@ class BrowserPreferences(
     BrowserPageViewPreferences(preferenceStore, "playlist_item", thumbnailsByDefault = !television)
 
   // Music view mode and sorting preferences
-  val musicViewMode = preferenceStore.getEnum("music_view_mode", MusicViewMode.GRID)
-  val musicSortField = preferenceStore.getEnum("music_sort_field", MusicSortField.TITLE)
-  val musicSortOrder = preferenceStore.getEnum("music_sort_order", MusicSortOrder.ASCENDING)
 
   // Audiobook view mode and sorting preferences
   val audiobookSortType = preferenceStore.getEnum("audiobook_sort_type", AudiobookSortType.Title)
@@ -149,14 +142,6 @@ class BrowserPreferences(
   val networkSortOrder = preferenceStore.getEnum("network_sort_order", SortOrder.Ascending)
   val networkLayoutMode = preferenceStore.getEnum("network_layout_mode", MediaLayoutMode.LIST)
   // A local Room row ID, not a portable setting or credential.
-  val jellyfinLastServerId = preferenceStore.getLong(JELLYFIN_LAST_SERVER_ID_KEY, 0L)
-  val jellyfinLayoutMode = preferenceStore.getEnum("jellyfin_layout_mode", MediaLayoutMode.GRID)
-  val jellyfinMusicViewMode = preferenceStore.getEnum("jellyfin_music_view_mode", MusicViewMode.GRID)
-  val jellyfinMusicSortField = preferenceStore.getEnum("jellyfin_music_sort_field", MusicSortField.TITLE)
-  val jellyfinMusicSortOrder = preferenceStore.getEnum("jellyfin_music_sort_order", MusicSortOrder.ASCENDING)
-  val navidromeViewMode = preferenceStore.getEnum("navidrome_view_mode", MusicViewMode.GRID)
-  val navidromeSortField = preferenceStore.getEnum("navidrome_sort_field", MusicSortField.TITLE)
-  val navidromeSortOrder = preferenceStore.getEnum("navidrome_sort_order", MusicSortOrder.ASCENDING)
 
   val folderViewMode = preferenceStore.getEnum("folder_view_mode", FolderViewMode.AlbumView)
   val dualPaneForTablet = preferenceStore.getBoolean("dual_pane_for_tablet", true)

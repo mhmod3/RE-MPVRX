@@ -16,7 +16,6 @@ import androidx.lifecycle.ViewModelProvider
 import androidx.lifecycle.viewModelScope
 import androidx.lifecycle.viewmodel.initializer
 import androidx.lifecycle.viewmodel.viewModelFactory
-import app.gyrolet.mpvrx.data.jellyfin.JellyfinClient
 import app.gyrolet.mpvrx.database.entities.NetworkStreamEntryEntity
 import app.gyrolet.mpvrx.database.repository.NetworkStreamEntryRepository
 import app.gyrolet.mpvrx.domain.network.ConnectionStatus
@@ -24,7 +23,6 @@ import app.gyrolet.mpvrx.domain.network.NetworkConnection
 import app.gyrolet.mpvrx.domain.torrent.isTorrentSource
 import app.gyrolet.mpvrx.domain.torrent.parseMagnet
 import app.gyrolet.mpvrx.preferences.NetworkBookmarkPreferences
-import app.gyrolet.mpvrx.repository.JellyfinRepository
 import app.gyrolet.mpvrx.repository.NetworkRepository
 import app.gyrolet.mpvrx.repository.wyzie.WyzieSearchRepository
 import app.gyrolet.mpvrx.repository.wyzie.WyzieTmdbResult
@@ -81,7 +79,6 @@ class NetworkStreamingViewModel(
   private val repository: NetworkRepository by inject()
   private val streamEntryRepository: NetworkStreamEntryRepository by inject()
   private val wyzieSearchRepository: WyzieSearchRepository by inject()
-  private val jellyfinRepository: JellyfinRepository by inject()
   private val bookmarkPreferences: NetworkBookmarkPreferences by inject()
 
   private val enrichmentAttempts = mutableMapOf<String, Long>()
@@ -260,66 +257,6 @@ class NetworkStreamingViewModel(
           mediaType = match.mediaType,
         )
         return@launch
-      }
-
-      // TMDB/Wyzie came back empty — fall back to any connected Jellyfin server's own
-      // library metadata (poster/backdrop/overview) if the title matches something there.
-      tryJellyfinArtworkFallback(infoHash, group.title, queryCandidates)
-    }
-  }
-
-  /** Fallback artwork/metadata source: search the user's connected Jellyfin servers by title. */
-  private suspend fun tryJellyfinArtworkFallback(
-    infoHash: String,
-    fallbackTitle: String,
-    queryCandidates: List<String>,
-  ) {
-    val servers = runCatching { jellyfinRepository.allServers.first() }.getOrNull().orEmpty()
-    if (servers.isEmpty()) return
-
-    for (server in servers) {
-      for (query in queryCandidates) {
-        val page =
-          jellyfinRepository
-            .getItems(
-              server = server,
-              searchTerm = query,
-              includeItemTypes = "Movie,Series",
-              limit = 5,
-            ).getOrNull()
-        val jellyfinMatch = page?.items?.firstOrNull() ?: continue
-
-        val poster =
-          JellyfinClient.getImageUrl(
-            serverUrl = server.serverUrl,
-            itemId = jellyfinMatch.id,
-            imageTag = jellyfinMatch.primaryImageTag,
-            maxWidth = 500,
-            token = server.accessToken,
-          )
-        val backdrop =
-          JellyfinClient.getBackdropUrl(
-            serverUrl = server.serverUrl,
-            itemId = jellyfinMatch.id,
-            imageTag = jellyfinMatch.backdropImageTag,
-            maxWidth = 1280,
-            token = server.accessToken,
-          )
-
-        streamEntryRepository.updateTorrentArtwork(
-          infoHash = infoHash,
-          title = jellyfinMatch.name.takeIf(String::isNotBlank) ?: fallbackTitle,
-          posterUrl = poster,
-          backdropUrl = backdrop,
-          overview = jellyfinMatch.overview?.take(MAX_DESCRIPTION_LENGTH),
-          releaseYear = jellyfinMatch.productionYear?.toString(),
-          mediaType = if (jellyfinMatch.isSeries) "tv" else "movie",
-        )
-        Log.d(
-          ENRICHMENT_TAG,
-          "artwork fallback (jellyfin) raw=\"$fallbackTitle\" query=\"$query\" match=\"${jellyfinMatch.name}\"",
-        )
-        return
       }
     }
   }

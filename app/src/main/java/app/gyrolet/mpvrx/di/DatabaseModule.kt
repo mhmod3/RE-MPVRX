@@ -1127,6 +1127,19 @@ val MIGRATION_34_35 =
  * with every row preserved. The drop order follows the foreign-key chain (chapters -> tracks
  * -> audiobooks), and the bookmark table is rebuilt before any of them go away.
  */
+/**
+ * Drops the media-server tables with the Jellyfin and Navidrome browsing removed. The three
+ * nullable jellyfin* columns on download_items stay: they hold data for downloads made before the
+ * removal and dropping them would rewrite a large table for no user-visible gain.
+ */
+val MIGRATION_36_37 =
+  object : Migration(36, 37) {
+    override fun migrate(db: SupportSQLiteDatabase) {
+      db.execSQL("DROP TABLE IF EXISTS `jellyfin_servers`")
+      db.execSQL("DROP TABLE IF EXISTS `navidrome_servers`")
+    }
+  }
+
 val MIGRATION_35_36 =
   object : Migration(35, 36) {
     override fun migrate(db: SupportSQLiteDatabase) {
@@ -1226,6 +1239,7 @@ val DatabaseModule =
           MIGRATION_33_34,
           MIGRATION_34_35,
           MIGRATION_35_36,
+          MIGRATION_36_37,
         ).build()
     }
 
@@ -1313,39 +1327,4 @@ val DatabaseModule =
       )
     }
 
-    single {
-      get<MpvRxDatabase>().jellyfinServerDao()
-    }
-
-    single {
-      app.gyrolet.mpvrx.data.jellyfin.JellyfinClient(
-        httpClient = get(),
-        json = get(),
-      )
-    }
-
-    single {
-      app.gyrolet.mpvrx.repository.JellyfinRepository(
-        dao = get(),
-        client = get(),
-      )
-    }
-
-    single {
-      get<MpvRxDatabase>().navidromeServerDao()
-    }
-
-    single {
-      app.gyrolet.mpvrx.data.navidrome.NavidromeClient(
-        httpClient = get(),
-        json = get(),
-      )
-    }
-
-    single {
-      app.gyrolet.mpvrx.repository.NavidromeRepository(
-        dao = get(),
-        client = get(),
-      )
-    }
   }

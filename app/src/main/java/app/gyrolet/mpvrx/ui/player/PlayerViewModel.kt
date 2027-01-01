@@ -669,11 +669,10 @@ class PlayerViewModel(
     val formatSelector: String? = null,
     val mergeSeparateStreams: Boolean = false,
     val headers: Map<String, String> = emptyMap(),
-    val jellyfinItemId: String? = null,
     val fileExtension: String = "mkv",
   )
 
-  fun canDownloadCurrentVideoQuality(): Boolean = currentYouTubeSource() != null || currentJellyfinVideoSource() != null
+  fun canDownloadCurrentVideoQuality(): Boolean = currentYouTubeSource() != null
 
   fun qualityDownloadRequest(track: TrackNode): QualityDownloadRequest? {
     val itemTitle =
@@ -681,19 +680,6 @@ class PlayerViewModel(
         ?.title
         ?.trim()
         ?.takeIf(String::isNotBlank)
-    val jellyfinSource = currentJellyfinVideoSource()
-    if (jellyfinSource != null) {
-      val qualityLabel = videoQualityLabel(track)
-      val baseTitle = itemTitle ?: "Jellyfin"
-      return QualityDownloadRequest(
-        sourceUrl = jellyfinSource.sourceUrl,
-        title = if (qualityLabel.isBlank()) baseTitle else "$qualityLabel - $baseTitle",
-        headers = jellyfinSource.headers,
-        jellyfinItemId = jellyfinSource.itemId,
-        fileExtension = currentVideoContainerExtension(),
-      )
-    }
-
     val sourceUrl = currentYouTubeSource() ?: return null
     val selectedAudio =
       pairedYtdlTrack(track, TrackNode::isAudio)
@@ -727,30 +713,6 @@ class PlayerViewModel(
         ?.uppercase(Locale.ROOT)
         ?.let(::add)
     }.joinToString(" ")
-
-  private data class JellyfinVideoSource(
-    val sourceUrl: String,
-    val headers: Map<String, String>,
-    val itemId: String,
-  )
-
-  private fun currentJellyfinVideoSource(): JellyfinVideoSource? {
-    val item = PlaybackSession.state.value.currentItem ?: return null
-    val sourceUrl = item.playableUri.trim().takeIf(String::isNotBlank) ?: return null
-    val uri = runCatching { Uri.parse(sourceUrl) }.getOrNull() ?: return null
-    val videoSegmentIndex = uri.pathSegments.indexOfFirst { it.equals("Videos", ignoreCase = true) }
-    val itemId = uri.pathSegments.getOrNull(videoSegmentIndex + 1)?.takeIf(String::isNotBlank) ?: return null
-    val isStaticStream =
-      runCatching { uri.getQueryParameter("static")?.equals("true", ignoreCase = true) }.getOrNull() == true
-    val hasAuthentication =
-      item.headers.any { (name, value) -> name.equals("X-Emby-Token", ignoreCase = true) && value.isNotBlank() } ||
-        runCatching { !uri.getQueryParameter("api_key").isNullOrBlank() }.getOrDefault(false)
-    return if (videoSegmentIndex >= 0 && isStaticStream && hasAuthentication) {
-      JellyfinVideoSource(sourceUrl = sourceUrl, headers = item.headers, itemId = itemId)
-    } else {
-      null
-    }
-  }
 
   private fun currentVideoContainerExtension(): String {
     val format = PlaybackSession.getPropertyString("file-format")?.lowercase(Locale.ROOT).orEmpty()

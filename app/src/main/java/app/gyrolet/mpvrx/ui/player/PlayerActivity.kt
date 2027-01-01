@@ -116,7 +116,6 @@ import app.gyrolet.mpvrx.utils.device.appUiScaleOverrideConfiguration
 import app.gyrolet.mpvrx.utils.history.RecentlyPlayedOps
 import app.gyrolet.mpvrx.utils.logging.Log
 import app.gyrolet.mpvrx.utils.media.HttpUtils
-import app.gyrolet.mpvrx.utils.media.JellyfinSessionReporter
 import app.gyrolet.mpvrx.utils.media.M3UParseResult
 import app.gyrolet.mpvrx.utils.media.M3UParser
 import app.gyrolet.mpvrx.utils.media.MediaUtils
@@ -493,8 +492,6 @@ class PlayerActivity :
   // On older Android versions, LifecycleRegistry publishes STARTED after onStart returns.
   private var playbackActivityStarted = false
   private var rendererRecoveryWakeLock: PowerManager.WakeLock? = null
-  private var jellyfinSessionReporter: JellyfinSessionReporter? = null
-  private var jellyfinProgressJob: Job? = null
   private val screenUnlockPlaybackController = ScreenUnlockPlaybackController()
   private var backgroundServiceSyncJob: Job? = null
   private var deferredFontSyncJob: Job? = null
@@ -2027,9 +2024,6 @@ class PlayerActivity :
       ) {
         saveVideoPlaybackState(fileName)
       }
-      if (playbackWasInitialized && ownsPlaybackSession && !keepBackgroundPlaybackAlive) {
-        reportJellyfinStop()
-      }
 
       // mpv-android's onDestroy takes the background service with it, unless this player handed its
       // playback to the mini player or the background.
@@ -2351,9 +2345,6 @@ class PlayerActivity :
         }
       }
 
-      if (!isBackgroundPlaybackSessionActive) {
-        reportJellyfinStop()
-      }
       setReturnIntent()
     }.onFailure { e ->
       Log.e(TAG, "Error during finish", e)
@@ -2496,7 +2487,6 @@ class PlayerActivity :
         }
       }
 
-      reportJellyfinStop()
       setReturnIntent()
     }.onFailure { e ->
       Log.e(TAG, "Error during finishAndRemoveTask", e)
@@ -4812,7 +4802,7 @@ class PlayerActivity :
   }
 
   /**
-   * Handles pause state changes: the screen-on flag, picture-in-picture actions and Jellyfin.
+   * Handles pause state changes: the screen-on flag and picture-in-picture actions.
    * The playback service's MediaSession and notification follow the pause property themselves.
    *
    * @param isPaused true if playback is paused, false if playing
@@ -4825,15 +4815,6 @@ class PlayerActivity :
         pipHelper.updatePictureInPictureParams()
       }
     }.onFailure { /* Silently ignore PiP update failures */ }
-
-    jellyfinSessionReporter?.let { reporter ->
-      val currentPosMs = readMpvIntSeconds("time-pos", viewModel.pos ?: 0).toLong() * 1000L
-      reporter.reportPlaybackProgress(
-        positionMs = currentPosMs,
-        isPaused = isPaused,
-        eventName = if (isPaused) "Pause" else "Unpause",
-      )
-    }
   }
 
   /**
@@ -5270,24 +5251,6 @@ class PlayerActivity :
     }
     viewModel.calculateVideoHash(currentUri)
 
-    reportJellyfinStop()
-    // Only a remote server can hold a playback session. A local file has no token, no host and no
-    // reachable Emby/Jellyfin endpoint, so building a reporter for it is dead work on this path.
-    currentUri.takeIf { HttpUtils.isNetworkStream(it) }?.toString()?.let { url ->
-      val tokenFromHeader =
-        networkPlaylistHeaders.getOrNull(playlistIndex)?.get("X-Emby-Token")
-          ?: intent.getStringArrayExtra("headers")?.let { PlaybackHttpHeaders.fromFlatPairs(it)["X-Emby-Token"] }
-      jellyfinSessionReporter =
-        JellyfinSessionReporter.create(
-          url = url,
-          httpClient = networkHttpClient,
-          fallbackToken = tokenFromHeader,
-        )
-      val initialPosMs = readMpvIntSeconds("time-pos", viewModel.pos ?: 0).toLong() * 1000L
-      jellyfinSessionReporter?.reportPlaybackStart(initialPosMs)
-      startJellyfinProgressLoop()
-    }
-
     // Reset AB loop values when video changes
     viewModel.clearABLoop()
 
@@ -5411,16 +5374,6 @@ class PlayerActivity :
         } finally {
           // Directory discovery must not hold the initial resume seek or paused-state restoration.
           PlaybackSession.completePositionRestore(loadGeneration)
-          if (PlaybackSession.isCurrentGeneration(loadGeneration)) {
-            val restoredPosMs = readMpvIntSeconds("time-pos", viewModel.pos ?: 0).toLong() * 1000L
-            if (restoredPosMs > 0) {
-              jellyfinSessionReporter?.reportPlaybackProgress(
-                positionMs = restoredPosMs,
-                isPaused = viewModel.paused ?: false,
-                eventName = "TimeUpdate",
-              )
-            }
-          }
         }
       if (!PlaybackSession.isCurrentGeneration(loadGeneration)) return@launch
       withContext(Dispatchers.Main) {
@@ -5483,7 +5436,7 @@ class PlayerActivity :
           return@launch
         }
 
-        // Skip fetching if title was provided in intent extras (e.g. from Jellyfin or other external launchers)
+        // Skip fetching if title was provided in intent extras (e.g. from an external launcher)
         // This prevents overwriting the correct title with a generic filename from the URL (like "stream")
         if (sourceIntent.hasExtra("title") || sourceIntent.hasExtra("filename")) {
           Log.d(TAG, "Skipping title fetch because title was explicitly provided in intent")
@@ -5580,15 +5533,13 @@ class PlayerActivity :
             Log.e(TAG, "Error updating video metadata in recently played", e)
           }
 
-          if (!isJellyfinLaunchSource(sourceIntent)) {
-            val _ =
-              runCatching {
-                networkStreamEntryRepository.saveNormalEntry(
-                  canonicalSourceUri = url,
-                  fileName = betterFilename,
-                )
-              }
-          }
+          val _ =
+            runCatching {
+              networkStreamEntryRepository.saveNormalEntry(
+                canonicalSourceUri = url,
+                fileName = betterFilename,
+              )
+            }
         }
       } catch (e: Exception) {
         Log.e(TAG, "Error fetching network stream title", e)
@@ -5709,34 +5660,6 @@ class PlayerActivity :
       }.onFailure { e ->
         Log.e(TAG, "Error saving playback state", e)
       }
-    }
-  }
-
-  private fun startJellyfinProgressLoop() {
-    jellyfinProgressJob?.cancel()
-    jellyfinProgressJob =
-      lifecycleScope.launch {
-        while (isActive) {
-          delay(10000) // Report progress every 10 seconds
-          val reporter = jellyfinSessionReporter ?: continue
-          val currentPosMs = readMpvIntSeconds("time-pos", viewModel.pos ?: 0).toLong() * 1000L
-          val isPaused = viewModel.paused ?: false
-          reporter.reportPlaybackProgress(
-            positionMs = currentPosMs,
-            isPaused = isPaused,
-            eventName = "TimeUpdate",
-          )
-        }
-      }
-  }
-
-  private fun reportJellyfinStop() {
-    jellyfinProgressJob?.cancel()
-    jellyfinProgressJob = null
-    jellyfinSessionReporter?.let { reporter ->
-      val currentPosMs = readMpvIntSeconds("time-pos", viewModel.pos ?: 0).toLong() * 1000L
-      reporter.reportPlaybackStop(currentPosMs)
-      jellyfinSessionReporter = null
     }
   }
 
@@ -8477,7 +8400,6 @@ class PlayerActivity :
     if (saveCurrentPlaybackState && fileName.isNotBlank()) {
       // A later lifecycle save for the incoming item must not cancel this outgoing-item write.
       saveVideoPlaybackState(fileName)
-      reportJellyfinStop()
     }
 
     val uri = playlist[index]
@@ -8809,7 +8731,7 @@ class PlayerActivity :
         playlistId = historyPlaylistId,
       )
 
-      if (HttpUtils.isNetworkStream(uri) && !isJellyfinLaunchSource(intent)) {
+      if (HttpUtils.isNetworkStream(uri)) {
         val streamTitle = videoTitle?.takeIf { !HttpUtils.isLikelyJunkTitle(it) } ?: resolvedName
         if (!HttpUtils.isLikelyJunkTitle(streamTitle)) {
           val _ =
@@ -8833,9 +8755,6 @@ class PlayerActivity :
       Log.e(TAG, "Error saving recently played for playlist item", e)
     }
   }
-
-  private fun isJellyfinLaunchSource(sourceIntent: Intent): Boolean =
-    sourceIntent.getStringExtra("launch_source") == "jellyfin_stream"
 
   /** Generates one collision-resistant identifier without including network credentials. */
   private fun getMediaIdentifier(
