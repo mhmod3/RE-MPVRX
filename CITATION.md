@@ -2,11 +2,21 @@
 
 mpvRx is part of an open-source media ecosystem. This page preserves the project's acknowledgments and links to the people and projects being credited.
 
-## Citing mpvRx
+## About RE-MPVRX
 
-When mentioning, reviewing, or building on mpvRx, link to the [project repository](https://github.com/Riteshp2001/mpvRx). Include the release tag or commit you used so others can identify the same version.
+RE-MPVRX is a reduction-focused fork of mpvRx: it removes whole feature areas (media casting, compression, Anime4K, ambient effects, AI integration, user scripting, Syncplay, the Audiobookshelf client, the in-app music player UI, lyrics, and more), disables in-app update checks, ships under its own application ID, and publishes signed CI builds from [its own repository](https://github.com/mhmod3/RE-MPVRX). The removal record lives in [`docs/RE-MPVRX_REMOVALS.md`](docs/RE-MPVRX_REMOVALS.md). All credit for the underlying player work belongs to mpvRx and the projects credited below.
+
+## Citing
+
+When mentioning, reviewing, or building on RE-MPVRX, link to the [fork repository](https://github.com/mhmod3/RE-MPVRX). When citing the player itself or any feature this fork removed, cite upstream [mpvRx](https://github.com/Riteshp2001/mpvRx). Include the release tag or commit you used so others can identify the same version.
 
 Suggested plain-text reference:
+
+```text
+RE-MPVRX contributors. RE-MPVRX — Android video player (fork of mpvRx).
+https://github.com/mhmod3/RE-MPVRX
+Version: <commit hash>
+```
 
 ```text
 mpvRx contributors. mpvRx — Android video and music player.
@@ -58,6 +68,6 @@ Thank you also to everyone contributing code, translations, documentation, bug r
 
 Preserve upstream copyright and license notices when adapting code or assets. These acknowledgments supplement, rather than replace, the [project license](LICENSE) and notices accompanying third-party work.
 
-If a credit is missing or incorrect, [open an issue](https://github.com/Riteshp2001/mpvRx/issues/new) or a pull request with the relevant source link and the attribution to add or correct.
+If a credit is missing or incorrect, [open an issue](https://github.com/mhmod3/RE-MPVRX/issues/new) or a pull request with the relevant source link and the attribution to add or correct.
 
 [Back to the README](README.md#acknowledgments)

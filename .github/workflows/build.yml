@@ -7,7 +7,6 @@ on:
     paths-ignore:
       - '*.md'
       - '**/*.md'
-      - 'website/**'
       - 'fastlane/**'
   # Runs only when new commits reach an open PR (synchronize), not when the PR is opened.
   pull_request:
@@ -15,7 +14,6 @@ on:
     paths-ignore:
       - '*.md'
       - '**/*.md'
-      - 'website/**'
       - 'fastlane/**'
   workflow_dispatch:
 
@@ -133,3 +131,106 @@ jobs:
           if-no-files-found: error
           retention-days: 14
           compression-level: 0
+
+      - name: Upload R8 mapping
+        uses: actions/upload-artifact@v7
+        with:
+          name: mapping-standard-arm64-v8a-release-${{ github.sha }}
+          path: app/build/outputs/mapping/**/mapping.txt
+          if-no-files-found: ignore
+          retention-days: 14
+
+      - name: Probe R8 configuration and keep effectiveness
+        shell: bash
+        run: |
+          # Two diagnostics, one annotation (readable through the checks API):
+          # 1. Was app/proguard-rules.pro actually read by R8? -printconfiguration dumps
+          #    the final merged ruleset; if our marker rules are absent from it, the file
+          #    is being dropped by the build (AGP 9.3+ moved keep-rule handling to a new
+          #    optimization.keepRules DSL) and every rule in it is inert.
+          # 2. Did the file's keeps take effect? Classes it pins must keep identity names
+          #    in mapping.txt (-keep class is.xyz.mpv.**, androidx.compose.runtime.Latch).
+          cfg=$(find . -name "r8-configuration.txt" 2>/dev/null | head -1)
+          map=$(find app/build/outputs/mapping -name mapping.txt 2>/dev/null | head -1)
+          if [ -n "$cfg" ]; then
+            marks=$(grep -c 'ComposableSingletons' "$cfg" || true)
+            dopt=$(grep -c '^-dontoptimize' "$cfg" || true)
+            printcfg=$(grep -c 'printconfiguration' "$cfg" || true)
+          else
+            marks=0; dopt=0; printcfg=0
+          fi
+          mpv="unknown"
+          [ -n "$map" ] && grep -qE '^is\.xyz\.mpv\.MPVLib -> is\.xyz\.mpv\.MPVLib:' "$map" && mpv="identity"
+          [ -n "$map" ] && [ "$mpv" = "unknown" ] && grep -qE '^is\.xyz\.mpv\.MPVLib -> ' "$map" && mpv="renamed"
+          [ "$mpv" = "unknown" ] && grep -q 'is.xyz.mpv.MPVLib' "$map" 2>/dev/null && mpv="absent-or-split"
+          latch="unknown"
+          [ -n "$map" ] && grep -qE '^androidx\.compose\.runtime\.Latch -> androidx\.compose\.runtime\.Latch:' "$map" && latch="identity"
+          [ -n "$map" ] && [ "$latch" = "unknown" ] && grep -qE '^androidx\.compose\.runtime\.Latch -> ' "$map" && latch="renamed"
+          echo "::notice title=R8 config probe::rules-file read: $([ "$marks" -gt 0 ] && echo YES || echo NO) (marker-rules=$marks dontoptimize=$dopt printconfiguration=$printcfg); MPVLib keep: $mpv; Latch keep: $latch"
+
+      - name: Verify lambda keep rules took effect
+        shell: bash
+        run: |
+          m=$(find app/build/outputs/mapping -name mapping.txt 2>/dev/null | head -1)
+          # mapping.txt lists kept classes too, with identity names (original == new), so a
+          # class line matching a lambda-ish suffix proves nothing on its own. Only a line
+          # whose new name differs from the original's leaf is an actual rename — kept
+          # (pinned) classes never rename, so a genuine rename here means the -keep pin
+          # failed to match that class and R8's horizontal class merging is back on the
+          # family whose merge produced the startup VerifyError. One awk pass computes the
+          # per-suffix rename counts and captures the first class blocks with their method
+          # lines (the invoke arity tells which FunctionN family it is). No truncating
+          # pipes: awk exits by itself (GitHub's bash runs with -e -o pipefail, and a
+          # SIGPIPE from head/cut kills the step with exit 141 before anything prints).
+          # Raw newlines in a ::warning annotation truncate the message, so every newline
+          # is joined with %0A before the echo.
+          stats=$(awk '
+            /^[^ ]/ {
+              pos = index($0, " -> ")
+              if (pos == 0) { iscls = 0; next }
+              orig = substr($0, 1, pos - 1)
+              newn = substr($0, pos + 4); sub(/:$/, "", newn)
+              nsegs = split(orig, segs, "."); leaf = segs[nsegs]
+              isren = (newn != leaf && newn ~ /^[a-z][a-z0-9]{0,4}$/)
+              if (!isren) { iscls = 0; next }
+              if (orig ~ /ComposableSingletons/) { c1++; istype = 1 }
+              else if (orig ~ /\$\$ExternalSyntheticLambda/) { c2++; istype = 2 }
+              else if (orig ~ /\$lambda-/) { c3++; istype = 3 }
+              else { istype = 0 }
+              if (istype) {
+                shown++
+                if (shown <= 8) { print "CLS " orig " -> " newn ":"; n = 0; iscls = 1 }
+                if (shown == 9) { print "... (more renamed lambda classes)"; iscls = 0 }
+              }
+              next
+            }
+            iscls && n < 3 { print "  M " substr($0, 1, 160); n++ }
+            END { print "COUNTS " c1+0 " " c2+0 " " c3+0 }
+          ' "$m")
+          countline=$(printf '%s\n' "$stats" | sed -n 's/^COUNTS //p')
+          block=$(printf '%s\n' "$stats" | grep -v '^COUNTS ' || true)
+          # Informational only: renames are the obfuscator's normal output (kept classes
+          # stay identity) and, while -dontoptimize is active, renames cannot mean merges.
+          # This stays in the step summary for when the optimizer is re-enabled.
+          if [ -n "$countline" ]; then
+            printf 'Renamed lambda classes (ComposableSingletons/ExternalSyntheticLambda/dollar-lambda): %s\n' "$countline" >> "$GITHUB_STEP_SUMMARY"
+            printf '%s\n' "$block" >> "$GITHUB_STEP_SUMMARY"
+          else
+            printf 'Renamed lambda classes: 0 0 0\n' >> "$GITHUB_STEP_SUMMARY"
+          fi
+
+      - name: Publish obfuscated app-class names to the job summary
+        shell: bash
+        run: |
+          m=$(find app/build/outputs/mapping -name mapping.txt 2>/dev/null | head -1)
+          if [ -n "$m" ]; then
+            {
+              echo "## R8 mapping — app classes with short obfuscated names"
+              echo
+              echo "These are the \`app.gyrolet.*\` classes that appear in crash reports as short identifiers (e.g. \`zd4\`); match a crash name against the right column."
+              echo
+              echo '```'
+              awk '/^app\.gyrolet\.[^ ]+ -> [a-zA-Z]{1,4}[0-9]{0,3}:$/ {if (++n > 6000) exit; print}' "$m"
+              echo '```'
+            } >> "$GITHUB_STEP_SUMMARY"
+          fi

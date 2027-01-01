@@ -39,6 +39,51 @@
 # square/okhttp#8574). Keep the table and its singleton holder distinct and unmerged.
 -keep class okhttp3.internal.idn.IdnaMappingTable { *; }
 -keep class okhttp3.internal.idn.IdnaMappingTableInstanceKt { *; }
+# Kotlin lambda and method-reference classes all extend kotlin.jvm.internal.Lambda and
+# implement one FunctionN interface per arity, which makes them R8's favourite horizontal
+# class-merging candidates. After the music-player UI removal shrank the class graph, a
+# merged pair of same-arity lambda classes invoked during the first composition produced
+# bytecode ART rejects at class load: java.lang.VerifyError ("Verifier rejected class ...
+# 'this' argument ... not instance of ...") and the app died on launch. Keep the whole
+# lambda family distinct and unmerged (names preserved, so lambda frames in crash
+# reports stay readable); everything else is still shrunk, optimized and obfuscated.
+#
+# Two earlier pins were too narrow and the crash outlived both: the compose compiler's
+# @Composable lambda block classes (FileKt$ComposableSingletons$...lambda-N) do NOT
+# extend kotlin.jvm.internal.Lambda, they implement the exact kotlin FunctionN interface
+# for their arity directly (a @Composable () -> Unit is a Function2<Composer, Int, Unit>,
+# a (P) -> Unit composable is a Function3, ...). Pin every implementer of every
+# kotlin.jvm.functions.Function* interface in one rule; the Lambda-subclass rule covers
+# plain Kotlin lambdas and the compose-internal rule covers the ComposableLambda
+# machinery invoked during composition. A plain -keep (no allowoptimization) pins a
+# class, and the horizontal merger refuses pinned classes.
+-keep class ** extends kotlin.jvm.internal.Lambda { *; }
+-keep class ** implements kotlin.jvm.functions.Function* { *; }
+-keep class androidx.compose.runtime.internal.** { *; }
+# Name-shape backstop: every compose block lambda is nested under a
+# *ComposableSingletons* holder and every D8-synthesized Java lambda is named
+# *$$ExternalSyntheticLambda*. A name rule cannot miss the way an interface rule
+# can — no type resolution is involved in matching it.
+-keep class **ComposableSingletons** { *; }
+-keep class **$$ExternalSyntheticLambda* { *; }
+-keep class **$lambda-* { *; }
+
+# TEMPORARY kill-switch for the R8 optimizer (AGP-9-sanctioned escape hatch: "if needed,
+# temporarily use -dontoptimize in a custom keep rule file"). Two release builds crashed
+# on launch with java.lang.VerifyError while the first composition invoked a merged
+# lambda class; even the scoped keeps above (plain -keep pins, which the horizontal
+# merger is documented to refuse) left 54 ComposableSingletons lambda classes renamed in
+# mapping.txt under AGP 9.6.0-alpha08 — the keep plumbing under this AGP is not behaving
+# as documented. -dontoptimize disables every optimizer pass, horizontal class merging
+# included, so no merged lambda bytecode can reach ART. Shrinking and obfuscation still
+# run. The known tradeoff is performance/jank (the reason this file previously rejected a
+# global -dontoptimize); restore proguard-android-optimize.txt behavior once the merger
+# honors pins again or AGP stabilizes.
+-dontoptimize
+
+# Dump the final merged R8 configuration so CI can verify this file is actually read and
+# which rules reached R8 (the probe step greps it and annotates the result).
+-printconfiguration build/outputs/logs/r8-configuration.txt
 # Native code resolves bridge classes, fields and callbacks by their original JNI names/signatures.
 # Keep private members too; they are entry points that are invisible to R8's Java call graph.
 -keep class is.xyz.mpv.** { *; }
