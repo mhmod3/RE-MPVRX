@@ -7,7 +7,6 @@ on:
     paths-ignore:
       - '*.md'
       - '**/*.md'
-      - 'website/**'
       - 'fastlane/**'
   # Runs only when new commits reach an open PR (synchronize), not when the PR is opened.
   pull_request:
@@ -15,7 +14,6 @@ on:
     paths-ignore:
       - '*.md'
       - '**/*.md'
-      - 'website/**'
       - 'fastlane/**'
   workflow_dispatch:
 

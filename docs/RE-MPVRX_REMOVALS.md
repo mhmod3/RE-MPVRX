@@ -222,11 +222,11 @@ The `MIGRATION_35_36` statements were additionally executed against an in-memory
 
 With the removal program complete, all repository documentation was reviewed against the
 shrunken feature set (2027-01-01): the root `CHANGELOG.md` gained an RE-MPVRX fork section
-covering the whole program; `CITATION.md`, `SUPPORT.md`, `CODE_OF_CONDUCT.md`, and the
-GitHub issue/PR templates were pointed at the fork repository and its scope; and the
-`website/content/docs/` pages were rewritten or stubbed so no user-facing page still
-advertises a removed feature. Pages whose feature was removed
-(`casting`, `syncplay`, `video-compression`, `ai-tools`, `scripting`, `custom-commands`)
-keep their URLs as short "removed in RE-MPVRX" stubs so existing links keep working.
-`README.md`, `website/README.md`, the format-logo provenance file, and the agent skill
-file were reviewed and needed no changes.
+covering the whole program, and `CITATION.md`, `SUPPORT.md`, and `CODE_OF_CONDUCT.md` were
+pointed at the fork repository and its scope. The earlier plan to rewrite or stub the
+bundled `website/` docs was superseded by removal: the whole `website/` directory (the
+Blume static site and its 33 doc pages, all written feature-by-feature for upstream mpvRx)
+is deleted, closing every "website still documents X" follow-up above. The
+`.github/ISSUE_TEMPLATE/` templates were deleted as well, and `SUPPORT.md` links to plain
+new-issue pages instead. `README.md` (upstream text, untouched per decision), the PR
+template, the format-logo provenance file, and the agent skill file were reviewed and kept.

@@ -10,7 +10,7 @@ RE-MPVRX is a reduction-focused fork of [mpvRx](https://github.com/Riteshp2001/m
 
 ## Report a bug
 
-Use the [bug report template](https://github.com/mhmod3/RE-MPVRX/issues/new?template=bug_report.md). Include:
+Open a [new issue](https://github.com/mhmod3/RE-MPVRX/issues/new) and include:
 
 1. App version or commit, APK variant, device model, and Android version.
 2. Exact steps to reproduce the issue, followed by expected and actual behavior.
@@ -25,7 +25,7 @@ For navigation or performance problems, describe the exact tabs and direction, w
 
 ## Suggest a feature
 
-Use the [feature request template](https://github.com/mhmod3/RE-MPVRX/issues/new?template=feature_request.md). Explain the problem you want to solve, who it affects, your proposed behavior, and alternatives you have tried. For larger changes, discuss the idea before spending time on an implementation.
+Open a [new issue](https://github.com/mhmod3/RE-MPVRX/issues/new). Explain the problem you want to solve, who it affects, your proposed behavior, and alternatives you have tried. For larger changes, discuss the idea before spending time on an implementation.
 
 ## Ask a question
 

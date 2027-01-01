@@ -30,6 +30,11 @@ These notes are written in plain English and focus on what changed for real use.
 - **In-app music player UI and all lyrics** — local music library browser, now-playing screen, dedicated audio controls screen, music sleep timer, Apple/Spotify/Tidal artwork fetchers, and every lyrics feature (providers, editor, translation, floating pill, extraction). Audio playback itself stays: opened audio files play with the normal player controls, and the Music tab browses Jellyfin/Navidrome.
 - **29 of the 32 colour themes** — the picker keeps Lavender (default), Dynamic (Material You), and Catppuccin; the AMOLED switch layers over all three.
 
+### Documentation
+
+- **Bundled website removed**: the `website/` directory (Blume static site and its 33 doc pages) is gone; it documented upstream mpvRx feature-by-feature, including features this fork removes.
+- **Issue templates removed**: `.github/ISSUE_TEMPLATE/` deleted; issues are opened free-form. `SUPPORT.md` points to plain new-issue links.
+
 ### Fixed and restored
 
 - **Restored frame navigation and video zoom** to the default player layout after an upstream defaults rewrite made their sheets unreachable.
