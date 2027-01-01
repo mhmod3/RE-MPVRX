@@ -285,8 +285,7 @@ data class NetworkBrowserScreen(
     Scaffold(
       contentWindowInsets = FabPlacement.scaffoldInsets(),
       containerColor =
-        app.gyrolet.mpvrx.ui.theme
-          .wallpaperAwareBackgroundColor(),
+        MaterialTheme.colorScheme.background,
       topBar = {
         if (isSearching) {
           InlineSearchBar(

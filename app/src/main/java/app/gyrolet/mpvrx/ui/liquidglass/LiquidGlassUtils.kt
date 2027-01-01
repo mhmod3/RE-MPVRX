@@ -11,12 +11,8 @@ import androidx.compose.foundation.gestures.awaitEachGesture
 import androidx.compose.foundation.gestures.awaitFirstDown
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.compositionLocalOf
-import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.snapshotFlow
-import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.drawWithCache
 import androidx.compose.ui.draw.drawWithContent
@@ -27,7 +23,6 @@ import androidx.compose.ui.graphics.BlendMode
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.ClipOp
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.GraphicsLayerScope
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.ShaderBrush
 import androidx.compose.ui.graphics.Shape
@@ -49,18 +44,6 @@ import androidx.compose.ui.unit.DpOffset
 import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.util.fastCoerceIn
-import app.gyrolet.mpvrx.preferences.AppearancePreferences
-import app.gyrolet.mpvrx.preferences.LiquidGlassHighlightStyle
-import app.gyrolet.mpvrx.preferences.preference.collectAsState
-import com.kyant.backdrop.Backdrop
-import com.kyant.backdrop.BackdropEffectScope
-import com.kyant.backdrop.drawBackdrop
-import com.kyant.backdrop.effects.blur
-import com.kyant.backdrop.effects.colorControls
-import com.kyant.backdrop.effects.lens
-import com.kyant.backdrop.effects.vibrancy
-import com.kyant.backdrop.highlight.Highlight
-import com.kyant.backdrop.shadow.InnerShadow
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.android.awaitFrame
@@ -68,57 +51,7 @@ import kotlinx.coroutines.flow.filter
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withTimeoutOrNull
-import org.koin.compose.koinInject
 import kotlin.math.abs
-
-val LocalKyantPlayerBackdrop = staticCompositionLocalOf<Backdrop?> { null }
-
-/** Prevent HDR playback from refracting the sampled video across player glass surfaces. */
-internal val LocalPlayerHdrOutputEnabled = staticCompositionLocalOf { false }
-
-/**
- * False inside the video player while the video sits on a native surface Liquid Glass cannot
- * sample (HDR output without "Liquid glass in HDR"); null everywhere else, where the preference
- * alone decides.
- */
-internal val LocalPlayerLiquidGlassActive = staticCompositionLocalOf<Boolean?> { null }
-
-internal enum class LiquidGlassPlayerKind {
-  Video,
-  Audio,
-}
-
-/** Which player hosts this subtree; null outside players, where only the master toggle decides. */
-internal val LocalLiquidGlassPlayerKind = staticCompositionLocalOf<LiquidGlassPlayerKind?> { null }
-
-@Composable
-internal fun liquidGlassMasterAndKindEnabled(kind: LiquidGlassPlayerKind?): Boolean {
-  val preferences = koinInject<AppearancePreferences>()
-  val enabled by preferences.liquidGlassEnabled.collectAsState()
-  val inVideoPlayer by preferences.liquidGlassInVideoPlayer.collectAsState()
-  val inAudioPlayer by preferences.liquidGlassInAudioPlayer.collectAsState()
-  val kindEnabled =
-    when (kind) {
-      LiquidGlassPlayerKind.Video -> inVideoPlayer
-      LiquidGlassPlayerKind.Audio -> inAudioPlayer
-      null -> true
-    }
-  return enabled && kindEnabled
-}
-
-/**
- * Whether live Liquid Glass controls apply here. They fall back to their regular form when the
- * renderer cannot be sampled; panel materials separately retain a translucent, non-sampling fallback.
- */
-@Composable
-fun liquidGlassActive(): Boolean =
-  liquidGlassMasterAndKindEnabled(LocalLiquidGlassPlayerKind.current) &&
-    LocalPlayerLiquidGlassActive.current != false
-
-/** Kind-explicit variant for player roots that run before their kind local is provided. */
-@Composable
-internal fun liquidGlassActive(kind: LiquidGlassPlayerKind): Boolean =
-  liquidGlassMasterAndKindEnabled(kind) && LocalPlayerLiquidGlassActive.current != false
 
 object LiquidControlColors {
   val accent: Color
@@ -129,220 +62,6 @@ object LiquidControlColors {
     @Composable get() = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.08f)
   val selectedSurface: Color
     @Composable get() = accent.copy(alpha = 0.34f)
-}
-
-/**
- * Adaptive stained Liquid Glass tint following Apple HIG's clear/tinted Liquid Glass guidance.
- * Keeps resting controls luminous and translucent instead of opaque surface greys, gives
- * selected toggles a subtle Monet tint, and elevates primary actions (e.g. Play/Pause).
- */
-@Composable
-fun liquidGlassTint(
-  selected: Boolean = false,
-  pressed: Boolean = false,
-  prominent: Boolean = false,
-  enabled: Boolean = true,
-): Color {
-  val colors = MaterialTheme.colorScheme
-  return when {
-    !enabled -> colors.onSurface.copy(alpha = 0.05f)
-    prominent -> colors.primary.copy(alpha = if (pressed) 0.78f else 0.66f)
-    selected -> colors.primary.copy(alpha = if (pressed) 0.44f else 0.34f)
-    pressed -> colors.onSurface.copy(alpha = 0.16f)
-    else -> colors.onSurface.copy(alpha = 0.08f)
-  }
-}
-
-/**
- * Shared optical Liquid Glass surface for player & lyrics controls, matching the owner's
- * Home/Music/Profile navigation bar optics (24dp lens refraction, 0.58f ambient specular
- * highlight, remembered Highlight/Shadow/InnerShadow objects, optional layerBlock motion).
- */
-@Composable
-fun Modifier.controlLiquidGlassSurface(
-  shape: Shape,
-  tintColor: Color,
-  shadowElevation: Dp = 8.dp,
-  glowStrength: Float = 1f,
-  shapeProvider: (() -> Shape)? = null,
-  layerBlock: (GraphicsLayerScope.() -> Unit)? = null,
-): Modifier {
-  val backdrop = LocalKyantPlayerBackdrop.current ?: return this
-  val glassSettings = rememberLiquidGlassSettings()
-  val reducedMotion = app.gyrolet.mpvrx.ui.theme.AppMotion.playerReducedMotion()
-  val latestShape by rememberUpdatedState(shape)
-  val currentShape: () -> Shape = remember(shapeProvider) { shapeProvider ?: { latestShape } }
-  val highlight =
-    remember(glassSettings, reducedMotion, glowStrength) {
-      glassSettings.highlight(
-        Highlight.Ambient.copy(alpha = (if (reducedMotion) 0.28f else 0.58f) * glowStrength),
-      )
-    }
-  val shadow =
-    remember(shadowElevation, glowStrength) {
-      com.kyant.backdrop.shadow.Shadow(
-        radius = shadowElevation,
-        color = Color.Black.copy(alpha = 0.14f * glowStrength),
-      )
-    }
-  val innerShadow =
-    remember(glowStrength) {
-      InnerShadow(
-        radius = 2.dp,
-        color = Color.White.copy(alpha = 0.18f * glowStrength),
-      )
-    }
-  return drawBackdrop(
-    backdrop = backdrop,
-    shape = currentShape,
-    effects = {
-      liquidGlassEffects(
-        glassSettings,
-        blurRadius = 8.dp.toPx(),
-        refractionHeight = 24.dp.toPx(),
-        refractionAmount = 24.dp.toPx(),
-        vibrant = true,
-        refractionEnabled = !reducedMotion,
-      )
-    },
-    layerBlock = layerBlock,
-    highlight = { highlight },
-    shadow = { shadow },
-    innerShadow = { innerShadow },
-    onDrawSurface = {
-      drawShapeTint(currentShape(), glassSettings.surfaceColor(tintColor))
-    },
-  )
-}
-
-data class LiquidGlassSettings(
-  val opacity: Float,
-  val blur: Float,
-  val refractionHeight: Float,
-  val refractionAmount: Float,
-  val depthEffect: Boolean,
-  val chromaticAberration: Boolean,
-  val vibrancy: Boolean,
-  val saturation: Float,
-  val brightness: Float,
-  val contrast: Float,
-  val highlightStyle: LiquidGlassHighlightStyle,
-  val highlightStrength: Float,
-  val highlightWidth: Float,
-  val highlightBlur: Float,
-  val allowRefraction: Boolean = true,
-) {
-  fun surfaceColor(base: Color): Color = base.copy(alpha = (base.alpha * opacity).coerceIn(0f, 1f))
-
-  fun highlight(base: Highlight): Highlight =
-    base.copy(
-      style =
-        when (highlightStyle) {
-          LiquidGlassHighlightStyle.Component -> base.style
-          LiquidGlassHighlightStyle.Default -> Highlight.Default.style
-          LiquidGlassHighlightStyle.Ambient -> Highlight.Ambient.style
-          LiquidGlassHighlightStyle.Plain -> Highlight.Plain.style
-        },
-      alpha = (base.alpha * highlightStrength).coerceIn(0f, 1f),
-      width = base.width * highlightWidth,
-      blurRadius = base.blurRadius * highlightBlur,
-    )
-}
-
-internal val LocalGlassSettings = compositionLocalOf<LiquidGlassSettings?> { null }
-
-@Composable
-fun rememberLiquidGlassSettings(): LiquidGlassSettings =
-  LocalGlassSettings.current ?: collectGlassSettings(LocalPlayerHdrOutputEnabled.current)
-
-@Composable
-internal fun collectGlassSettings(hdrVideoOutput: Boolean): LiquidGlassSettings {
-  val preferences = koinInject<AppearancePreferences>()
-  val opacity by preferences.liquidGlassOpacity.collectAsState()
-  val blur by preferences.liquidGlassBlur.collectAsState()
-  val refractionHeight by preferences.liquidGlassRefractionHeight.collectAsState()
-  val refractionAmount by preferences.liquidGlassRefractionAmount.collectAsState()
-  val depthEffect by preferences.liquidGlassDepthEffect.collectAsState()
-  val chromaticAberration by preferences.liquidGlassChromaticAberration.collectAsState()
-  val vibrancy by preferences.liquidGlassVibrancy.collectAsState()
-  val saturation by preferences.liquidGlassSaturation.collectAsState()
-  val brightness by preferences.liquidGlassBrightness.collectAsState()
-  val contrast by preferences.liquidGlassContrast.collectAsState()
-  val highlightStyle by preferences.liquidGlassHighlightStyle.collectAsState()
-  val highlightStrength by preferences.liquidGlassHighlightStrength.collectAsState()
-  val highlightWidth by preferences.liquidGlassHighlightWidth.collectAsState()
-  val highlightBlur by preferences.liquidGlassHighlightBlur.collectAsState()
-
-  fun Float.bounded(
-    default: Float,
-    range: ClosedFloatingPointRange<Float> = 0f..2f,
-  ): Float = if (isFinite()) coerceIn(range) else default
-
-  return remember(
-    opacity,
-    blur,
-    refractionHeight,
-    refractionAmount,
-    depthEffect,
-    chromaticAberration,
-    vibrancy,
-    saturation,
-    brightness,
-    contrast,
-    highlightStyle,
-    highlightStrength,
-    highlightWidth,
-    highlightBlur,
-    hdrVideoOutput,
-  ) {
-    LiquidGlassSettings(
-      opacity.bounded(1f, 0f..1f),
-      blur.bounded(1f),
-      refractionHeight.bounded(1f),
-      refractionAmount.bounded(1f),
-      depthEffect,
-      chromaticAberration,
-      vibrancy,
-      saturation.bounded(1f),
-      brightness.bounded(0f, -1f..1f),
-      contrast.bounded(1f),
-      highlightStyle,
-      highlightStrength.bounded(1f),
-      highlightWidth.bounded(1f),
-      highlightBlur.bounded(1f),
-      allowRefraction = !hdrVideoOutput,
-    )
-  }
-}
-
-fun BackdropEffectScope.liquidGlassEffects(
-  settings: LiquidGlassSettings,
-  blurRadius: Float,
-  refractionHeight: Float,
-  refractionAmount: Float,
-  vibrant: Boolean = false,
-  refractionEnabled: Boolean = true,
-) {
-  // HDR playback in TextureView is already composited through the app window's color space.
-  // Running vibrancy/color controls a second time can exaggerate clipped highlights and
-  // produce muddy, stretched-looking glass. Keep a soft blur and the surface tint instead.
-  if (settings.allowRefraction) {
-    if (vibrant && settings.vibrancy) vibrancy()
-    colorControls(settings.brightness, settings.contrast, settings.saturation)
-  }
-  if (settings.blur > 0f) blur(blurRadius * settings.blur)
-  if (refractionEnabled &&
-    settings.allowRefraction &&
-    settings.refractionHeight > 0f &&
-    settings.refractionAmount > 0f
-  ) {
-    lens(
-      refractionHeight * settings.refractionHeight,
-      refractionAmount * settings.refractionAmount,
-      depthEffect = settings.depthEffect,
-      chromaticAberration = settings.chromaticAberration,
-    )
-  }
 }
 
 /**

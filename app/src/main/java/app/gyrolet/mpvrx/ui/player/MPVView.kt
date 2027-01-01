@@ -124,15 +124,8 @@ class MPVView(
     }
 
   init {
-    val mediaCodecEmbed = decoderPreferences.mediaCodecEmbed.get()
-    setTextureRendering(
-      shouldUseTextureRendering(
-        liquidGlass = appearancePreferences.liquidGlassEnabled.get() && appearancePreferences.liquidGlassInVideoPlayer.get(),
-        hdrOutput = decoderPreferences.hdrScreenOutput.get(),
-        liquidGlassInHdr = appearancePreferences.liquidGlassInHdr.get(),
-        mediaCodecEmbed = mediaCodecEmbed,
-      ),
-    )
+    // Texture rendering only ever existed for the removed live-glass backdrop.
+    setTextureRendering(false)
   }
 
   /** A slow Surface must not prevent the media load and its watchdog from starting. */

@@ -31,7 +31,6 @@ import app.gyrolet.mpvrx.domain.thumbnail.ThumbnailRepository
 import app.gyrolet.mpvrx.domain.thumbnail.getArtwork
 import app.gyrolet.mpvrx.preferences.AppearancePreferences
 import app.gyrolet.mpvrx.ui.player.components.artworkBoxBlur
-import app.gyrolet.mpvrx.ui.theme.resolveSelectedWallpaperTheme
 import app.gyrolet.mpvrx.ui.theme.DarkMode
 import app.gyrolet.mpvrx.ui.theme.resolveAppColorScheme
 import kotlinx.coroutines.CoroutineScope
@@ -574,12 +573,10 @@ class MediaPlayerWidget : AppWidgetProvider() {
         }
       val selectedCustomThemeName = preferences.selectedCustomThemeName.get()
       val serializedCustomThemes = preferences.customTheme.get()
-      val wallpaperTheme = resolveSelectedWallpaperTheme(serializedCustomThemes, selectedCustomThemeName)
       val colors =
         resolveAppColorScheme(
           context = context,
           appTheme = preferences.appTheme.get(),
-          wallpaperTheme = wallpaperTheme,
           useDarkTheme = dark,
           amoledMode = preferences.amoledMode.get(),
         )

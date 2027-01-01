@@ -22,6 +22,7 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.FloatingActionButtonMenu
 import androidx.compose.material3.Icon
@@ -40,7 +41,6 @@ import androidx.compose.material3.rememberTooltipState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
-import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
@@ -66,12 +66,10 @@ import app.gyrolet.mpvrx.preferences.MediaLibraryType
 import app.gyrolet.mpvrx.preferences.PlayerPreferences
 import app.gyrolet.mpvrx.preferences.SecureFolderPreferences
 import app.gyrolet.mpvrx.preferences.preference.collectAsState
-import app.gyrolet.mpvrx.presentation.components.captureLiquidGlassBackdrop
 import app.gyrolet.mpvrx.ui.browser.LocalNavigationBarHeight
 import app.gyrolet.mpvrx.ui.browser.MainScreen
 import app.gyrolet.mpvrx.ui.browser.components.BrowserBottomBar
 import app.gyrolet.mpvrx.ui.browser.components.BrowserTopBar
-import app.gyrolet.mpvrx.ui.browser.components.rememberBrowserBottomBarBackdrop
 import app.gyrolet.mpvrx.ui.browser.dialogs.AddToPlaylistDialog
 import app.gyrolet.mpvrx.ui.browser.dialogs.DeleteConfirmationDialog
 import app.gyrolet.mpvrx.ui.browser.dialogs.FileOperationProgressDialog
@@ -421,15 +419,13 @@ fun MediaLibraryContent(forceAudio: Boolean = false) {
     }
   }
 
-  val bottomBarBackdrop = rememberBrowserBottomBarBackdrop()
 
   Box(modifier = Modifier.fillMaxSize()) {
     Scaffold(
       contentWindowInsets = FabPlacement.scaffoldInsets(),
-      modifier = Modifier.captureLiquidGlassBackdrop(bottomBarBackdrop),
+      modifier = Modifier,
       containerColor =
-        app.gyrolet.mpvrx.ui.theme
-          .wallpaperAwareBackgroundColor(),
+        MaterialTheme.colorScheme.background,
       topBar = {
         if (isSearching && !selectionManager.isInSelectionMode) {
           InlineSearchBar(
@@ -740,9 +736,7 @@ fun MediaLibraryContent(forceAudio: Boolean = false) {
         ),
       modifier = Modifier.align(Alignment.BottomCenter),
     ) {
-      BrowserBottomBar(
-        backdrop = bottomBarBackdrop,
-        isSelectionMode = selectionManager.isInSelectionMode,
+      BrowserBottomBar( isSelectionMode = selectionManager.isInSelectionMode,
         onCopyClick = {
           operationType.value = CopyPasteOps.OperationType.Copy
           if (CopyPasteOps.canUseDirectFileOperations()) {

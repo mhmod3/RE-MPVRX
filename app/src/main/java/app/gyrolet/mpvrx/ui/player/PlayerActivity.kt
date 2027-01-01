@@ -104,7 +104,6 @@ import app.gyrolet.mpvrx.ui.player.controls.components.panels.toColorHexString
 import app.gyrolet.mpvrx.ui.player.controls.tvScrubStepSeconds
 import app.gyrolet.mpvrx.ui.player.ytdlp.YouTubeAuthenticationRecovery
 import app.gyrolet.mpvrx.ui.player.ytdlp.YtdlpManager
-import app.gyrolet.mpvrx.ui.remote.RemotePairingPrompt
 import app.gyrolet.mpvrx.ui.theme.DarkMode
 import app.gyrolet.mpvrx.ui.theme.MpvrxTheme
 import app.gyrolet.mpvrx.ui.torrent.torrentSelectionActivityClass
@@ -127,7 +126,6 @@ import app.gyrolet.mpvrx.utils.media.fileExtension
 import app.gyrolet.mpvrx.utils.media.listTreeFilesSafely
 import app.gyrolet.mpvrx.utils.media.openPersistedTreeDocument
 import app.gyrolet.mpvrx.utils.storage.FileTypeUtils
-import com.kyant.backdrop.backdrops.LayerBackdrop
 import `is`.xyz.mpv.MPVLib
 import `is`.xyz.mpv.MPVNode
 import `is`.xyz.mpv.Utils
@@ -451,8 +449,6 @@ class PlayerActivity :
   private var playbackOwnerToken = 0L
   private var wasInPipMode = false
 
-  // The video layout's Liquid Glass samples this album art recording while audio plays there.
-  private var presentationArtworkBackdrop by mutableStateOf<LayerBackdrop?>(null)
 
   // The layout last applied to the window; a change switches orientation and brightness with it.
   private var shownAudioLayout: Boolean? = null
@@ -1380,35 +1376,18 @@ class PlayerActivity :
         var previousHdrSignature: Pair<Boolean, HdrScreenMode>? = null
         combine(
           combine(
-            appearancePreferences.liquidGlassEnabled.changes(),
-            appearancePreferences.liquidGlassInVideoPlayer.changes(),
-          ) { enabled, inVideo -> enabled && inVideo },
-          combine(
             decoderPreferences.hdrScreenOutput.changes(),
             PlaybackSession.propString["video-params/gamma"],
           ) { enabled, gamma -> enabled || isNativeHdrSource(gamma) },
           decoderPreferences.hdrScreenMode.changes(),
-          appearancePreferences.liquidGlassInHdr.changes(),
-          decoderPreferences.mediaCodecEmbed.changes(),
-        ) { glass, hdr, hdrMode, glassInHdr, mediaCodecEmbed ->
-          Triple(
-            shouldUseTextureRendering(
-              liquidGlass = glass,
-              hdrOutput = hdr,
-              liquidGlassInHdr = glassInHdr,
-              mediaCodecEmbed = mediaCodecEmbed,
-            ),
-            hdr,
-            hdrMode,
-          )
-        }.distinctUntilChanged().collect { (useTexture, hdr, hdrMode) ->
-          val hdrSignature = hdr to hdrMode
-          if (previousHdrSignature != null && previousHdrSignature != hdrSignature) {
-            player.invalidateTextureFrameReadiness()
+        ) { hdr, hdrMode -> hdr to hdrMode }
+          .distinctUntilChanged()
+          .collect { hdrSignature ->
+            if (previousHdrSignature != null && previousHdrSignature != hdrSignature) {
+              player.invalidateTextureFrameReadiness()
+            }
+            previousHdrSignature = hdrSignature
           }
-          previousHdrSignature = hdrSignature
-          player.setTextureRendering(useTexture)
-        }
       }
       lifecycleScope.launch {
         combine(
@@ -1438,8 +1417,6 @@ class PlayerActivity :
                 onBackPress = ::handleBackPress,
                 videoSurface = binding.player,
                 modifier = Modifier,
-                artworkView = binding.presentationArtwork,
-                artworkBackdrop = presentationArtworkBackdrop,
               )
             }
             PlayerSheetTransitionOverlay(
@@ -1447,7 +1424,6 @@ class PlayerActivity :
               contentReady = playerControlsReady,
               onMinimize = ::minimizeFromHandOff,
             )
-            RemotePairingPrompt()
             YouTubeAuthenticationRecovery(onRetry = ::retryAfterYouTubeCookieImport)
           }
         }
@@ -1468,7 +1444,7 @@ class PlayerActivity :
     binding.presentationArtwork.consumeWindowInsets = false
     binding.presentationArtwork.setContent {
       MpvrxTheme {
-        PresentationArtwork(viewModel) { presentationArtworkBackdrop = it }
+        PresentationArtwork(viewModel)
       }
     }
   }

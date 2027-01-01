@@ -279,8 +279,7 @@ object RecentlyPlayedScreen : Screen {
             }
         },
       containerColor =
-        app.gyrolet.mpvrx.ui.theme
-          .wallpaperAwareBackgroundColor(),
+        MaterialTheme.colorScheme.background,
       topBar = {
         BrowserTopBar(
           title = stringResource(R.string.pref_advanced_enable_recently_played_title),

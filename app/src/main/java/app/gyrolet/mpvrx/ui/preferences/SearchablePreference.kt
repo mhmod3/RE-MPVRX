@@ -13,8 +13,6 @@ import androidx.annotation.StringRes
 import app.gyrolet.mpvrx.R
 import app.gyrolet.mpvrx.domain.motion.MotionInterpolation
 import app.gyrolet.mpvrx.presentation.Screen
-import app.gyrolet.mpvrx.ui.background.BackgroundType
-import app.gyrolet.mpvrx.ui.background.RandomInterval
 import app.gyrolet.mpvrx.ui.securefolder.SecureFolderSettingsScreen
 import java.text.Normalizer
 import kotlin.math.abs
@@ -93,68 +91,6 @@ object SearchablePreferences {
           screen = AppearancePreferencesScreen,
         ),
       )
-      add(
-        SearchablePreference(
-          titleRes = R.string.pref_appearance_liquid_glass_title,
-          summaryRes = R.string.pref_appearance_liquid_glass_summary,
-          keywords = listOf("liquid glass", "glass", "blur", "translucent", "navigation", "seekbar", "switch"),
-          category = "Appearance",
-          screen = LiquidGlassPreferencesScreen,
-        ),
-      )
-      add(
-        SearchablePreference(
-          titleRes = R.string.pref_liquid_glass_in_hdr_title,
-          summaryRes = R.string.pref_liquid_glass_in_hdr_summary,
-          keywords = listOf("hdr", "liquid glass", "textureview", "surfaceview", "player controls", "sdr"),
-          category = "Appearance",
-          screen = LiquidGlassPreferencesScreen,
-        ),
-      )
-      add(
-        SearchablePreference(
-          titleRes = R.string.pref_liquid_glass_in_video_player_title,
-          summaryRes = R.string.pref_liquid_glass_in_video_player_summary,
-          keywords = listOf("video", "player", "controls", "md3"),
-          category = "Appearance",
-          screen = LiquidGlassPreferencesScreen,
-        ),
-      )
-      add(
-        SearchablePreference(
-          titleRes = R.string.pref_liquid_glass_in_audio_player_title,
-          summaryRes = R.string.pref_liquid_glass_in_audio_player_summary,
-          keywords = listOf("audio", "music", "player", "controls", "md3"),
-          category = "Appearance",
-          screen = LiquidGlassPreferencesScreen,
-        ),
-      )
-      listOf(
-        R.string.pref_liquid_glass_opacity to listOf("opacity", "transparency", "backdrop"),
-        R.string.pref_liquid_glass_frost to listOf("frost", "blur", "frosted"),
-        R.string.pref_liquid_glass_refraction_height to listOf("refraction", "lens", "edge", "width"),
-        R.string.pref_liquid_glass_refraction_amount to listOf("refraction", "lens", "strength"),
-        R.string.pref_liquid_glass_depth to listOf("depth", "lens"),
-        R.string.pref_liquid_glass_chromatic to listOf("chromatic", "aberration", "dispersion", "rainbow"),
-        R.string.pref_liquid_glass_vibrancy to listOf("vibrancy", "color"),
-        R.string.player_sheets_filters_Saturation to listOf("saturation", "color"),
-        R.string.player_sheets_filters_brightness to listOf("brightness", "color"),
-        R.string.player_sheets_filters_contrast to listOf("contrast", "color"),
-        R.string.pref_liquid_glass_highlight_style to listOf("highlight", "style", "ambient", "plain"),
-        R.string.pref_liquid_glass_highlight_strength to listOf("highlight", "strength"),
-        R.string.pref_liquid_glass_highlight_width to listOf("highlight", "width", "rim"),
-        R.string.pref_liquid_glass_highlight_blur to listOf("highlight", "blur", "softness"),
-      ).forEach { (titleRes, keywords) ->
-        add(
-          SearchablePreference(
-            titleRes = titleRes,
-            keywords = listOf("liquid glass", "kyant") + keywords,
-            category = "Appearance",
-            screen = LiquidGlassPreferencesScreen,
-            targetRes = titleRes,
-          ),
-        )
-      }
       add(
         SearchablePreference(
           titleRes = R.string.pref_appearance_app_font_title,
@@ -2093,45 +2029,6 @@ object SearchablePreferences {
           listOf("google sans", "font", "built in"),
           R.string.pref_appearance_app_font_title,
         ),
-        SearchEntrySpec(
-          R.string.pref_appearance_custom_wallpaper_title,
-          listOf("wallpaper", "background", "image", "photo"),
-        ),
-        SearchEntrySpec(
-          R.string.pref_appearance_custom_wallpaper_crop_title,
-          listOf("wallpaper", "crop", "fit", "fill"),
-          R.string.pref_appearance_custom_wallpaper_title,
-        ),
-        SearchEntrySpec(
-          R.string.pref_appearance_custom_wallpaper_use_colors,
-          listOf("wallpaper", "colors", "theme", "palette"),
-          R.string.pref_appearance_custom_wallpaper_title,
-        ),
-        SearchEntrySpec(
-          R.string.pref_appearance_custom_wallpaper_zoom,
-          listOf("wallpaper", "zoom", "scale"),
-          R.string.pref_appearance_custom_wallpaper_title,
-        ),
-        SearchEntrySpec(
-          R.string.pref_appearance_custom_wallpaper_horizontal,
-          listOf("wallpaper", "horizontal", "position"),
-          R.string.pref_appearance_custom_wallpaper_title,
-        ),
-        SearchEntrySpec(
-          R.string.pref_appearance_custom_wallpaper_vertical,
-          listOf("wallpaper", "vertical", "position"),
-          R.string.pref_appearance_custom_wallpaper_title,
-        ),
-        SearchEntrySpec(
-          R.string.pref_appearance_custom_wallpaper_blur,
-          listOf("wallpaper", "blur"),
-          R.string.pref_appearance_custom_wallpaper_title,
-        ),
-        SearchEntrySpec(
-          R.string.pref_appearance_custom_wallpaper_transparency,
-          listOf("wallpaper", "opacity", "transparency"),
-          R.string.pref_appearance_custom_wallpaper_title,
-        ),
       )
       addSearchEntries(
         category = "Appearance",
@@ -2149,54 +2046,11 @@ object SearchablePreferences {
           R.string.pref_app_icon_title,
         ),
         SearchEntrySpec(
-          R.string.app_icon_use_wallpaper_colors,
-          listOf("app", "icon", "wallpaper", "colors"),
-          R.string.pref_app_icon_title,
-        ),
-        SearchEntrySpec(
           R.string.app_icon_create_custom_shortcut,
           listOf("app", "icon", "custom", "home", "shortcut"),
           R.string.pref_app_icon_title,
         ),
       )
-      addSearchEntries(
-        category = "Appearance",
-        screen = BackgroundAnimationPreferencesScreen,
-        anchorItemIndex = 0,
-        SearchEntrySpec(R.string.bg_pref_title, listOf("background", "animation", "effects", "particles")),
-        SearchEntrySpec(R.string.bg_parallax_title, listOf("background", "parallax", "tilt", "motion")),
-        SearchEntrySpec(R.string.bg_over_wallpaper_title, listOf("background", "animation", "wallpaper", "overlay")),
-        SearchEntrySpec(
-          R.string.bg_seasonal_title,
-          listOf("background", "seasonal", "holiday", "festival", "halloween", "diwali"),
-        ),
-        SearchEntrySpec(
-          R.string.bg_interval_title,
-          listOf("background", "random", "shuffle", "interval", "daily"),
-          R.string.bg_random,
-        ),
-      )
-      BackgroundType.PICKABLE.forEach { type ->
-        add(
-          SearchablePreference(
-            titleRes = type.labelRes,
-            keywords = listOf("background", "animation", "effect"),
-            category = "Appearance",
-            screen = BackgroundAnimationPreferencesScreen,
-          ),
-        )
-      }
-      RandomInterval.entries.forEach { interval ->
-        add(
-          SearchablePreference(
-            titleRes = interval.labelRes,
-            keywords = listOf("background", "random", "interval", "shuffle"),
-            category = "Appearance",
-            screen = BackgroundAnimationPreferencesScreen,
-            targetRes = R.string.bg_random,
-          ),
-        )
-      }
       addSearchEntries(
         category = "Appearance",
         screen = PlayerControlsPreferencesScreen,
@@ -2378,15 +2232,6 @@ object SearchablePreferences {
           keywords = listOf("about", "version", "licenses", "acknowledgments", "info", "app"),
           category = "About",
           screen = AboutScreen,
-        ),
-      )
-      add(
-        SearchablePreference(
-          titleRes = R.string.pref_hall_of_fame_title,
-          summaryRes = R.string.pref_hall_of_fame_summary,
-          keywords = listOf("hall of fame", "contributors", "credits", "developers", "testers", "issues", "community"),
-          category = "About",
-          screen = HallOfFameScreen,
         ),
       )
     }.distinctBy { Triple(it.screen, it.titleRes, it.title) }

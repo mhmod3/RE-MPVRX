@@ -10,7 +10,6 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.compositeOver
 import androidx.compose.ui.graphics.luminance
-import app.gyrolet.mpvrx.ui.liquidglass.LocalPlayerGlassSurfaceActive
 import kotlin.math.abs
 
 /**
@@ -24,9 +23,6 @@ import kotlin.math.abs
 @Composable
 internal fun mediaInfoDetailContainerColor(): Color {
   val colors = MaterialTheme.colorScheme
-  if (LocalPlayerGlassSurfaceActive.current) {
-    return colors.onSurface.copy(alpha = 0.08f)
-  }
   val card = colors.surfaceContainerLow
   val preferred = colors.surfaceContainerHigh
   val content = colors.onSurface

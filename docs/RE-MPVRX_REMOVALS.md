@@ -316,3 +316,98 @@ way to use.
 failures into annotations. Tests had never run in CI, which is how `LyricsViewportFocusTest` kept
 compiling against `lyricsViewportFocusIndex` after PR #19 removed that symbol from every main source
 file; the orphaned test is deleted here.
+
+---
+
+## Task C — liquid glass, wallpapers, animated backgrounds, remote control, device sync, hall of fame
+
+Everything in this section was removed together: the five features are wired into the same
+appearance, navigation and settings plumbing, and deleting one of them alone would have left the
+others reading state nothing writes.
+
+### What left
+
+**Liquid glass (the effect, not the widgets).** The whole backdrop pipeline is gone: `Backdrop` /
+`LayerBackdrop` capture, `rememberLiquidGlassBackdrop`, `captureLiquidGlassBackdrop`,
+`ProvideLiquidGlassBackdrop`, `LocalKyantPlayerBackdrop`, `LocalPlayerGlassSurfaceActive`,
+`GlassSettings` / `collectGlassSettings`, `liquidGlassEffects`, the popup blur (`PopupBlur.kt`),
+`PlayerGlassSurface.kt`, `LiquidSlider.kt`, `LiquidToggle.kt`, `VideoGlassBackdrop.kt`, and the
+`LiquidGlassPreferencesScreen` with its 18 `liquid_glass_*` preferences. Surfaces that used to sample
+the video behind them now paint the material directly: the same shape, the same spring-driven press
+response, a translucent gradient fill and a lit rim drawn with `outsideShadow` + `clip` +
+`background` + `border`. `LiquidButton`, `LiquidSlider`, `LiquidToggle`, `AdaptiveControlsButton`,
+`AdaptiveControlsContainer`, `LiquidPillButton`, `LiquidIconButton` and
+`ExpressivePillNavigationBar` all stay, so no control row changes size or position. `AppSlider` and
+`AppRangeSlider` are now thin Material 3 wrappers, and `IconSwitch` is a plain `Switch`.
+
+**Wallpapers.** `AppWallpaper` (the host), `WallpaperColorExtractor`, `WallpaperPresets`,
+`WallpaperEditorScreen`, `WallpaperHomePreview`, `WallpaperPreferenceCard`, `WallpaperPresetCard` and
+`WallpaperScaleMode` are deleted, together with the `custom_wallpaper_*` preferences and
+`saveWallpaperCopy`. Screens that asked the wallpaper for a background now use
+`MaterialTheme.colorScheme.background` — one solid colour, no layers, no gradients. The player sheet,
+the browser top bar, the floating bottom bar, the mini player and the navigation transitions lost
+their wallpaper sampling; the seasonal title icon in `BrowserTopBar` (which existed to greet users
+over a seasonal wallpaper) is gone with them. The two launcher-icon variants named *Wallpaper* stay:
+they are shipped static mipmaps, unrelated to the wallpaper feature.
+
+**Animated backgrounds.** The entire `ui/background/` package (9 renderers: aurora, bokeh, bubbles,
+circles, constellation, diwali, fireflies, galaxy, jelly, plasma, wave …) is deleted along with
+`BackgroundAnimationPreferencesScreen`, `BackgroundType`, `RandomInterval`, `background_type`,
+`background_parallax`, `background_over_wallpaper`, `seasonal_themes`, `random_background_interval`,
+`last_random_background*` and the whole `strings_background.xml`. The MPV home-screen widget and the
+browser screens no longer mount a background layer.
+
+**Remote control, device sync, hall of fame** were removed in the same pass (see the earlier commit
+`98f08bb`): the `remote/` package and `ui/remote/`, `TvInputDispatcher`, `ui/sync/DeviceSyncScreen`
+plus six `sync/*` files, and `HallOfFameScreen` with its contributor repository, counter, asset and
+DI. The TV *layout* and D-pad focus navigation were deliberately kept — this removes the second
+phone driving this one, not the ability to use the app with a TV remote. `SyncSettingsFilter.kt`
+survives because the local XML settings export still uses it as its key filter.
+
+### What the app looks like now
+
+- Every screen paints one solid `MaterialTheme.colorScheme.background`; no empty slots, no transparent
+  regions where a wallpaper used to show, and no reflow: control geometry, spacing and shapes are the
+  values the "liquid glass off, wallpaper off" configuration already used.
+- Player sheets, dialogs, dropdowns, combo boxes, bottom sheets and the toast host lost their blur
+  argument (`popupBlur?.x ?: fallback` resolved to `fallback`) rather than their layout.
+- The navigation bar keeps its haze-based progressive blur and the expressive pill shape; only the
+  refraction shader left.
+- The seek bar's liquid thumb, the volume/brightness level pills and the player update chips keep
+  their size, animation and film colours; they draw them directly instead of sampling the video.
+
+### Preferences safety
+
+33 further keys (18 `liquid_glass_*`, 8 `custom_wallpaper_*`, 7 background/seasonal) joined
+`RETIRED_PREFERENCE_KEYS`, so an old backup cannot resurrect a removed feature — including the
+glass optics sliders and a stored wallpaper URI pointing at a file this build never reads.
+
+### Renderer note
+
+`shouldUseTextureRendering()` existed only to move the video onto a Compose-recordable `TextureView`
+so the glass could sample it. With the effect gone it always returned false, so it is deleted and
+`MPVView` pins `setTextureRendering(false)` at init. `PlayerActivity` still tracks the HDR signature
+(`hdrScreenOutput` × `hdrScreenMode`) to invalidate frame readiness, and the `MpvSurfaceHost`
+recording path stays in place as inert renderer internals — the `io.github.kyant0:backdrop-android`
+dependency therefore remains declared, and its open-source attribution row stays in About.
+
+### CI: أول تجميع كامل بعد الحذف (PR #23)
+
+بوابة الصياغة لا ترى أسماءً غير معرَّفة، فمرّت ثلاثة leftover حتى أول `compileStandardDebugKotlin`
+حقيقي في GitHub Actions، وكلها صُححت قبل أن ينجو البناء:
+
+| الخطأ | السبب | الإصلاح |
+| --- | --- | --- |
+| `mergeStandardDebugResources` FAILED | `oss_backdrop_description` فيه فاصلة عليا انجليزية (`player's`) غير هاربة | `48339c7` إعادة صياغة النص بلا فاصلة عليا |
+| `Unresolved reference` لأربع كبسولات + `Float.formatSpeed` | المسح حذف مع `PlayerUpdate` جيرانها في الملف نفسه | `340a65b` إعادتها مع فرع مسطّح (ظل + قص + تعبيفة) |
+| `plusAssign`/`minusAssign` على `Preference<Set<String>>` | `+=` و`-=` لا يتركان اسم الاستيراد ظاهراً في النص فأزالهما مُنظّف الاستيرادات | `340a65b` استيراد المشغّل لهما |
+| `shouldUseTextureRendering` import معلّق | الدالة حُذفت وبقي استيرادها | `340a65b` حذف الاستيراد |
+| `compileStandardDebugUnitTestKotlin` FAILED | `BackdropMotionTest` يستورد `ui.background` المحذوفة كلها | `d3abf70` حذف الاختبار |
+
+النتيجة: `Run unit tests` = ok، `Build release APK` = ok، `Verify APK output` = ok، فحوص R8
+وتثبيت أصناف اللامبدا = ok. التشغيل `53191311096`، commit `d3abf70`،
+الأثر `app-standard-arm64-v8a-release-...` (id 18423240354، 59MB) و`mapping-...` (id 18422712806).
+
+درس تقني: قائمة المفاتيح المحالة للتقاعد صارت 35 مفتاحاً، ومُنظّف الاستيرادات أعمى عن
+أسماء الدوال المشغّلة (operators) والتوابع الممدودة المستوردة باسم العائل؛ الفحص الموثوق هو
+مقارنة استيرادات كل ملف معدَّل بالنسخة القديمة ثم التحقق لكل اسم محذوف على حدة.

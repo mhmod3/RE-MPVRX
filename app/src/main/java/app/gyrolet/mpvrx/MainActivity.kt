@@ -84,9 +84,6 @@ import app.gyrolet.mpvrx.preferences.BrowserPreferences
 import app.gyrolet.mpvrx.preferences.GesturePreferences
 import app.gyrolet.mpvrx.preferences.preference.collectAsState
 import app.gyrolet.mpvrx.presentation.Screen
-import app.gyrolet.mpvrx.presentation.components.ProvideLiquidGlassBackdrop
-import app.gyrolet.mpvrx.presentation.components.captureLiquidGlassBackdrop
-import app.gyrolet.mpvrx.presentation.components.rememberLiquidGlassBackdrop
 import app.gyrolet.mpvrx.ui.browser.LocalNavigationBarHeight
 import app.gyrolet.mpvrx.ui.browser.MainScreen
 import app.gyrolet.mpvrx.ui.browser.NavigationBarState
@@ -100,10 +97,8 @@ import app.gyrolet.mpvrx.ui.player.PlayerSheetTransitionOverlay
 import app.gyrolet.mpvrx.ui.player.PlayerSheetTransitions
 import app.gyrolet.mpvrx.ui.player.playerSheetBackdrop
 import app.gyrolet.mpvrx.ui.player.playerSheetMiniPlacement
-import app.gyrolet.mpvrx.ui.remote.RemotePairingPrompt
 import app.gyrolet.mpvrx.ui.theme.AppMotion
 import app.gyrolet.mpvrx.utils.enableEdgeToEdgeCompat
-import app.gyrolet.mpvrx.ui.theme.AppWallpaperHost
 import app.gyrolet.mpvrx.ui.theme.DarkMode
 import app.gyrolet.mpvrx.ui.theme.MpvrxTheme
 import app.gyrolet.mpvrx.ui.theme.rememberThemeTransitionState
@@ -271,42 +266,39 @@ open class MainActivity : AppCompatActivity() {
       }
 
       MpvrxTheme(transitionState = themeTransitionState) {
-        AppWallpaperHost {
-          // Reserve the system button area once for every destination and overlay.
-          // Consuming it here lets nested Scaffolds/sheets avoid adding it twice.
-          Surface(
-            modifier = Modifier.fillMaxSize(),
-            color = Color.Transparent,
-          ) {
-            Navigator()
+        // Reserve the system button area once for every destination and overlay.
+        // Consuming it here lets nested Scaffolds/sheets avoid adding it twice.
+        Surface(
+          modifier = Modifier.fillMaxSize(),
+          color = Color.Transparent,
+        ) {
+          Navigator()
+        }
+        if (showRendererBuildNotice && deviceSupportsVulkan != null) {
+          val acknowledgeNotice = {
+            rendererNoticePreferences.edit().putBoolean(NON_VULKAN_NOTICE_SHOWN, true).apply()
+            showRendererBuildNotice = false
           }
-          RemotePairingPrompt()
-          if (showRendererBuildNotice && deviceSupportsVulkan != null) {
-            val acknowledgeNotice = {
-              rendererNoticePreferences.edit().putBoolean(NON_VULKAN_NOTICE_SHOWN, true).apply()
-              showRendererBuildNotice = false
-            }
-            AlertDialog(
-              onDismissRequest = acknowledgeNotice,
-              title = { Text(getString(R.string.renderer_build_notice_title)) },
-              text = {
-                Text(
-                  getString(
-                    if (deviceSupportsVulkan == true) {
-                      R.string.renderer_build_notice_supported_device
-                    } else {
-                      R.string.renderer_build_notice_unsupported_device
-                    },
-                  ),
-                )
-              },
-              confirmButton = {
-                TextButton(onClick = acknowledgeNotice) {
-                  Text(getString(R.string.generic_ok))
-                }
-              },
-            )
-          }
+          AlertDialog(
+            onDismissRequest = acknowledgeNotice,
+            title = { Text(getString(R.string.renderer_build_notice_title)) },
+            text = {
+              Text(
+                getString(
+                  if (deviceSupportsVulkan == true) {
+                    R.string.renderer_build_notice_supported_device
+                  } else {
+                    R.string.renderer_build_notice_unsupported_device
+                  },
+                ),
+              )
+            },
+            confirmButton = {
+              TextButton(onClick = acknowledgeNotice) {
+                Text(getString(R.string.generic_ok))
+              }
+            },
+          )
         }
       }
     }
@@ -381,7 +373,7 @@ open class MainActivity : AppCompatActivity() {
   private fun applyEdgeToEdge(isDarkMode: Boolean) {
     if (appliedEdgeToEdgeDarkMode == isDarkMode) return
 
-    // Fully transparent so the wallpaper is visible behind the status/navigation bars.
+    // Fully transparent so the app background shows behind the status/navigation bars.
     enableEdgeToEdgeCompat(isDarkMode)
     if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
       // Keep the three-button navigation bar transparent so the app background
@@ -472,7 +464,6 @@ open class MainActivity : AppCompatActivity() {
         openUpdateSheet = false
       }
     }
-    val liquidGlassEnabled by appearancePreferences.liquidGlassEnabled.collectAsState()
     val legacyNavigationBar by appearancePreferences.legacyNavigationBar.collectAsState()
     val connectedMiniPlayerNavigation by appearancePreferences.connectedMiniPlayerNavigation.collectAsState()
 
@@ -490,7 +481,6 @@ open class MainActivity : AppCompatActivity() {
       }
 
       if (hasNavEntries) {
-        val miniPlayerBackdrop = rememberLiquidGlassBackdrop()
         var browserRootLeft by remember { mutableStateOf(0f) }
         // Nuvio-style top banner: it sits below the status bar and pushes the browser
         // down instead of opening the update sheet unasked. Tapping it opens the sheet,
@@ -608,8 +598,7 @@ open class MainActivity : AppCompatActivity() {
                 modifier =
                   Modifier
                     .fillMaxSize()
-                    .playerSheetBackdrop()
-                    .captureLiquidGlassBackdrop(miniPlayerBackdrop, liquidGlassEnabled),
+                    .playerSheetBackdrop(),
                 backStack = typedBackstack,
                 opaqueFrom = app.gyrolet.mpvrx.ui.preferences.PreferencesScreen,
                 tvSafeArea = true,
@@ -742,14 +731,9 @@ open class MainActivity : AppCompatActivity() {
                       .copy(alpha = 0.96f),
                   ),
             )
-            ProvideLiquidGlassBackdrop(
-              backdrop = NavigationBarState.dockBackdrop?.takeIf { dockFraction > 0f } ?: miniPlayerBackdrop,
-              enabled = liquidGlassEnabled,
-            ) {
-              MiniPlayer(
-                modifier = miniPlayerModifier,
-              )
-            }
+            MiniPlayer(
+              modifier = miniPlayerModifier,
+            )
             PlayerSheetTransitionOverlay(PlayerSheetDestination.MINI, Modifier.matchParentSize())
           }
         }

@@ -100,8 +100,6 @@ import app.gyrolet.mpvrx.preferences.AdvancedPreferences
 import app.gyrolet.mpvrx.preferences.AppearancePreferences
 import app.gyrolet.mpvrx.preferences.preference.collectAsState
 import app.gyrolet.mpvrx.presentation.components.ConnectedInfoStatCard
-import app.gyrolet.mpvrx.ui.liquidglass.LocalPlayerGlassSurfaceActive
-import app.gyrolet.mpvrx.ui.liquidglass.playerGlassContainerColor
 import app.gyrolet.mpvrx.ui.icons.Icon
 import app.gyrolet.mpvrx.ui.icons.Icons
 import app.gyrolet.mpvrx.ui.player.controls.components.MediaFormatBadges
@@ -739,12 +737,10 @@ internal object MediaInfoDetails {
               tokens = AppConnectedControlShapeTokens,
             )
           val isSelected = selectedTab == tab
-          val frostedGlass = LocalPlayerGlassSurfaceActive.current
           val containerColor by animateColorAsState(
             targetValue =
               when {
-                frostedGlass && isSelected -> MaterialTheme.colorScheme.onSurface.copy(alpha = 0.18f)
-                frostedGlass -> MaterialTheme.colorScheme.onSurface.copy(alpha = 0.07f)
+                isSelected -> MaterialTheme.colorScheme.onSurface.copy(alpha = 0.18f)
                 isSelected -> MaterialTheme.colorScheme.primary
                 else -> MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.45f)
               },
@@ -753,8 +749,7 @@ internal object MediaInfoDetails {
           val contentColor by animateColorAsState(
             targetValue =
               when {
-                frostedGlass && isSelected -> MaterialTheme.colorScheme.onSurface
-                frostedGlass -> MaterialTheme.colorScheme.onSurfaceVariant
+                isSelected -> MaterialTheme.colorScheme.onSurface
                 isSelected -> MaterialTheme.colorScheme.onPrimary
                 else -> MaterialTheme.colorScheme.onSurfaceVariant
               },
@@ -767,14 +762,7 @@ internal object MediaInfoDetails {
             contentColor = contentColor,
             shape = tabShape,
             border =
-              if (frostedGlass) {
-                BorderStroke(
-                  1.dp,
-                  MaterialTheme.colorScheme.onSurface.copy(alpha = if (isSelected) 0.34f else 0.12f),
-                )
-              } else {
-                null
-              },
+              null,
             modifier =
               Modifier
                 .semantics { selected = isSelected }
@@ -818,13 +806,7 @@ internal object MediaInfoDetails {
   private fun ExpressiveInfoCard(
     modifier: Modifier = Modifier,
     containerColor: Color =
-      playerGlassContainerColor(
-        if (LocalPlayerGlassSurfaceActive.current) {
-          MaterialTheme.colorScheme.surfaceContainerHigh
-        } else {
-          MaterialTheme.colorScheme.surfaceContainerLow
-        },
-      ),
+      MaterialTheme.colorScheme.surfaceContainerLow,
     shape: Shape = MaterialTheme.shapes.extraLarge,
     content: @Composable ColumnScope.() -> Unit,
   ) {
@@ -872,22 +854,13 @@ internal object MediaInfoDetails {
       horizontalArrangement = Arrangement.spacedBy(8.dp),
       verticalAlignment = Alignment.CenterVertically,
     ) {
-      val frostedGlass = LocalPlayerGlassSurfaceActive.current
       chips.forEach { label ->
         Surface(
           shape = RoundedCornerShape(12.dp),
           color =
-            if (frostedGlass) {
-              MaterialTheme.colorScheme.onSurface.copy(alpha = 0.10f)
-            } else {
-              MaterialTheme.colorScheme.primary.copy(alpha = 0.08f)
-            },
+            MaterialTheme.colorScheme.primary.copy(alpha = 0.08f),
           contentColor =
-            if (frostedGlass) {
-              MaterialTheme.colorScheme.onSurface
-            } else {
-              MaterialTheme.colorScheme.primary
-            },
+            MaterialTheme.colorScheme.primary,
         ) {
           Text(
             text = label,
@@ -986,15 +959,10 @@ internal object MediaInfoDetails {
           .padding(top = topPadding, bottom = 24.dp),
       verticalArrangement = Arrangement.spacedBy(16.dp),
     ) {
-      val frostedGlass = LocalPlayerGlassSurfaceActive.current
       ExpressiveInfoCard(
         modifier = Modifier.fillMaxWidth(),
         containerColor =
-          if (frostedGlass) {
-            playerGlassContainerColor(MaterialTheme.colorScheme.surfaceContainerHigh)
-          } else {
-            MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.35f)
-          },
+          MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.35f),
       ) {
         Row(
           modifier = Modifier.fillMaxWidth().padding(20.dp),
@@ -1004,17 +972,9 @@ internal object MediaInfoDetails {
           Surface(
             shape = MaterialTheme.shapes.large,
             color =
-              if (frostedGlass) {
-                MaterialTheme.colorScheme.onSurface.copy(alpha = 0.10f)
-              } else {
-                MaterialTheme.colorScheme.primary.copy(alpha = 0.12f)
-              },
+              MaterialTheme.colorScheme.primary.copy(alpha = 0.12f),
             contentColor =
-              if (frostedGlass) {
-                MaterialTheme.colorScheme.onSurface
-              } else {
-                MaterialTheme.colorScheme.primary
-              },
+              MaterialTheme.colorScheme.primary,
           ) {
             Box(modifier = Modifier.size(60.dp), contentAlignment = Alignment.Center) {
               Icon(
@@ -1042,11 +1002,7 @@ internal object MediaInfoDetails {
 
       if (formatBadges.isNotEmpty()) {
         val background =
-          if (frostedGlass) {
-            playerGlassContainerColor(MaterialTheme.colorScheme.surfaceContainerHigh)
-          } else {
-            MaterialTheme.colorScheme.surfaceContainerLow
-          }
+          MaterialTheme.colorScheme.surfaceContainerLow
         Surface(shape = MaterialTheme.shapes.large, color = background) {
           MediaFormatBadges(
             badges = formatBadges,
@@ -1054,7 +1010,7 @@ internal object MediaInfoDetails {
             // Luminance is read from the opaque theme surface: the frosted surface colour is
             // translucent, so its own luminance would misjudge the badge variant in light mode.
             background =
-              if (frostedGlass) MaterialTheme.colorScheme.surfaceContainerHigh else background,
+              background,
             colorize = colorizeBadges,
             rowSpacing = 8.dp,
           )
@@ -1229,11 +1185,7 @@ internal object MediaInfoDetails {
                   .stringResource(app.gyrolet.mpvrx.R.string.ui_media_tracks_summary),
               style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold),
               color =
-                if (frostedGlass) {
-                  MaterialTheme.colorScheme.onSurface
-                } else {
-                  MaterialTheme.colorScheme.primary
-                },
+                MaterialTheme.colorScheme.primary,
             )
 
             Row(
@@ -1323,15 +1275,10 @@ internal object MediaInfoDetails {
     icon: app.gyrolet.mpvrx.ui.icons.AppIcon,
     color: Color,
   ) {
-    val frostedGlass = LocalPlayerGlassSurfaceActive.current
     Surface(
       shape = MaterialTheme.shapes.large,
       color =
-        if (frostedGlass) {
-          playerGlassContainerColor(MaterialTheme.colorScheme.surfaceContainerHigh)
-        } else {
-          MaterialTheme.colorScheme.surfaceContainerLow
-        },
+        MaterialTheme.colorScheme.surfaceContainerLow,
       contentColor = MaterialTheme.colorScheme.onSurface,
     ) {
       Row(
@@ -1342,18 +1289,14 @@ internal object MediaInfoDetails {
         Surface(
           shape = MaterialTheme.shapes.medium,
           color =
-            if (frostedGlass) {
-              MaterialTheme.colorScheme.onSurface.copy(alpha = 0.10f)
-            } else {
-              color.copy(alpha = 0.12f)
-            },
+            color.copy(alpha = 0.12f),
         ) {
           Box(modifier = Modifier.size(32.dp), contentAlignment = Alignment.Center) {
             Icon(
               imageVector = icon,
               contentDescription = null,
               modifier = Modifier.size(18.dp),
-              tint = if (frostedGlass) MaterialTheme.colorScheme.onSurface else color,
+              tint = color,
             )
           }
         }
@@ -1943,7 +1886,6 @@ internal object MediaInfoDetails {
     val context = LocalContext.current
     val lines = remember(rawText) { rawText.lines() }
     val colors = MaterialTheme.colorScheme
-    val frostedGlass = LocalPlayerGlassSurfaceActive.current
 
     SelectionContainer {
       LazyColumn(
@@ -1952,11 +1894,7 @@ internal object MediaInfoDetails {
             .fillMaxSize()
             .clip(MaterialTheme.shapes.extraLarge)
             .background(
-              if (frostedGlass) {
-                playerGlassContainerColor(colors.surfaceContainerHigh)
-              } else {
-                colors.surfaceContainerLow
-              },
+              colors.surfaceContainerLow,
             ),
         contentPadding = PaddingValues(top = topPadding, bottom = 8.dp),
       ) {
@@ -1966,12 +1904,8 @@ internal object MediaInfoDetails {
               modifier = Modifier.fillMaxWidth().padding(bottom = 8.dp),
               shape = MaterialTheme.shapes.extraLarge,
               color =
-                if (frostedGlass) {
-                  playerGlassContainerColor(colors.surfaceContainerHigh, selected = true)
-                } else {
-                  colors.primaryContainer
-                },
-              contentColor = if (frostedGlass) colors.onSurface else colors.onPrimaryContainer,
+                colors.primaryContainer,
+              contentColor = colors.onPrimaryContainer,
             ) {
               Row(
                 modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 14.dp),

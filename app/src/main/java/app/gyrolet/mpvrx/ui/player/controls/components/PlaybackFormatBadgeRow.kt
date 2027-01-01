@@ -47,7 +47,6 @@ import app.gyrolet.mpvrx.presentation.components.badgeContrastRatio
 import app.gyrolet.mpvrx.presentation.components.badgeOpticalStyle
 import app.gyrolet.mpvrx.presentation.components.mediaBadgeOpticalSize
 import app.gyrolet.mpvrx.presentation.components.rememberAssetLogoPainter
-import app.gyrolet.mpvrx.ui.liquidglass.liquidGlassActive
 import app.gyrolet.mpvrx.ui.player.BadgeArtwork
 import app.gyrolet.mpvrx.ui.player.PlaybackFormatBadge
 import app.gyrolet.mpvrx.ui.player.observePlaybackFormatBadges
@@ -80,7 +79,7 @@ internal fun PlaybackFormatBadgeRow(
       else -> playerButtonColorScheme().surfaceContainerHigh
     }
   val inkEdge =
-    if (liquidGlassActive() || backgroundLevel < 0.45f) {
+    if (backgroundLevel < 0.45f) {
       (if (foreground.luminance() < 0.45f) Color.White else Color.Black).copy(alpha = 0.7f)
     } else {
       Color.Unspecified

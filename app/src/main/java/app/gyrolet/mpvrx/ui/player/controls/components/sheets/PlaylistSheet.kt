@@ -95,7 +95,6 @@ import app.gyrolet.mpvrx.presentation.components.TrackShape
 import app.gyrolet.mpvrx.ui.browser.dialogs.AddToPlaylistDialog
 import app.gyrolet.mpvrx.ui.icons.Icon
 import app.gyrolet.mpvrx.ui.icons.Icons
-import app.gyrolet.mpvrx.ui.liquidglass.LocalPlayerGlassSurfaceActive
 import app.gyrolet.mpvrx.ui.player.PlaybackSession
 import app.gyrolet.mpvrx.ui.player.controls.components.MiniAudioVisualizer
 import app.gyrolet.mpvrx.ui.theme.AppConnectedShapeTokens
@@ -411,7 +410,6 @@ fun PlaylistSheet(
       },
     isSwipeActive = isSwipeActive,
     swipeOffset = swipeOffset,
-    useFrostedGlass = true,
   ) {
     val horizontalPadding = if (isListMode) 0.dp else MaterialTheme.spacing.medium
     Column(
@@ -1273,7 +1271,7 @@ private fun String.stripExtension(): String {
  */
 @Composable
 private fun playlistUnselectedRowColor(): Color =
-  if (app.gyrolet.mpvrx.presentation.components.LocalOverlayStyle.current || LocalPlayerGlassSurfaceActive.current) {
+  if (app.gyrolet.mpvrx.presentation.components.LocalOverlayStyle.current) {
     playerSheetSelectionColor(false)
   } else {
     MaterialTheme.colorScheme.surfaceContainerLow
@@ -1284,7 +1282,6 @@ private fun playlistUnselectedRowColor(): Color =
 private fun playlistChipColor(isPlaying: Boolean): Color =
   when {
     isPlaying -> MaterialTheme.colorScheme.primary.copy(alpha = 0.15f)
-    LocalPlayerGlassSurfaceActive.current -> playerSheetSelectionColor(false)
     else -> MaterialTheme.colorScheme.surfaceContainerHighest
   }
 

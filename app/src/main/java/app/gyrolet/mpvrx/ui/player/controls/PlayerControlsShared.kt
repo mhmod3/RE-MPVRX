@@ -91,7 +91,6 @@ import app.gyrolet.mpvrx.ui.icons.Icons
 import app.gyrolet.mpvrx.ui.liquidglass.AdaptiveControlsButton
 import app.gyrolet.mpvrx.ui.liquidglass.LiquidIconButton
 import app.gyrolet.mpvrx.ui.liquidglass.LiquidPillButton
-import app.gyrolet.mpvrx.ui.liquidglass.liquidGlassActive
 import app.gyrolet.mpvrx.ui.liquidglass.rememberPlayerControlShape
 import app.gyrolet.mpvrx.ui.player.Panels
 import app.gyrolet.mpvrx.ui.player.PlaybackSession
@@ -239,7 +238,6 @@ fun RenderPlayerButton(
     }
     val advancedPreferences = koinInject<AdvancedPreferences>()
     val playerPreferences = koinInject<PlayerPreferences>()
-    val enableLiquidGlass = liquidGlassActive()
     when (button) {
       PlayerButton.BACK_ARROW -> {
         ControlsButton(
@@ -254,17 +252,54 @@ fun RenderPlayerButton(
         val playlistModeEnabled = viewModel.hasPlaylistSupport()
         val titleHeight = playerTitleHeight(buttonSize, MaterialTheme.typography.bodyMedium.lineHeight)
 
-        if (enableLiquidGlass) {
-          LiquidPillButton(
-            onClick = {
-              if (playlistModeEnabled) {
-                clickEvent()
-                onOpenSheet(Sheets.Playlist)
-              }
+        val titleInteractionSource = remember { MutableInteractionSource() }
+
+        Surface(
+          shape = CircleShape,
+          color =
+            if (borderless) {
+              Color.Transparent
+            } else {
+              playerButtonContainerColor()
             },
-            isInteractive = playlistModeEnabled,
-            height = titleHeight,
-            horizontalPadding = 12.dp,
+          contentColor = if (borderless) controlColor else buttonContentColor,
+          tonalElevation = 0.dp,
+          shadowElevation = 0.dp,
+          border =
+            if (borderless) {
+              null
+            } else {
+              BorderStroke(
+                1.dp,
+                playerButtonBorderColor(),
+              )
+            },
+          modifier =
+            Modifier
+              .heightIn(min = titleHeight)
+              .clip(CircleShape)
+              .clickable(
+                interactionSource = titleInteractionSource,
+                indication =
+                  ripple(
+                    bounded = true,
+                  ),
+                enabled = playlistModeEnabled,
+                onClick = {
+                  clickEvent()
+                  onOpenSheet(Sheets.Playlist)
+                },
+              ),
+        ) {
+          Row(
+            verticalAlignment = Alignment.CenterVertically,
+            modifier =
+              Modifier
+                .heightIn(min = titleHeight)
+                .padding(
+                  horizontal = MaterialTheme.spacing.extraSmall,
+                  vertical = 4.dp,
+                ),
           ) {
             Text(
               mediaTitle ?: "",
@@ -280,73 +315,6 @@ fun RenderPlayerButton(
                 overflow = TextOverflow.Visible,
                 style = MaterialTheme.typography.bodySmall,
               )
-            }
-          }
-        } else {
-          val titleInteractionSource = remember { MutableInteractionSource() }
-
-          Surface(
-            shape = CircleShape,
-            color =
-              if (borderless) {
-                Color.Transparent
-              } else {
-                playerButtonContainerColor()
-              },
-            contentColor = if (borderless) controlColor else buttonContentColor,
-            tonalElevation = 0.dp,
-            shadowElevation = 0.dp,
-            border =
-              if (borderless) {
-                null
-              } else {
-                BorderStroke(
-                  1.dp,
-                  playerButtonBorderColor(),
-                )
-              },
-            modifier =
-              Modifier
-                .heightIn(min = titleHeight)
-                .clip(CircleShape)
-                .clickable(
-                  interactionSource = titleInteractionSource,
-                  indication =
-                    ripple(
-                      bounded = true,
-                    ),
-                  enabled = playlistModeEnabled,
-                  onClick = {
-                    clickEvent()
-                    onOpenSheet(Sheets.Playlist)
-                  },
-                ),
-          ) {
-            Row(
-              verticalAlignment = Alignment.CenterVertically,
-              modifier =
-                Modifier
-                  .heightIn(min = titleHeight)
-                  .padding(
-                    horizontal = MaterialTheme.spacing.extraSmall,
-                    vertical = 4.dp,
-                  ),
-            ) {
-              Text(
-                mediaTitle ?: "",
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis,
-                style = MaterialTheme.typography.bodyMedium,
-                modifier = Modifier.weight(1f, fill = false).playerTitleMarquee(),
-              )
-              viewModel.getPlaylistInfo()?.let { playlistInfo ->
-                Text(
-                  " • $playlistInfo",
-                  maxLines = 1,
-                  overflow = TextOverflow.Visible,
-                  style = MaterialTheme.typography.bodySmall,
-                )
-              }
             }
           }
         }
@@ -411,107 +379,69 @@ fun RenderPlayerButton(
       PlayerButton.DECODER -> {
         val configOwned = isAnyMpvOptionOwnedByConfig(MpvConfigControlledFeatures.HARDWARE_DECODER)
         if (compact) {
-          if (enableLiquidGlass) {
-            LiquidIconButton(
-              icon = Icons.RoundedFilled.DeveloperBoard,
-              onClick = { onOpenSheet(Sheets.Decoders) },
-              tint =
-                if (configOwned) {
-                  buttonContentColor.copy(alpha = 0.38f)
-                } else if (borderless) {
-                  controlColor
-                } else {
-                  buttonContentColor
-                },
-              size = buttonSize,
-            )
-          } else {
-            ControlsButton(
-              icon = Icons.RoundedFilled.DeveloperBoard,
-              onClick = { onOpenSheet(Sheets.Decoders) },
-              enabled = !configOwned,
-              modifier = Modifier.size(buttonSize),
-            )
-          }
+          ControlsButton(
+            icon = Icons.RoundedFilled.DeveloperBoard,
+            onClick = { onOpenSheet(Sheets.Decoders) },
+            enabled = !configOwned,
+            modifier = Modifier.size(buttonSize),
+          )
         } else {
-          if (enableLiquidGlass) {
-            LiquidPillButton(
-              onClick = {
-                if (!configOwned) {
-                  clickEvent()
-                  onOpenSheet(Sheets.Decoders)
-                }
+          Surface(
+            shape = CircleShape,
+            color =
+              if (borderless) {
+                Color.Transparent
+              } else {
+                playerButtonContainerColor()
               },
-              isInteractive = !configOwned,
-              height = buttonSize,
-              horizontalPadding = MaterialTheme.spacing.medium,
+            contentColor =
+              if (configOwned) {
+                buttonContentColor.copy(alpha = 0.38f)
+              } else if (borderless) {
+                controlColor
+              } else {
+                buttonContentColor
+              },
+            tonalElevation = 0.dp,
+            shadowElevation = 0.dp,
+            border =
+              if (borderless) {
+                null
+              } else {
+                BorderStroke(
+                  1.dp,
+                  playerButtonBorderColor(),
+                )
+              },
+            modifier =
+              Modifier
+                .height(buttonSize)
+                .clip(CircleShape)
+                .clickable(
+                  enabled = !configOwned,
+                  interactionSource = remember { MutableInteractionSource() },
+                  indication = ripple(bounded = true),
+                  onClick = {
+                    clickEvent()
+                    onOpenSheet(Sheets.Decoders)
+                  },
+                ),
+          ) {
+            Row(
+              verticalAlignment = Alignment.CenterVertically,
+              modifier =
+                Modifier
+                  .padding(
+                    horizontal = MaterialTheme.spacing.medium,
+                    vertical = MaterialTheme.spacing.small,
+                  ),
             ) {
               Text(
                 text = decoder.title,
-                color = if (configOwned) buttonContentColor.copy(alpha = 0.38f) else buttonContentColor,
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
                 style = MaterialTheme.typography.bodyMedium,
               )
-            }
-          } else {
-            Surface(
-              shape = CircleShape,
-              color =
-                if (borderless) {
-                  Color.Transparent
-                } else {
-                  playerButtonContainerColor()
-                },
-              contentColor =
-                if (configOwned) {
-                  buttonContentColor.copy(alpha = 0.38f)
-                } else if (borderless) {
-                  controlColor
-                } else {
-                  buttonContentColor
-                },
-              tonalElevation = 0.dp,
-              shadowElevation = 0.dp,
-              border =
-                if (borderless) {
-                  null
-                } else {
-                  BorderStroke(
-                    1.dp,
-                    playerButtonBorderColor(),
-                  )
-                },
-              modifier =
-                Modifier
-                  .height(buttonSize)
-                  .clip(CircleShape)
-                  .clickable(
-                    enabled = !configOwned,
-                    interactionSource = remember { MutableInteractionSource() },
-                    indication = ripple(bounded = true),
-                    onClick = {
-                      clickEvent()
-                      onOpenSheet(Sheets.Decoders)
-                    },
-                  ),
-            ) {
-              Row(
-                verticalAlignment = Alignment.CenterVertically,
-                modifier =
-                  Modifier
-                    .padding(
-                      horizontal = MaterialTheme.spacing.medium,
-                      vertical = MaterialTheme.spacing.small,
-                    ),
-              ) {
-                Text(
-                  text = decoder.title,
-                  maxLines = 1,
-                  overflow = TextOverflow.Ellipsis,
-                  style = MaterialTheme.typography.bodyMedium,
-                )
-              }
             }
           }
         }
@@ -561,208 +491,142 @@ fun RenderPlayerButton(
           label = "FrameNavExpandCollapse",
         ) { expanded ->
           if (expanded) {
-            if (enableLiquidGlass) {
-              LiquidPillButton(
-                onClick = {},
-                isInteractive = false,
-                height = buttonSize,
-                horizontalPadding = 4.dp,
-                active = isExpanded,
+            Surface(
+              shape = frameShape,
+              color = playerButtonContainerColor(),
+              border =
+                if (borderless) {
+                  null
+                } else {
+                  BorderStroke(
+                    1.dp,
+                    playerButtonBorderColor(),
+                  )
+                },
+              modifier = Modifier.height(buttonSize),
+            ) {
+              Row(
+                horizontalArrangement = Arrangement.spacedBy(2.dp),
+                verticalAlignment = Alignment.CenterVertically,
+                modifier = Modifier.padding(horizontal = 4.dp),
               ) {
-                LiquidIconButton(
-                  icon = Icons.RoundedFilled.FastRewind,
-                  onClick = {
-                    viewModel.frameStepBackward()
-                    viewModel.resetFrameNavigationTimer()
-                  },
-                  tint = if (borderless) controlColor else buttonContentColor,
-                  size = buttonSize - 4.dp,
-                )
-                if (isSnapshotLoading) {
-                  Box(contentAlignment = Alignment.Center, modifier = Modifier.size(buttonSize - 4.dp)) {
-                    CircularProgressIndicator(
-                      modifier = Modifier.size(16.dp),
-                      strokeWidth = 2.dp,
-                      color = if (borderless) controlColor else MaterialTheme.colorScheme.primary,
+                // Previous frame button
+                Surface(
+                  shape = CircleShape,
+                  color = Color.Transparent,
+                  modifier =
+                    Modifier
+                      .size(buttonSize - 4.dp)
+                      .clip(CircleShape)
+                      .clickable(onClick = {
+                        viewModel.frameStepBackward()
+                        viewModel.resetFrameNavigationTimer()
+                      }),
+                ) {
+                  Box(contentAlignment = Alignment.Center) {
+                    AppSymbolIcon(
+                      imageVector = Icons.RoundedFilled.FastRewind,
+                      contentDescription =
+                        androidx.compose.ui.res.stringResource(
+                          app.gyrolet.mpvrx.R.string.ui_previous_frame,
+                        ),
+                      tint = if (borderless) controlColor else buttonContentColor,
+                      modifier = Modifier.size(20.dp),
                     )
+                  }
+                }
+
+                // Camera / Loading button
+                if (isSnapshotLoading) {
+                  Surface(
+                    shape = CircleShape,
+                    color = playerButtonContainerColor(),
+                    border = BorderStroke(1.dp, playerButtonBorderColor()),
+                    modifier = Modifier.size(buttonSize - 4.dp),
+                  ) {
+                    Box(contentAlignment = Alignment.Center, modifier = Modifier.fillMaxSize()) {
+                      CircularProgressIndicator(
+                        modifier = Modifier.size(16.dp),
+                        strokeWidth = 2.dp,
+                        color = if (borderless) controlColor else MaterialTheme.colorScheme.primary,
+                      )
+                    }
                   }
                 } else {
-                  LiquidIconButton(
-                    icon = Icons.RoundedFilled.Aperture,
-                    onClick = {
-                      viewModel.takeSnapshot(context)
-                      viewModel.resetFrameNavigationTimer()
-                    },
-                    onLongClick = { onOpenSheet(Sheets.FrameNavigation) },
-                    tint = if (borderless) controlColor else buttonContentColor,
-                    size = buttonSize - 4.dp,
-                  )
+                  @OptIn(ExperimentalFoundationApi::class)
+                  Surface(
+                    shape = CircleShape,
+                    color = playerButtonContainerColor(),
+                    border = BorderStroke(1.dp, playerButtonBorderColor()),
+                    modifier =
+                      Modifier
+                        .size(buttonSize - 4.dp)
+                        .clip(CircleShape)
+                        .combinedClickable(
+                          onClick = {
+                            viewModel.takeSnapshot(context)
+                            viewModel.resetFrameNavigationTimer()
+                          },
+                          onLongClick = { onOpenSheet(Sheets.FrameNavigation) },
+                        ),
+                  ) {
+                    Box(contentAlignment = Alignment.Center) {
+                      AppSymbolIcon(
+                        imageVector = Icons.RoundedFilled.Aperture,
+                        contentDescription =
+                          androidx.compose.ui.res.stringResource(
+                            app.gyrolet.mpvrx.R.string.ui_take_screenshot,
+                          ),
+                        tint = if (borderless) controlColor else buttonContentColor,
+                        modifier = Modifier.size(20.dp),
+                      )
+                    }
+                  }
                 }
-                LiquidIconButton(
-                  icon = Icons.RoundedFilled.FastForward,
-                  onClick = {
-                    viewModel.frameStepForward()
-                    viewModel.resetFrameNavigationTimer()
-                  },
-                  tint = if (borderless) controlColor else buttonContentColor,
-                  size = buttonSize - 4.dp,
-                )
-              }
-            } else {
-              Surface(
-                shape = frameShape,
-                color = playerButtonContainerColor(),
-                border =
-                  if (borderless) {
-                    null
-                  } else {
-                    BorderStroke(
-                      1.dp,
-                      playerButtonBorderColor(),
-                    )
-                  },
-                modifier = Modifier.height(buttonSize),
-              ) {
-                Row(
-                  horizontalArrangement = Arrangement.spacedBy(2.dp),
-                  verticalAlignment = Alignment.CenterVertically,
-                  modifier = Modifier.padding(horizontal = 4.dp),
+
+                // Next frame button
+                Surface(
+                  shape = CircleShape,
+                  color = Color.Transparent,
+                  modifier =
+                    Modifier
+                      .size(buttonSize - 4.dp)
+                      .clip(CircleShape)
+                      .clickable(onClick = {
+                        viewModel.frameStepForward()
+                        viewModel.resetFrameNavigationTimer()
+                      }),
                 ) {
-                  // Previous frame button
-                  Surface(
-                    shape = CircleShape,
-                    color = Color.Transparent,
-                    modifier =
-                      Modifier
-                        .size(buttonSize - 4.dp)
-                        .clip(CircleShape)
-                        .clickable(onClick = {
-                          viewModel.frameStepBackward()
-                          viewModel.resetFrameNavigationTimer()
-                        }),
-                  ) {
-                    Box(contentAlignment = Alignment.Center) {
-                      AppSymbolIcon(
-                        imageVector = Icons.RoundedFilled.FastRewind,
-                        contentDescription =
-                          androidx.compose.ui.res.stringResource(
-                            app.gyrolet.mpvrx.R.string.ui_previous_frame,
-                          ),
-                        tint = if (borderless) controlColor else buttonContentColor,
-                        modifier = Modifier.size(20.dp),
-                      )
-                    }
-                  }
-
-                  // Camera / Loading button
-                  if (isSnapshotLoading) {
-                    Surface(
-                      shape = CircleShape,
-                      color = playerButtonContainerColor(),
-                      border = BorderStroke(1.dp, playerButtonBorderColor()),
-                      modifier = Modifier.size(buttonSize - 4.dp),
-                    ) {
-                      Box(contentAlignment = Alignment.Center, modifier = Modifier.fillMaxSize()) {
-                        CircularProgressIndicator(
-                          modifier = Modifier.size(16.dp),
-                          strokeWidth = 2.dp,
-                          color = if (borderless) controlColor else MaterialTheme.colorScheme.primary,
-                        )
-                      }
-                    }
-                  } else {
-                    @OptIn(ExperimentalFoundationApi::class)
-                    Surface(
-                      shape = CircleShape,
-                      color = playerButtonContainerColor(),
-                      border = BorderStroke(1.dp, playerButtonBorderColor()),
-                      modifier =
-                        Modifier
-                          .size(buttonSize - 4.dp)
-                          .clip(CircleShape)
-                          .combinedClickable(
-                            onClick = {
-                              viewModel.takeSnapshot(context)
-                              viewModel.resetFrameNavigationTimer()
-                            },
-                            onLongClick = { onOpenSheet(Sheets.FrameNavigation) },
-                          ),
-                    ) {
-                      Box(contentAlignment = Alignment.Center) {
-                        AppSymbolIcon(
-                          imageVector = Icons.RoundedFilled.Aperture,
-                          contentDescription =
-                            androidx.compose.ui.res.stringResource(
-                              app.gyrolet.mpvrx.R.string.ui_take_screenshot,
-                            ),
-                          tint = if (borderless) controlColor else buttonContentColor,
-                          modifier = Modifier.size(20.dp),
-                        )
-                      }
-                    }
-                  }
-
-                  // Next frame button
-                  Surface(
-                    shape = CircleShape,
-                    color = Color.Transparent,
-                    modifier =
-                      Modifier
-                        .size(buttonSize - 4.dp)
-                        .clip(CircleShape)
-                        .clickable(onClick = {
-                          viewModel.frameStepForward()
-                          viewModel.resetFrameNavigationTimer()
-                        }),
-                  ) {
-                    Box(contentAlignment = Alignment.Center) {
-                      AppSymbolIcon(
-                        imageVector = Icons.RoundedFilled.FastForward,
-                        contentDescription =
-                          androidx.compose.ui.res.stringResource(
-                            app.gyrolet.mpvrx.R.string.ui_next_frame,
-                          ),
-                        tint = if (borderless) controlColor else buttonContentColor,
-                        modifier = Modifier.size(20.dp),
-                      )
-                    }
+                  Box(contentAlignment = Alignment.Center) {
+                    AppSymbolIcon(
+                      imageVector = Icons.RoundedFilled.FastForward,
+                      contentDescription =
+                        androidx.compose.ui.res.stringResource(
+                          app.gyrolet.mpvrx.R.string.ui_next_frame,
+                        ),
+                      tint = if (borderless) controlColor else buttonContentColor,
+                      modifier = Modifier.size(20.dp),
+                    )
                   }
                 }
               }
             }
           } else {
             // Collapsed: Show camera icon button
-            if (enableLiquidGlass) {
-              LiquidIconButton(
-                icon = Icons.RoundedFilled.CameraAlt,
-                onClick = {
-                  if (compact) {
-                    onOpenSheet(Sheets.FrameNavigation)
-                  } else {
-                    viewModel.toggleFrameNavigationExpanded()
-                  }
-                },
-                onLongClick = { onOpenSheet(Sheets.FrameNavigation) },
-                tint = if (borderless) controlColor else buttonContentColor,
-                size = buttonSize,
-                active = isExpanded,
-              )
-            } else {
-              ControlsButton(
-                icon = Icons.RoundedFilled.CameraAlt,
-                onClick = {
-                  if (compact) {
-                    onOpenSheet(Sheets.FrameNavigation)
-                  } else {
-                    viewModel.toggleFrameNavigationExpanded()
-                  }
-                },
-                onLongClick = { onOpenSheet(Sheets.FrameNavigation) },
-                color = if (borderless) controlColor else buttonContentColor,
-                modifier = Modifier.size(buttonSize),
-                active = isExpanded,
-              )
-            }
+            ControlsButton(
+              icon = Icons.RoundedFilled.CameraAlt,
+              onClick = {
+                if (compact) {
+                  onOpenSheet(Sheets.FrameNavigation)
+                } else {
+                  viewModel.toggleFrameNavigationExpanded()
+                }
+              },
+              onLongClick = { onOpenSheet(Sheets.FrameNavigation) },
+              color = if (borderless) controlColor else buttonContentColor,
+              modifier = Modifier.size(buttonSize),
+              active = isExpanded,
+            )
           }
         }
       }
@@ -1107,66 +971,50 @@ fun RenderPlayerButton(
           } else {
             if (isVerticalFlipped) MaterialTheme.colorScheme.primary else buttonContentColor
           }
-        if (enableLiquidGlass) {
-          LiquidIconButton(
-            icon = Icons.RoundedFilled.Flip,
-            onClick = {
-              if (!configOwned) {
-                clickEvent()
-                viewModel.toggleVerticalFlip()
-              }
+        Surface(
+          shape = flipShape,
+          color =
+            if (borderless) {
+              Color.Transparent
+            } else {
+              playerButtonContainerColor()
             },
-            tint = if (configOwned) buttonContentColor.copy(alpha = 0.38f) else vFlipColor,
-            active = isVerticalFlipped,
-            size = buttonSize,
-            modifier = Modifier.rotate(90f),
-          )
-        } else {
-          Surface(
-            shape = flipShape,
-            color =
-              if (borderless) {
-                Color.Transparent
-              } else {
-                playerButtonContainerColor()
-              },
-            contentColor = vFlipColor,
-            border =
-              if (borderless) {
-                null
-              } else {
-                BorderStroke(
-                  1.dp,
-                  playerButtonBorderColor(),
-                )
-              },
-            modifier =
-              Modifier
-                .size(buttonSize)
-                .clip(flipShape)
-                .semantics { selected = isVerticalFlipped }
-                .clickable(
-                  enabled = !configOwned,
-                  onClick = {
-                    clickEvent()
-                    viewModel.toggleVerticalFlip()
-                  },
-                ),
-          ) {
-            Box(contentAlignment = Alignment.Center) {
-              AppSymbolIcon(
-                imageVector = Icons.RoundedFilled.Flip,
-                contentDescription =
-                  androidx.compose.ui.res
-                    .stringResource(app.gyrolet.mpvrx.R.string.ui_vertical_flip),
-                tint = if (configOwned) buttonContentColor.copy(alpha = 0.38f) else vFlipColor,
-                modifier =
-                  Modifier
-                    .padding(MaterialTheme.spacing.small)
-                    .size(20.dp)
-                    .rotate(90f),
+          contentColor = vFlipColor,
+          border =
+            if (borderless) {
+              null
+            } else {
+              BorderStroke(
+                1.dp,
+                playerButtonBorderColor(),
               )
-            }
+            },
+          modifier =
+            Modifier
+              .size(buttonSize)
+              .clip(flipShape)
+              .semantics { selected = isVerticalFlipped }
+              .clickable(
+                enabled = !configOwned,
+                onClick = {
+                  clickEvent()
+                  viewModel.toggleVerticalFlip()
+                },
+              ),
+        ) {
+          Box(contentAlignment = Alignment.Center) {
+            AppSymbolIcon(
+              imageVector = Icons.RoundedFilled.Flip,
+              contentDescription =
+                androidx.compose.ui.res
+                  .stringResource(app.gyrolet.mpvrx.R.string.ui_vertical_flip),
+              tint = if (configOwned) buttonContentColor.copy(alpha = 0.38f) else vFlipColor,
+              modifier =
+                Modifier
+                  .padding(MaterialTheme.spacing.small)
+                  .size(20.dp)
+                  .rotate(90f),
+            )
           }
         }
       }
@@ -1194,179 +1042,103 @@ fun RenderPlayerButton(
           label = "ABLoopExpandCollapse",
         ) { expanded ->
           if (expanded) {
-            if (enableLiquidGlass) {
-              LiquidPillButton(
-                onClick = {},
-                isInteractive = false,
-                height = buttonSize,
-                horizontalPadding = 4.dp,
-                active = loopActive,
+            Surface(
+              shape = loopShape,
+              color = playerButtonContainerColor(),
+              border =
+                if (borderless) {
+                  null
+                } else {
+                  BorderStroke(
+                    1.dp,
+                    playerButtonBorderColor(),
+                  )
+                },
+              modifier = Modifier.height(buttonSize),
+            ) {
+              Row(
+                horizontalArrangement = Arrangement.spacedBy(2.dp),
+                verticalAlignment = Alignment.CenterVertically,
+                modifier = Modifier.padding(horizontal = 4.dp),
               ) {
-                LiquidPillButton(
-                  onClick = { viewModel.setLoopA() },
+                // Point A Button - always transparent background
+                Surface(
+                  shape = pointAShape,
+                  color = if (loopA != null) MaterialTheme.colorScheme.tertiaryContainer else Color.Transparent,
                   modifier =
-                    if (loopA == null) {
-                      Modifier.requiredSize(buttonSize - 4.dp)
-                    } else {
-                      Modifier.widthIn(min = buttonSize - 4.dp)
-                    },
-                  height = buttonSize - 4.dp,
-                  horizontalPadding = if (loopA != null) 8.dp else 4.dp,
-                  surfaceColor = if (loopA != null) MaterialTheme.colorScheme.tertiaryContainer else Color.Transparent,
-                  active = loopA != null,
+                    Modifier
+                      .height(buttonSize - 4.dp)
+                      .widthIn(min = buttonSize - 4.dp)
+                      .clip(pointAShape)
+                      .semantics { selected = loopA != null }
+                      .clickable(onClick = { viewModel.setLoopA() }),
                 ) {
-                  Text(
-                    text = if (loopA != null) viewModel.formatTimestamp(loopA) else "A",
-                    style = MaterialTheme.typography.labelLarge,
-                    color =
-                      if (loopA !=
-                        null
-                      ) {
-                        MaterialTheme.colorScheme.onTertiaryContainer
-                      } else if (borderless) {
-                        controlColor
-                      } else {
-                        buttonContentColor
-                      },
-                  )
-                }
-                LiquidIconButton(
-                  icon = Icons.RoundedFilled.Close,
-                  onClick = {
-                    viewModel.clearABLoop()
-                    viewModel.toggleABLoopExpanded()
-                  },
-                  size = buttonSize - 4.dp,
-                  iconSize = 16.dp,
-                )
-                LiquidPillButton(
-                  onClick = { viewModel.setLoopB() },
-                  modifier =
-                    if (loopB == null) {
-                      Modifier.requiredSize(buttonSize - 4.dp)
-                    } else {
-                      Modifier.widthIn(min = buttonSize - 4.dp)
-                    },
-                  height = buttonSize - 4.dp,
-                  horizontalPadding = if (loopB != null) 8.dp else 4.dp,
-                  surfaceColor = if (loopB != null) MaterialTheme.colorScheme.tertiaryContainer else Color.Transparent,
-                  active = loopB != null,
-                ) {
-                  Text(
-                    text = if (loopB != null) viewModel.formatTimestamp(loopB) else "B",
-                    style = MaterialTheme.typography.labelLarge,
-                    color =
-                      if (loopB !=
-                        null
-                      ) {
-                        MaterialTheme.colorScheme.onTertiaryContainer
-                      } else if (borderless) {
-                        controlColor
-                      } else {
-                        buttonContentColor
-                      },
-                  )
-                }
-              }
-            } else {
-              Surface(
-                shape = loopShape,
-                color = playerButtonContainerColor(),
-                border =
-                  if (borderless) {
-                    null
-                  } else {
-                    BorderStroke(
-                      1.dp,
-                      playerButtonBorderColor(),
+                  Box(contentAlignment = Alignment.Center) {
+                    Text(
+                      text = if (loopA != null) viewModel.formatTimestamp(loopA) else "A",
+                      style = MaterialTheme.typography.labelLarge,
+                      color =
+                        if (loopA != null) {
+                          MaterialTheme.colorScheme.onTertiaryContainer
+                        } else {
+                          if (borderless) controlColor else buttonContentColor
+                        },
+                      modifier = Modifier.padding(horizontal = if (loopA != null) 8.dp else 0.dp),
                     )
-                  },
-                modifier = Modifier.height(buttonSize),
-              ) {
-                Row(
-                  horizontalArrangement = Arrangement.spacedBy(2.dp),
-                  verticalAlignment = Alignment.CenterVertically,
-                  modifier = Modifier.padding(horizontal = 4.dp),
+                  }
+                }
+
+                // Clear/Close Button - always has background
+                Surface(
+                  shape = CircleShape,
+                  color = playerButtonContainerColor(),
+                  border = BorderStroke(1.dp, playerButtonBorderColor()),
+                  modifier =
+                    Modifier
+                      .size(buttonSize - 4.dp)
+                      .clip(CircleShape)
+                      .clickable(onClick = {
+                        viewModel.clearABLoop()
+                        viewModel.toggleABLoopExpanded()
+                      }),
                 ) {
-                  // Point A Button - always transparent background
-                  Surface(
-                    shape = pointAShape,
-                    color = if (loopA != null) MaterialTheme.colorScheme.tertiaryContainer else Color.Transparent,
-                    modifier =
-                      Modifier
-                        .height(buttonSize - 4.dp)
-                        .widthIn(min = buttonSize - 4.dp)
-                        .clip(pointAShape)
-                        .semantics { selected = loopA != null }
-                        .clickable(onClick = { viewModel.setLoopA() }),
-                  ) {
-                    Box(contentAlignment = Alignment.Center) {
-                      Text(
-                        text = if (loopA != null) viewModel.formatTimestamp(loopA) else "A",
-                        style = MaterialTheme.typography.labelLarge,
-                        color =
-                          if (loopA != null) {
-                            MaterialTheme.colorScheme.onTertiaryContainer
-                          } else {
-                            if (borderless) controlColor else buttonContentColor
-                          },
-                        modifier = Modifier.padding(horizontal = if (loopA != null) 8.dp else 0.dp),
-                      )
-                    }
+                  Box(contentAlignment = Alignment.Center) {
+                    AppSymbolIcon(
+                      imageVector = Icons.RoundedFilled.Close,
+                      contentDescription =
+                        androidx.compose.ui.res.stringResource(
+                          app.gyrolet.mpvrx.R.string.ui_clear_loop,
+                        ),
+                      tint = buttonContentColor,
+                      modifier = Modifier.size(16.dp),
+                    )
                   }
+                }
 
-                  // Clear/Close Button - always has background
-                  Surface(
-                    shape = CircleShape,
-                    color = playerButtonContainerColor(),
-                    border = BorderStroke(1.dp, playerButtonBorderColor()),
-                    modifier =
-                      Modifier
-                        .size(buttonSize - 4.dp)
-                        .clip(CircleShape)
-                        .clickable(onClick = {
-                          viewModel.clearABLoop()
-                          viewModel.toggleABLoopExpanded()
-                        }),
-                  ) {
-                    Box(contentAlignment = Alignment.Center) {
-                      AppSymbolIcon(
-                        imageVector = Icons.RoundedFilled.Close,
-                        contentDescription =
-                          androidx.compose.ui.res.stringResource(
-                            app.gyrolet.mpvrx.R.string.ui_clear_loop,
-                          ),
-                        tint = buttonContentColor,
-                        modifier = Modifier.size(16.dp),
-                      )
-                    }
-                  }
-
-                  // Point B Button - always transparent background
-                  Surface(
-                    shape = pointBShape,
-                    color = if (loopB != null) MaterialTheme.colorScheme.tertiaryContainer else Color.Transparent,
-                    modifier =
-                      Modifier
-                        .height(buttonSize - 4.dp)
-                        .widthIn(min = buttonSize - 4.dp)
-                        .clip(pointBShape)
-                        .semantics { selected = loopB != null }
-                        .clickable(onClick = { viewModel.setLoopB() }),
-                  ) {
-                    Box(contentAlignment = Alignment.Center) {
-                      Text(
-                        text = if (loopB != null) viewModel.formatTimestamp(loopB) else "B",
-                        style = MaterialTheme.typography.labelLarge,
-                        color =
-                          if (loopB != null) {
-                            MaterialTheme.colorScheme.onTertiaryContainer
-                          } else {
-                            if (borderless) controlColor else buttonContentColor
-                          },
-                        modifier = Modifier.padding(horizontal = if (loopB != null) 8.dp else 0.dp),
-                      )
-                    }
+                // Point B Button - always transparent background
+                Surface(
+                  shape = pointBShape,
+                  color = if (loopB != null) MaterialTheme.colorScheme.tertiaryContainer else Color.Transparent,
+                  modifier =
+                    Modifier
+                      .height(buttonSize - 4.dp)
+                      .widthIn(min = buttonSize - 4.dp)
+                      .clip(pointBShape)
+                      .semantics { selected = loopB != null }
+                      .clickable(onClick = { viewModel.setLoopB() }),
+                ) {
+                  Box(contentAlignment = Alignment.Center) {
+                    Text(
+                      text = if (loopB != null) viewModel.formatTimestamp(loopB) else "B",
+                      style = MaterialTheme.typography.labelLarge,
+                      color =
+                        if (loopB != null) {
+                          MaterialTheme.colorScheme.onTertiaryContainer
+                        } else {
+                          if (borderless) controlColor else buttonContentColor
+                        },
+                      modifier = Modifier.padding(horizontal = if (loopB != null) 8.dp else 0.dp),
+                    )
                   }
                 }
               }
@@ -1385,14 +1157,31 @@ fun RenderPlayerButton(
                 viewModel.toggleABLoopExpanded()
               }
             }
-            if (enableLiquidGlass) {
-              LiquidPillButton(
-                onClick = onLoopClick,
-                height = buttonSize,
-                horizontalPadding = 0.dp,
-                modifier = Modifier.size(buttonSize),
-                active = loopActive,
-              ) {
+            Surface(
+              shape = loopShape,
+              color =
+                if (borderless) {
+                  Color.Transparent
+                } else {
+                  playerButtonContainerColor()
+                },
+              border =
+                if (borderless) {
+                  null
+                } else {
+                  BorderStroke(
+                    1.dp,
+                    playerButtonBorderColor(),
+                  )
+                },
+              modifier =
+                Modifier
+                  .size(buttonSize)
+                  .clip(loopShape)
+                  .semantics { selected = loopActive }
+                  .clickable(onClick = onLoopClick),
+            ) {
+              Box(contentAlignment = Alignment.Center) {
                 AbLoopIcon(
                   modifier = Modifier.size(30.dp),
                   tint =
@@ -1406,47 +1195,6 @@ fun RenderPlayerButton(
                   isASet = loopA != null,
                   isBSet = loopB != null,
                 )
-              }
-            } else {
-              Surface(
-                shape = loopShape,
-                color =
-                  if (borderless) {
-                    Color.Transparent
-                  } else {
-                    playerButtonContainerColor()
-                  },
-                border =
-                  if (borderless) {
-                    null
-                  } else {
-                    BorderStroke(
-                      1.dp,
-                      playerButtonBorderColor(),
-                    )
-                  },
-                modifier =
-                  Modifier
-                    .size(buttonSize)
-                    .clip(loopShape)
-                    .semantics { selected = loopActive }
-                    .clickable(onClick = onLoopClick),
-              ) {
-                Box(contentAlignment = Alignment.Center) {
-                  AbLoopIcon(
-                    modifier = Modifier.size(30.dp),
-                    tint =
-                      if (loopA != null &&
-                        loopB != null
-                      ) {
-                        MaterialTheme.colorScheme.primary
-                      } else {
-                        buttonContentColor
-                      },
-                    isASet = loopA != null,
-                    isBSet = loopB != null,
-                  )
-                }
               }
             }
           }
@@ -1484,82 +1232,64 @@ fun RenderPlayerButton(
           } else {
             buttonContentColor
           }
-        if (enableLiquidGlass) {
-          LiquidIconButton(
-            icon = Icons.RoundedFilled.PostProcessing,
-            onClick = {
-              clickEvent()
-              viewModel.togglePostProcessing()
+        @OptIn(ExperimentalFoundationApi::class)
+        Surface(
+          shape = postProcessingShape,
+          color =
+            if (borderless) {
+              Color.Transparent
+            } else {
+              playerButtonContainerColor()
             },
-            onLongClick = {
-              clickEvent()
-              onOpenSheet(Sheets.PostProcessingConfig)
+          contentColor =
+            if (isPostProcessingEnabled) {
+              MaterialTheme.colorScheme.primary
+            } else {
+              if (borderless) controlColor else buttonContentColor
             },
-            tint = postProcColor,
-            active = isPostProcessingEnabled,
-            size = buttonSize,
-            iconSize = 24.dp,
-          )
-        } else {
-          @OptIn(ExperimentalFoundationApi::class)
-          Surface(
-            shape = postProcessingShape,
-            color =
-              if (borderless) {
-                Color.Transparent
-              } else {
-                playerButtonContainerColor()
-              },
-            contentColor =
-              if (isPostProcessingEnabled) {
-                MaterialTheme.colorScheme.primary
-              } else {
-                if (borderless) controlColor else buttonContentColor
-              },
-            border =
-              if (borderless) {
-                null
-              } else {
-                BorderStroke(
-                  1.dp,
-                  playerButtonBorderColor(),
-                )
-              },
-            modifier =
-              Modifier
-                .size(buttonSize)
-                .clip(postProcessingShape)
-                .semantics { selected = isPostProcessingEnabled }
-                .combinedClickable(
-                  interactionSource = remember { MutableInteractionSource() },
-                  indication = ripple(bounded = true),
-                  onClick = {
-                    clickEvent()
-                    viewModel.togglePostProcessing()
-                  },
-                  onLongClick = {
-                    clickEvent()
-                    onOpenSheet(Sheets.PostProcessingConfig)
-                  },
-                ),
-          ) {
-            Box(contentAlignment = Alignment.Center) {
-              AppSymbolIcon(
-                imageVector = Icons.RoundedFilled.PostProcessing,
-                contentDescription =
-                  androidx.compose.ui.res
-                    .stringResource(app.gyrolet.mpvrx.R.string.btn_label_post_processing),
-                tint =
-                  if (isPostProcessingEnabled) {
-                    MaterialTheme.colorScheme.primary
-                  } else if (borderless) {
-                    controlColor
-                  } else {
-                    buttonContentColor
-                  },
-                modifier = Modifier.size(24.dp),
+          border =
+            if (borderless) {
+              null
+            } else {
+              BorderStroke(
+                1.dp,
+                playerButtonBorderColor(),
               )
-            }
+            },
+          modifier =
+            Modifier
+              .size(buttonSize)
+              .clip(postProcessingShape)
+              .semantics { selected = isPostProcessingEnabled }
+              .combinedClickable(
+                interactionSource = remember { MutableInteractionSource() },
+                indication = ripple(bounded = true),
+                onClick = {
+                  clickEvent()
+                  viewModel.togglePostProcessing()
+                },
+                onLongClick = {
+                  clickEvent()
+                  onOpenSheet(Sheets.PostProcessingConfig)
+                },
+              ),
+        ) {
+          Box(contentAlignment = Alignment.Center) {
+            AppSymbolIcon(
+              imageVector = Icons.RoundedFilled.PostProcessing,
+              contentDescription =
+                androidx.compose.ui.res
+                  .stringResource(app.gyrolet.mpvrx.R.string.btn_label_post_processing),
+              tint =
+                if (isPostProcessingEnabled) {
+                  MaterialTheme.colorScheme.primary
+                } else if (borderless) {
+                  controlColor
+                } else {
+                  buttonContentColor
+                },
+              modifier = Modifier.size(24.dp),
+            )
           }
         }
       }
@@ -1577,32 +1307,52 @@ fun RenderPlayerButton(
           onOpenSheet(Sheets.None)
         }
         if (compact) {
-          if (enableLiquidGlass) {
-            LiquidIconButton(
-              icon = Icons.RoundedFilled.AccessTime,
-              onClick = toggleTimeAndNetwork,
-              size = buttonSize,
-              active = statisticsActive,
-            )
-          } else {
-            ControlsButton(
-              icon = Icons.RoundedFilled.AccessTime,
-              onClick = toggleTimeAndNetwork,
-              modifier = Modifier.size(buttonSize),
-              active = statisticsActive,
-            )
-          }
+          ControlsButton(
+            icon = Icons.RoundedFilled.AccessTime,
+            onClick = toggleTimeAndNetwork,
+            modifier = Modifier.size(buttonSize),
+            active = statisticsActive,
+          )
         } else {
-          if (enableLiquidGlass) {
-            LiquidPillButton(
-              onClick = {
-                clickEvent()
-                toggleTimeAndNetwork()
+          Surface(
+            shape = statisticsShape,
+            color =
+              if (borderless) {
+                Color.Transparent
+              } else {
+                playerButtonContainerColor()
               },
-              height = buttonSize,
-              horizontalPadding = MaterialTheme.spacing.small,
-              modifier = Modifier.widthIn(min = 176.dp),
-              active = statisticsActive,
+            contentColor = if (borderless) controlColor else buttonContentColor,
+            border =
+              if (borderless) {
+                null
+              } else {
+                BorderStroke(
+                  1.dp,
+                  playerButtonBorderColor(),
+                )
+              },
+            modifier =
+              Modifier
+                .height(buttonSize)
+                .clip(statisticsShape)
+                .semantics { selected = statisticsActive }
+                .clickable(
+                  interactionSource = remember { MutableInteractionSource() },
+                  indication = ripple(bounded = true),
+                  onClick = {
+                    clickEvent()
+                    toggleTimeAndNetwork()
+                  },
+                ),
+          ) {
+            Row(
+              verticalAlignment = Alignment.CenterVertically,
+              horizontalArrangement = Arrangement.spacedBy(MaterialTheme.spacing.extraSmall),
+              modifier =
+                Modifier
+                  .widthIn(min = 176.dp)
+                  .padding(horizontal = MaterialTheme.spacing.small),
             ) {
               AppSymbolIcon(
                 imageVector = Icons.RoundedFilled.AccessTime,
@@ -1619,64 +1369,6 @@ fun RenderPlayerButton(
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
               )
-            }
-          } else {
-            Surface(
-              shape = statisticsShape,
-              color =
-                if (borderless) {
-                  Color.Transparent
-                } else {
-                  playerButtonContainerColor()
-                },
-              contentColor = if (borderless) controlColor else buttonContentColor,
-              border =
-                if (borderless) {
-                  null
-                } else {
-                  BorderStroke(
-                    1.dp,
-                    playerButtonBorderColor(),
-                  )
-                },
-              modifier =
-                Modifier
-                  .height(buttonSize)
-                  .clip(statisticsShape)
-                  .semantics { selected = statisticsActive }
-                  .clickable(
-                    interactionSource = remember { MutableInteractionSource() },
-                    indication = ripple(bounded = true),
-                    onClick = {
-                      clickEvent()
-                      toggleTimeAndNetwork()
-                    },
-                  ),
-            ) {
-              Row(
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(MaterialTheme.spacing.extraSmall),
-                modifier =
-                  Modifier
-                    .widthIn(min = 176.dp)
-                    .padding(horizontal = MaterialTheme.spacing.small),
-              ) {
-                AppSymbolIcon(
-                  imageVector = Icons.RoundedFilled.AccessTime,
-                  contentDescription =
-                    androidx.compose.ui.res
-                      .stringResource(app.gyrolet.mpvrx.R.string.ui_time_and_network),
-                  tint = MaterialTheme.colorScheme.primary,
-                  modifier = Modifier.size(18.dp),
-                )
-                Text(
-                  text = "${stat.time} • ${stat.network}",
-                  color = MaterialTheme.colorScheme.primary,
-                  style = MaterialTheme.typography.bodySmall,
-                  maxLines = 1,
-                  overflow = TextOverflow.Ellipsis,
-                )
-              }
             }
           }
         }

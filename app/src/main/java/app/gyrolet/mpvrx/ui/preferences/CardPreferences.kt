@@ -46,7 +46,6 @@ import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
-import app.gyrolet.mpvrx.ui.liquidglass.playerGlassContainerColor
 import app.gyrolet.mpvrx.ui.player.controls.components.tvFocusHighlight
 import app.gyrolet.mpvrx.ui.theme.AppConnectedShapeTokens
 import app.gyrolet.mpvrx.ui.theme.AppMotion
@@ -241,10 +240,7 @@ fun ExpressivePreferenceTile(
   val colors = MaterialTheme.colorScheme
   val containerColor by animateColorAsState(
     targetValue =
-      playerGlassContainerColor(
-        if (selected) colors.secondaryContainer else colors.surfaceContainerLow,
-        selected = selected,
-      ),
+      if (selected) colors.secondaryContainer else colors.surfaceContainerLow,
     animationSpec = AppMotion.spatial(AppMotion.Effect.Color, snap()),
     label = "expressivePreferenceTileColor",
   )
@@ -292,14 +288,11 @@ fun ExpressivePreferenceItem(
     // PreferenceCard paints both selected and unselected tiles at their measured connected
     // corners; a child surface must not override that geometry.
     targetValue =
-      playerGlassContainerColor(
-        when {
-          insideGroup -> androidx.compose.ui.graphics.Color.Transparent
-          selected -> colors.secondaryContainer
-          else -> colors.surfaceContainerLow
-        },
-        selected = selected,
-      ),
+      when {
+      insideGroup -> androidx.compose.ui.graphics.Color.Transparent
+      selected -> colors.secondaryContainer
+      else -> colors.surfaceContainerLow
+    },
     animationSpec = AppMotion.spatial(AppMotion.Effect.Color, snap()),
     label = "preferenceItemColor",
   )

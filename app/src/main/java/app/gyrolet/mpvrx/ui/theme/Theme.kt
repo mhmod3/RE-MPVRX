@@ -72,7 +72,6 @@ import app.gyrolet.mpvrx.R
 import app.gyrolet.mpvrx.domain.fonts.GoogleFontsRepository
 import app.gyrolet.mpvrx.preferences.AppearancePreferences
 import app.gyrolet.mpvrx.preferences.preference.collectAsState
-import app.gyrolet.mpvrx.ui.components.PopupBackdropHost
 import app.gyrolet.mpvrx.utils.logging.Log
 import kotlinx.coroutines.suspendCancellableCoroutine
 import kotlinx.coroutines.withTimeoutOrNull
@@ -444,15 +443,10 @@ fun MpvrxTheme(
       DarkMode.Light -> false
       DarkMode.System -> darkTheme
     }
-  val wallpaperTheme = remember(customTheme, selectedCustomThemeName) {
-    resolveSelectedWallpaperTheme(customTheme, selectedCustomThemeName)
-  }
-
   val darkColorScheme =
     resolveAppColorScheme(
       context = context,
       appTheme = appTheme,
-      wallpaperTheme = wallpaperTheme,
       useDarkTheme = true,
       amoledMode = amoledMode,
     )
@@ -463,7 +457,6 @@ fun MpvrxTheme(
       resolveAppColorScheme(
         context = context,
         appTheme = appTheme,
-        wallpaperTheme = wallpaperTheme,
         useDarkTheme = false,
         amoledMode = amoledMode,
       )
@@ -487,13 +480,11 @@ fun MpvrxTheme(
         content = {
           ProvideTvFocusRipple {
             app.gyrolet.mpvrx.ui.utils.ProvideAppHaptics {
-              PopupBackdropHost {
-                if (hostToasts) {
-                  app.gyrolet.mpvrx.ui.components
-                    .AppToastHost(content)
-                } else {
-                  content()
-                }
+              if (hostToasts) {
+                app.gyrolet.mpvrx.ui.components
+                  .AppToastHost(content)
+              } else {
+                content()
               }
             }
           }
@@ -506,13 +497,10 @@ fun MpvrxTheme(
 internal fun resolveAppColorScheme(
   context: Context,
   appTheme: AppTheme,
-  wallpaperTheme: CustomThemeDefinition?,
   useDarkTheme: Boolean,
   amoledMode: Boolean,
 ): ColorScheme =
-  wallpaperTheme?.takeIf { it.name == WALLPAPER_DERIVED_THEME_NAME }?.let { definition ->
-    if (useDarkTheme) definition.darkColorScheme(amoledMode) else definition.lightColorScheme()
-  } ?: when {
+  when {
     appTheme.isDynamic && Build.VERSION.SDK_INT >= Build.VERSION_CODES.S -> {
       when {
         useDarkTheme && amoledMode -> {

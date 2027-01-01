@@ -28,12 +28,12 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
-import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
+import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.rememberSaveable
-import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
@@ -66,7 +66,6 @@ import app.gyrolet.mpvrx.ui.preferences.components.ThemePicker
 import app.gyrolet.mpvrx.ui.theme.AppMotion
 import app.gyrolet.mpvrx.ui.theme.DarkMode
 import app.gyrolet.mpvrx.ui.theme.LocalThemeTransitionState
-import app.gyrolet.mpvrx.ui.theme.resolveSelectedWallpaperTheme
 import app.gyrolet.mpvrx.ui.utils.LocalBackStack
 import app.gyrolet.mpvrx.ui.utils.navigateTo
 import app.gyrolet.mpvrx.ui.utils.popSafely
@@ -117,7 +116,6 @@ object AppearancePreferencesScreen : ScrollableSettingsScreen {
     val appTheme by preferences.appTheme.collectAsState()
     val customTheme by preferences.customTheme.collectAsState()
     val selectedCustomThemeName by preferences.selectedCustomThemeName.collectAsState()
-    val customWallpaperUri by preferences.customWallpaperUri.collectAsState()
     var changingThumbnailGenerator by remember { mutableStateOf(false) }
     var pendingThumbnailMode by remember { mutableStateOf<ThumbnailMode?>(null) }
     var pendingAppUiScale by remember { mutableStateOf<Float?>(null) }
@@ -127,7 +125,6 @@ object AppearancePreferencesScreen : ScrollableSettingsScreen {
       if (searchTarget?.screen == AppearancePreferencesScreen) isThemeSectionExpanded = true
     }
     var isAppFontSheetOpen by rememberSaveable { mutableStateOf(false) }
-    val backgroundType by preferences.backgroundType.collectAsState()
     val storedThumbnailMode by browserPreferences.thumbnailMode.collectAsState()
     val thumbnailGenerator by browserPreferences.thumbnailGenerator.collectAsState()
     val thumbnailFramePosition by browserPreferences.thumbnailFramePosition.collectAsState()
@@ -136,15 +133,7 @@ object AppearancePreferencesScreen : ScrollableSettingsScreen {
     val thumbnailCacheClearedMessage = stringResource(R.string.pref_thumbnail_cache_cleared)
 
     val thumbnailMode = storedThumbnailMode
-    val wallpaperTheme = remember(customTheme, selectedCustomThemeName) {
-      resolveSelectedWallpaperTheme(customTheme, selectedCustomThemeName)
-    }
-    val selectedThemeLabel =
-      if (wallpaperTheme != null) {
-        stringResource(R.string.pref_appearance_custom_wallpaper_title)
-      } else {
-        stringResource(appTheme.titleRes)
-      }
+    val selectedThemeLabel = stringResource(appTheme.titleRes)
 
     // Determine if we're in dark mode for theme preview
     val isDarkMode =
@@ -321,7 +310,6 @@ object AppearancePreferencesScreen : ScrollableSettingsScreen {
                   val amoledMode by preferences.amoledMode.collectAsState()
                   ThemePicker(
                     currentTheme = appTheme,
-                    wallpaperThemeActive = wallpaperTheme != null,
                     isDarkMode = isDarkMode,
                     amoledMode = amoledMode,
                     onThemeSelected = { theme, position ->
@@ -337,31 +325,7 @@ object AppearancePreferencesScreen : ScrollableSettingsScreen {
                     modifier = Modifier.padding(vertical = 8.dp),
                   )
 
-                  PreferenceDivider()
-
-                  WallpaperPreferenceCard(
-                    modifier = Modifier.settingsSearchTarget(R.string.pref_appearance_custom_wallpaper_title),
-                    wallpaperUri = customWallpaperUri,
-                    onClick = { backstack.navigateTo(WallpaperEditorScreen()) },
-                  )
-
                   PreferenceCard {
-                    ExpressivePreferenceItem {
-                      Preference(
-                        title = { Text(stringResource(R.string.bg_pref_title)) },
-                        summary = {
-                          Text(
-                            stringResource(backgroundType.labelRes),
-                            color = MaterialTheme.colorScheme.onSurfaceVariant,
-                          )
-                        },
-                        modifier = Modifier.settingsSearchTarget(R.string.bg_pref_title),
-                        onClick = { backstack.navigateTo(BackgroundAnimationPreferencesScreen) },
-                      )
-                    }
-
-                    PreferenceDivider()
-
                     DevicePreference(R.string.pref_app_icon_title) {
                       ExpressivePreferenceItem {
                         Preference(

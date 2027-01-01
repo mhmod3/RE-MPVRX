@@ -327,8 +327,7 @@ object NetworkStreamingScreen : BottomOverlayAwareScreen {
     Scaffold(
       contentWindowInsets = FabPlacement.scaffoldInsets(),
       containerColor =
-        app.gyrolet.mpvrx.ui.theme
-          .wallpaperAwareBackgroundColor(),
+        MaterialTheme.colorScheme.background,
       modifier = Modifier.fillMaxSize(),
       topBar = {
         Column(

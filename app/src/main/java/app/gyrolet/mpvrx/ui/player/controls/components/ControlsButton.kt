@@ -23,16 +23,11 @@ import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.CompositingStrategy
 import androidx.compose.ui.graphics.Shape
-import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.unit.dp
 import app.gyrolet.mpvrx.ui.icons.AppIcon
 import app.gyrolet.mpvrx.ui.liquidglass.AdaptiveControlsButton
-import app.gyrolet.mpvrx.ui.liquidglass.LocalKyantPlayerBackdrop
 import app.gyrolet.mpvrx.ui.liquidglass.PlayerLiquidTokens
-import app.gyrolet.mpvrx.ui.liquidglass.liquidControlBackground
-import app.gyrolet.mpvrx.ui.liquidglass.liquidGlassActive
 import app.gyrolet.mpvrx.ui.player.controls.PlayerButtonAlpha
 import app.gyrolet.mpvrx.ui.theme.LocalDarkAppColorScheme
 import app.gyrolet.mpvrx.ui.theme.controlColor
@@ -66,7 +61,7 @@ internal fun playerButtonContainerColor(): Color =
 
 @Composable
 internal fun playerButtonContentColor(): Color =
-  if (!LocalBorderlessPlayerControls.current && LocalPlayerButtonsOpacity.current <= 0f && !liquidGlassActive()) {
+  if (!LocalBorderlessPlayerControls.current && LocalPlayerButtonsOpacity.current <= 0f) {
     controlColor
   } else {
     playerButtonColorScheme().onSurface
@@ -84,44 +79,20 @@ internal fun PlayerControlSurface(
   content: @Composable () -> Unit,
 ) {
   Box(modifier) {
-    if (liquidGlassActive()) {
-      val level = LocalPlayerButtonsOpacity.current
-      val alpha = PlayerButtonAlpha.glassLayer(level)
-      if (alpha > 0f) {
-        val base = baseColor ?: PlayerLiquidTokens.surfaceColor
-        val tint = base.copy(alpha = PlayerButtonAlpha.glassTint(base.alpha, level))
-        val opacity =
-          if (alpha < 1f) {
-            Modifier.graphicsLayer {
-              this.alpha = alpha
-              compositingStrategy = CompositingStrategy.ModulateAlpha
-            }
-          } else {
-            Modifier
-          }
-        Spacer(
-          Modifier
-            .matchParentSize()
-            .then(opacity)
-            .liquidControlBackground(LocalKyantPlayerBackdrop.current, shape, tint),
-        )
-      }
-    } else {
-      val fill = baseColor?.asPlayerButtonBackground() ?: playerButtonContainerColor()
-      if (fill.alpha > 0f) {
-        Spacer(
-          Modifier
-            .matchParentSize()
-            .background(fill, shape)
-            .then(
-              if (baseColor == null) {
-                Modifier.border(1.dp, playerButtonBorderColor(), shape)
-              } else {
-                Modifier
-              },
-            ),
-        )
-      }
+    val fill = baseColor?.asPlayerButtonBackground() ?: playerButtonContainerColor()
+    if (fill.alpha > 0f) {
+      Spacer(
+        Modifier
+          .matchParentSize()
+          .background(fill, shape)
+          .then(
+            if (baseColor == null) {
+              Modifier.border(1.dp, playerButtonBorderColor(), shape)
+            } else {
+              Modifier
+            },
+          ),
+      )
     }
     content()
   }

@@ -30,7 +30,6 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.DpOffset
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.PopupProperties
-import app.gyrolet.mpvrx.ui.components.rememberPopupBlur
 import app.gyrolet.mpvrx.ui.theme.AppConnectedControlShapeTokens
 import app.gyrolet.mpvrx.ui.theme.ConnectedLayout
 import app.gyrolet.mpvrx.ui.theme.animatedConnectedContainerColor
@@ -52,23 +51,21 @@ fun AppDropdownMenu(
   border: BorderStroke? = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.45f)),
   content: @Composable ColumnScope.() -> Unit,
 ) {
-  val popupBlur = rememberPopupBlur(containerColor, shape, enabled = expanded)
-  val popupContentColor = popupBlur?.contentColor ?: contentColorFor(containerColor)
+  val popupContentColor = contentColorFor(containerColor)
   androidx.compose.material3.DropdownMenu(
     expanded = expanded,
     onDismissRequest = onDismissRequest,
     modifier =
       modifier
         .heightIn(max = AppComboBoxDefaults.MenuMaxHeight)
-        .widthIn(min = 200.dp, max = 320.dp)
-        .then(popupBlur?.modifier ?: Modifier),
+        .widthIn(min = 200.dp, max = 320.dp),
     offset = offset,
     scrollState = scrollState,
     properties = properties,
     shape = shape,
-    containerColor = popupBlur?.surfaceColor ?: containerColor,
-    tonalElevation = if (popupBlur != null) 0.dp else tonalElevation,
-    shadowElevation = if (popupBlur != null) 0.dp else shadowElevation,
+    containerColor = containerColor,
+    tonalElevation = tonalElevation,
+    shadowElevation = shadowElevation,
     border = border,
     content = {
       CompositionLocalProvider(

@@ -146,7 +146,6 @@ import app.gyrolet.mpvrx.ui.browser.playlist.playlistGridColumnLimit
 import app.gyrolet.mpvrx.ui.browser.recentlyplayed.RecentlyPlayedItem
 import app.gyrolet.mpvrx.ui.browser.recentlyplayed.RecentlyPlayedScreen
 import app.gyrolet.mpvrx.ui.browser.recentlyplayed.RecentlyPlayedViewModel
-import app.gyrolet.mpvrx.ui.components.rememberPopupBlur
 import app.gyrolet.mpvrx.ui.framecapture.SnapshotDetailScreen
 import app.gyrolet.mpvrx.ui.framecapture.SnapshotLibraryViewModel
 import app.gyrolet.mpvrx.ui.framecapture.SnapshotScreen
@@ -161,9 +160,7 @@ import app.gyrolet.mpvrx.ui.theme.AppConnectedShapeTokens
 import app.gyrolet.mpvrx.ui.theme.AppMotion
 import app.gyrolet.mpvrx.ui.theme.AppShapeScale
 import app.gyrolet.mpvrx.ui.theme.ConnectedLayout
-import app.gyrolet.mpvrx.ui.theme.onWallpaper
 import app.gyrolet.mpvrx.ui.theme.rememberConnectedShape
-import app.gyrolet.mpvrx.ui.theme.wallpaperAwareBackgroundColor
 import app.gyrolet.mpvrx.ui.utils.LocalBackStack
 import app.gyrolet.mpvrx.ui.utils.navigateTo
 import app.gyrolet.mpvrx.ui.utils.rememberAppHaptics
@@ -339,7 +336,7 @@ object ProfileScreen : Screen {
     }
 
     Scaffold(
-      containerColor = wallpaperAwareBackgroundColor(),
+      containerColor = MaterialTheme.colorScheme.background,
       topBar = {
         BrowserTopBar(
           title = stringResource(R.string.ui_profile),
@@ -389,7 +386,7 @@ object ProfileScreen : Screen {
                   Text(
                     text = profileName.ifBlank { stringResource(R.string.ui_profile) },
                     style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold),
-                    color = MaterialTheme.colorScheme.onSurface.onWallpaper(),
+                    color = MaterialTheme.colorScheme.onSurface,
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis,
                   )
@@ -399,7 +396,7 @@ object ProfileScreen : Screen {
                   text = stringResource(R.string.ui_profile),
                   style = MaterialTheme.typography.headlineMedium,
                   fontWeight = FontWeight.ExtraBold,
-                  color = MaterialTheme.colorScheme.primary.onWallpaper(),
+                  color = MaterialTheme.colorScheme.primary,
                   modifier = Modifier.padding(start = 8.dp),
                 )
               }
@@ -1636,7 +1633,6 @@ private fun ProfileAvatarCropDialog(
       )
   }
 
-  val popupBlur = rememberPopupBlur(MaterialTheme.colorScheme.surfaceContainerHigh)
   Dialog(
     onDismissRequest = onDismiss,
     properties = DialogProperties(usePlatformDefaultWidth = false),
@@ -1645,13 +1641,11 @@ private fun ProfileAvatarCropDialog(
       modifier =
         Modifier
           .fillMaxWidth(if (isTablet) 0.65f else 0.94f)
-          .clip(AppShapeScale.large)
-          .then(popupBlur?.modifier ?: Modifier),
+          .clip(AppShapeScale.large),
       shape = AppShapeScale.large,
-      color = popupBlur?.surfaceColor ?: MaterialTheme.colorScheme.surfaceContainerHigh,
+      color = MaterialTheme.colorScheme.surfaceContainerHigh,
       contentColor =
-        popupBlur?.contentColor
-          ?: androidx.compose.material3.contentColorFor(MaterialTheme.colorScheme.surfaceContainerHigh),
+        androidx.compose.material3.contentColorFor(MaterialTheme.colorScheme.surfaceContainerHigh),
     ) {
       Column(
         modifier = Modifier.padding(20.dp),

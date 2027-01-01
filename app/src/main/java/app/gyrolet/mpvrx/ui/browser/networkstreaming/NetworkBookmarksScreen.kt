@@ -173,8 +173,7 @@ object NetworkBookmarksScreen : BottomOverlayAwareScreen {
 
     Scaffold(
       containerColor =
-        app.gyrolet.mpvrx.ui.theme
-          .wallpaperAwareBackgroundColor(),
+        MaterialTheme.colorScheme.background,
       topBar = {
         BrowserTopBar(
           title = stringResource(R.string.network_bookmarks_title),

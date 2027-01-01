@@ -50,11 +50,7 @@ import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import app.gyrolet.mpvrx.R
-import app.gyrolet.mpvrx.preferences.AppearancePreferences
-import app.gyrolet.mpvrx.preferences.preference.collectAsState
-import app.gyrolet.mpvrx.presentation.components.LiquidGlassBackdrop
 import app.gyrolet.mpvrx.presentation.components.LiquidGlassEditingBarSurface
-import app.gyrolet.mpvrx.presentation.components.rememberLiquidGlassBackdrop
 import app.gyrolet.mpvrx.ui.browser.LocalNavigationBarHeight
 import app.gyrolet.mpvrx.ui.browser.NavigationBarState
 import app.gyrolet.mpvrx.ui.icons.AppIcon
@@ -62,14 +58,6 @@ import app.gyrolet.mpvrx.ui.icons.Icon
 import app.gyrolet.mpvrx.ui.icons.Icons
 import app.gyrolet.mpvrx.ui.player.controls.components.tvFocusHighlight
 import app.gyrolet.mpvrx.ui.theme.AppMotion
-import org.koin.compose.koinInject
-
-@Composable
-internal fun rememberBrowserBottomBarBackdrop(): LiquidGlassBackdrop? {
-  val preferences = koinInject<AppearancePreferences>()
-  val enabled by preferences.liquidGlassEnabled.collectAsState()
-  return rememberLiquidGlassBackdrop().takeIf { enabled }
-}
 
 /** For a Scaffold bottom bar: its measured height reserves the action and overlay space together. */
 @Composable
@@ -129,7 +117,6 @@ fun BrowserBottomBar(
   showRename: Boolean = true,
   showDelete: Boolean = true,
   showAddToPlaylist: Boolean = true,
-  backdrop: LiquidGlassBackdrop? = null,
   extraActions: List<BrowserBottomBarAction> = emptyList(),
   deleteIcon: AppIcon = Icons.RoundedFilled.Delete,
   deleteLabel: String = stringResource(R.string.delete),
@@ -320,9 +307,7 @@ fun BrowserBottomBar(
               bottom = NavigationBarState.floatingBarSpacing,
             ),
       ) {
-        LiquidGlassEditingBarSurface(
-          backdrop = backdrop,
-        ) {
+        LiquidGlassEditingBarSurface( ) {
           Row(
             modifier =
               Modifier

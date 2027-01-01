@@ -82,7 +82,6 @@ import app.gyrolet.mpvrx.preferences.MediaLayoutMode
 import app.gyrolet.mpvrx.preferences.PlayerPreferences
 import app.gyrolet.mpvrx.preferences.SecureFolderPreferences
 import app.gyrolet.mpvrx.preferences.preference.collectAsState
-import app.gyrolet.mpvrx.presentation.components.captureLiquidGlassBackdrop
 import app.gyrolet.mpvrx.presentation.components.pullrefresh.PullRefreshBox
 import app.gyrolet.mpvrx.ui.browser.cards.MediaSelectionGridGap
 import app.gyrolet.mpvrx.ui.browser.cards.MediaSelectionListGap
@@ -95,7 +94,6 @@ import app.gyrolet.mpvrx.ui.browser.components.BrowserTopBarActionButton
 import app.gyrolet.mpvrx.ui.browser.components.ExpressiveScrollBar
 import app.gyrolet.mpvrx.ui.browser.components.fastScrollGlyph
 import app.gyrolet.mpvrx.ui.browser.components.mediaItemMotion
-import app.gyrolet.mpvrx.ui.browser.components.rememberBrowserBottomBarBackdrop
 import app.gyrolet.mpvrx.ui.browser.components.rememberVideoSwipeActions
 import app.gyrolet.mpvrx.ui.browser.dialogs.AddToPlaylistDialog
 import app.gyrolet.mpvrx.ui.browser.dialogs.DeleteConfirmationDialog
@@ -432,18 +430,15 @@ data class VideoListScreen(
       }
     }
 
-    val bottomBarBackdrop = rememberBrowserBottomBarBackdrop()
 
     Box(modifier = Modifier.fillMaxSize()) {
       Scaffold(
         contentWindowInsets = FabPlacement.scaffoldInsets(),
         modifier =
           Modifier
-            .fillMaxSize()
-            .captureLiquidGlassBackdrop(bottomBarBackdrop),
+            .fillMaxSize(),
         containerColor =
-          app.gyrolet.mpvrx.ui.theme
-            .wallpaperAwareBackgroundColor(),
+          MaterialTheme.colorScheme.background,
         topBar = {
           if (internalIsSearching && !selectionManager.isInSelectionMode) {
             InlineSearchBar(
@@ -662,9 +657,7 @@ data class VideoListScreen(
           ),
         modifier = Modifier.align(Alignment.BottomCenter),
       ) {
-        BrowserBottomBar(
-          backdrop = bottomBarBackdrop,
-          isSelectionMode = selectionManager.isInSelectionMode,
+        BrowserBottomBar( isSelectionMode = selectionManager.isInSelectionMode,
           onCopyClick = {
             operationType.value = CopyPasteOps.OperationType.Copy
             if (CopyPasteOps.canUseDirectFileOperations()) {

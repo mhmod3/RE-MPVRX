@@ -59,7 +59,6 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
-import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateMapOf
@@ -97,7 +96,6 @@ import app.gyrolet.mpvrx.preferences.VideoSwipeAction
 import app.gyrolet.mpvrx.preferences.preference.collectAsState
 import app.gyrolet.mpvrx.repository.MediaFileRepository
 import app.gyrolet.mpvrx.presentation.Screen
-import app.gyrolet.mpvrx.presentation.components.captureLiquidGlassBackdrop
 import app.gyrolet.mpvrx.presentation.components.pullrefresh.PullRefreshBox
 import app.gyrolet.mpvrx.ui.browser.LocalNavigationBarHeight
 import app.gyrolet.mpvrx.ui.browser.cards.FolderCard
@@ -111,7 +109,6 @@ import app.gyrolet.mpvrx.ui.browser.components.BrowserTopBar
 import app.gyrolet.mpvrx.ui.browser.components.ExpressiveScrollBar
 import app.gyrolet.mpvrx.ui.browser.components.fastScrollGlyph
 import app.gyrolet.mpvrx.ui.browser.components.mediaItemMotion
-import app.gyrolet.mpvrx.ui.browser.components.rememberBrowserBottomBarBackdrop
 import app.gyrolet.mpvrx.ui.browser.components.rememberSwipePlaybackInfo
 import app.gyrolet.mpvrx.ui.browser.components.rememberVideoSwipeActions
 import app.gyrolet.mpvrx.ui.browser.dialogs.BrowserSortDialogScope
@@ -785,15 +782,13 @@ object FolderListScreen : Screen {
 
     @Composable
     fun FoldersPane() {
-      val bottomBarBackdrop = rememberBrowserBottomBarBackdrop()
-      val showFloatingBottomBar = selectionManager.isInSelectionMode || isSearchSelectionMode
+        val showFloatingBottomBar = selectionManager.isInSelectionMode || isSearchSelectionMode
 
       Box(modifier = Modifier.fillMaxSize()) {
         Scaffold(
-          modifier = Modifier.captureLiquidGlassBackdrop(bottomBarBackdrop),
+          modifier = Modifier,
           containerColor =
-            app.gyrolet.mpvrx.ui.theme
-              .wallpaperAwareBackgroundColor(),
+            MaterialTheme.colorScheme.background,
           contentWindowInsets = if (embedded) WindowInsets(0, 0, 0, 0) else FabPlacement.scaffoldInsets(),
           topBar = {
             if (embedded) {
@@ -1255,9 +1250,7 @@ object FolderListScreen : Screen {
             ),
           modifier = Modifier.align(Alignment.BottomCenter),
         ) {
-          BrowserBottomBar(
-            backdrop = bottomBarBackdrop,
-            isSelectionMode = selectionManager.isInSelectionMode || isSearchSelectionMode,
+          BrowserBottomBar( isSelectionMode = selectionManager.isInSelectionMode || isSearchSelectionMode,
             onCopyClick = {
               operationType.value = CopyPasteOps.OperationType.Copy
               if (CopyPasteOps.canUseDirectFileOperations()) {
