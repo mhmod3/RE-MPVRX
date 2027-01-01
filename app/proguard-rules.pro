@@ -60,6 +60,13 @@
 -keep class ** extends kotlin.jvm.internal.Lambda { *; }
 -keep class ** implements kotlin.jvm.functions.Function* { *; }
 -keep class androidx.compose.runtime.internal.** { *; }
+# Name-shape backstop: every compose block lambda is nested under a
+# *ComposableSingletons* holder and every D8-synthesized Java lambda is named
+# *$$ExternalSyntheticLambda*. A name rule cannot miss the way an interface rule
+# can — no type resolution is involved in matching it.
+-keep class **ComposableSingletons** { *; }
+-keep class **$$ExternalSyntheticLambda* { *; }
+-keep class **$lambda-* { *; }
 # Native code resolves bridge classes, fields and callbacks by their original JNI names/signatures.
 # Keep private members too; they are entry points that are invisible to R8's Java call graph.
 -keep class is.xyz.mpv.** { *; }
