@@ -20,7 +20,7 @@
 | CI | وظيفة واحدة `build.yml`: `testStandardDebugUnitTest` ثم `assembleStandardRelease -PtargetAbi=arm64-v8a` + تحقّق التوقيع + فحص إعداد R8 + رفع الـAPK والـmapping. **لا lint ولا ktlint ولا androidTest.** |
 | قاعدة البيانات | Room `version = 37`، سلسلة ترحيلات مكتملة حتى `Migration(36, 37)` الذي يُسقط `jellyfin_servers` و`navidrome_servers`. `app/schemas` فيه 14 مخططاً آخرها `36.json`. |
 | الإعدادات | 519 مفتاحاً مستخدماً الآن مقابل 686 عند أساس الشوكة؛ **175** مدخلاً في `RETIRED_PREFERENCE_KEYS`. |
-| النصوص | 2,474 مدخلاً في `strings.xml` بعد حذف 293 عنصراً بلا مرجع. |
+| النصوص | 2,475 مدخلاً في `strings.xml` بعد حذف 292 عنصراً بلا مرجع (وأُعيد `entry_torrent_label` بعد أن كشف CI أنه مستعمل في مانيفست `sideload`). |
 | حالة CI | تجميع `master` بعد PR #23 **نجح بالكامل** (تشغيل `53191311096`: الاختبارات + بناء الـAPK + التحقّق + فحوص R8). تحذير لايزال ظاهراً: `Node.js 20 is deprecated … gradle/actions/setup-gradle@v4`. |
 | تنزيل الـAPK | محظور من هذه البيئة؛ لا يمكن تشغيل التطبيق هنا، لذلك أي ادّعاء «الشكل سليم» يحتاج اختباراً على جهاز. |
 
@@ -50,7 +50,7 @@
 |---|---|---|
 | ملفات كوتلين بلا مستهلك | 26 ملفاً | `SharedServerDialogs.kt`, `ServerUrlUtils.kt`, `ToggleDebouncer.kt`, `AudioFormatArtworkBadge.kt`, `SmbRpcDecodeException.kt`, `LiquidButton.kt`, `VisualizerStyleSheet.kt`, 17 ملف مؤثرات |
 | تصريحات مفردة ميتة | 14 | `AudiobookSortDialog`, `InteractiveHighlight`, `portraitGlassShadowRoom`, `playerSheetWallpaper`, `drawAppWallpaper`, `YtdlpOptionsBuilder`, `RawYtdlpOption`, `WhitelistedFolderItem`, `hasV2OnlyMagnet`, `rememberSettingsSearchHighlight` |
-| موارد `values` بلا مرجع | 293 | نصوص AI/Ambient/الكتب الصوتية/الخوادم/الموسيقى |
+| موارد `values` بلا مرجع | 292 | نصوص AI/Ambient/الكتب الصوتية/الخوادم/الموسيقى |
 | ملفات صور | 3 | `ic_audiobookshelf.xml`, `ic_audiobookshelf_header.xml`, `mipmap-anydpi-v26/ic_launcher_black_solid.xml` |
 | أصول | `assets/shaders/visualizer/` (15 ملف GLSL) | المعالجات المحذوفة |
 | تغطية صوتية لشريط التقدم | 4 ملفات + 4 وسائط في `Seekbar.kt` | `waveFeatures`/`wavePalette` لم يمرّهما أي شاشة منذ PR #19، فكان `waveSeekbarActive` دائماً false — والشريط المموّج الإجرائي (`useWavySeekbar`) لم يُمس |
@@ -82,6 +82,8 @@
 - تحقّق التوقيع (v2/v3) و«فحص إعداد R8» و«تثبيت أصناف اللامبدا» تعمل في كل بناء، وهي البديل العملي عن الاختبارات في هذا الجانب.
 
 ### 3.5 🟡 منهجية أثبتت فشلها (ونجحت بعدها)
+
+- **فشل حقيقي في أول تشغيل لتنظيف الموارد** (`53200714743`، `processStandardDebugResources`): حُذف `entry_torrent_label` لأنه غير مذكور في `app/src/main/AndroidManifest.xml`، وهو مستعمل في `app/src/sideload/AndroidManifest.xml`. أي فحص للموارد يجب أن يشمل مانيفستات كل مجموعات المصدر وملفات `sideload`/`playstore`/`ytdlp`/`test`.
 
 - البحث النصي عن «اسم غير مستخدم» **يُبالغ في الإيجابيات الوهمية**: أسماء مشغّلات (`plusAssign`)، استيرادات باسم العائل، وأنماط بنقاط (`Theme.mpvrx.Splash.*` مقابل `R.style.Theme_mpvrx_Splash_*`). الفحص الموثوق: مقارنة استيرادات كل ملف معدَّل بالنسخة القديمة، ومطالبة الاسم المُحال إلى `.`/`_`، ثم تحقق يدوي لكل نتيجة.
 - حذف كتلة بمطابقة `{` الأولى يفشل داخل قيم افتراضية تُوصف بدوال (`val position: (Size, Offset) -> Offset = { _, o -> o }`)؛ القاعدة الآمنة هنا: إغلاق عند أول `}` في العمود صفر (الملفات بمنسّق موحّد).

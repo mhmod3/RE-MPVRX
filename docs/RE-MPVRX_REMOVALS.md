@@ -434,10 +434,22 @@ Manifest + ProGuard + gradle) — لا «يبدو غير مستخدم».
 
 ### الموارد
 
-- **293** عنصراً بلا مرجع من `values` (292 نصاً + `diagnostics_playback_decoder_header`)؛ منها بقايا AI وAmbient والكتب الصوتية والخوادم والموسيقى.
+- **292** عنصراً بلا مرجع من `values` (291 نصاً + `diagnostics_playback_decoder_header`)؛ منها بقايا AI وAmbient والكتب الصوتية والخوادم والموسيقى.
 - 3 ملفات صور: `drawable/ic_audiobookshelf.xml`، `drawable/ic_audiobookshelf_header.xml`، `mipmap-anydpi-v26/ic_launcher_black_solid.xml`.
 - **لم تُحذف** أنماط `Theme.mpvrx.Splash.*` الستة رغم أنها لا تظهر في البحث النصي: `LauncherIconManager` يختارها عبر `R.style.Theme_mpvrx_Splash_*` (النقاط تصبح سفلات)، وهذا خطأ شائع في هذا النوع من المسح.
 - نصّان كانا يصفان ميزات محذوفة أُعيدت صياغتهما: `pref_audio_summary` (كان «Ambient mode, visualizer style…») و`playlist_audio_empty_description` (كان يشير إلى تبويب الموسيقى)، وملخّص طبقة ردّ الفعل لم يعد يذكر Lua.
+
+### خطأ كشفه CI في هذه الجولة
+
+أول تشغيل لتنظيف الموارد (`53200714743`) **فشل** في `processStandardDebugResources`: النص
+`entry_torrent_label` حُذف لأنه لا يظهر في `app/src/main/AndroidManifest.xml`، لكنه مستعمل في
+مانيفست مجموعة مصدر أخرى — `app/src/sideload/AndroidManifest.xml` (خمس مرات: تسميات
+نشاطات الـ torrent aliases). أُعيد النص في نفس الفرع، والمحصّل النهائي 292 عنصراً بدل 293.
+
+الدرس المنهجي: corpus الفحص يجب أن يشمل **كل** `app/src/*/AndroidManifest.xml` وكل ملفات
+الـ source sets (`sideload`, `playstore`, `ytdlp`, `test`)، لا `main` وحدها. الفحص الصحيح الذي
+يُطبق الآن: لكل اسم محذوف، البحث عن الاسم في **كل ملفات المستودع غير التوثيقية** مع مطابقة
+النقاط بالسفلات.
 
 ### ملفات الجذر والحُزم
 
