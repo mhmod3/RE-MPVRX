@@ -48,8 +48,8 @@
 
 | الصنف | المقدار | أمثلة |
 |---|---|---|
-| ملفات كوتلين بلا مستهلك | 26 ملفاً | `SharedServerDialogs.kt`, `ServerUrlUtils.kt`, `ToggleDebouncer.kt`, `AudioFormatArtworkBadge.kt`, `SmbRpcDecodeException.kt`, `LiquidButton.kt`, `VisualizerStyleSheet.kt`, 17 ملف مؤثرات |
-| تصريحات مفردة ميتة | 14 | `AudiobookSortDialog`, `InteractiveHighlight`, `portraitGlassShadowRoom`, `playerSheetWallpaper`, `drawAppWallpaper`, `YtdlpOptionsBuilder`, `RawYtdlpOption`, `WhitelistedFolderItem`, `hasV2OnlyMagnet`, `rememberSettingsSearchHighlight` |
+| ملفات كوتلين بلا مستهلك | 28 ملفاً (21 منها حزمة المؤثرات) | `SharedServerDialogs.kt`, `ServerUrlUtils.kt`, `ToggleDebouncer.kt`, `AudioFormatArtworkBadge.kt`, `SmbRpcDecodeException.kt`, `LiquidButton.kt`, `VisualizerStyleSheet.kt`, 17 ملف مؤثرات |
+| تصريحات مفردة ميتة | 10 | `AudiobookSortDialog`, `InteractiveHighlight`, `portraitGlassShadowRoom`, `playerSheetWallpaper`, `drawAppWallpaper`, `YtdlpOptionsBuilder`, `RawYtdlpOption`, `WhitelistedFolderItem`, `hasV2OnlyMagnet`, `rememberSettingsSearchHighlight` |
 | موارد `values` بلا مرجع | 292 | نصوص AI/Ambient/الكتب الصوتية/الخوادم/الموسيقى |
 | ملفات صور | 3 | `ic_audiobookshelf.xml`, `ic_audiobookshelf_header.xml`, `mipmap-anydpi-v26/ic_launcher_black_solid.xml` |
 | أصول | `assets/shaders/visualizer/` (15 ملف GLSL) | المعالجات المحذوفة |
@@ -83,6 +83,7 @@
 
 ### 3.5 🟡 منهجية أثبتت فشلها (ونجحت بعدها)
 
+- **فشل ثانٍ كشفه CI (`compileStandardDebugKotlin`)**: ثلاثة رموز حُسبت ميتة لأنها تُستعمل في مجموعة مصدر أخرى — `YtdlpOptionsBuilder` و`RawYtdlpOption` و`hasV2OnlyMagnet` (كلها في `app/src/sideload/java`) — ورابع (`SmbRpcDecodeException.kt`) لأنه هدف إعادة توجيه بايتكود في `app/build.gradle.kts` (`ClassRemapper` يستبدل `java/rmi/UnmarshalException` به). أُعيدت الأربعة، وcorpus الفحص صار `app/src/**` + المانيفستات + سكربتات البناء + قواعد R8.
 - **فشل حقيقي في أول تشغيل لتنظيف الموارد** (`53200714743`، `processStandardDebugResources`): حُذف `entry_torrent_label` لأنه غير مذكور في `app/src/main/AndroidManifest.xml`، وهو مستعمل في `app/src/sideload/AndroidManifest.xml`. أي فحص للموارد يجب أن يشمل مانيفستات كل مجموعات المصدر وملفات `sideload`/`playstore`/`ytdlp`/`test`.
 
 - البحث النصي عن «اسم غير مستخدم» **يُبالغ في الإيجابيات الوهمية**: أسماء مشغّلات (`plusAssign`)، استيرادات باسم العائل، وأنماط بنقاط (`Theme.mpvrx.Splash.*` مقابل `R.style.Theme_mpvrx_Splash_*`). الفحص الموثوق: مقارنة استيرادات كل ملف معدَّل بالنسخة القديمة، ومطالبة الاسم المُحال إلى `.`/`_`، ثم تحقق يدوي لكل نتيجة.

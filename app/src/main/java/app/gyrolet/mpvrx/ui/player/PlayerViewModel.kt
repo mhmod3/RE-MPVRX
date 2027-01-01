@@ -1046,6 +1046,7 @@ class PlayerViewModel(
       combined
     }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), emptyList())
 
+  private val restoredEqualizerBands = audioPreferences.equalizerBands.get()
   val equalizerState =
     MutableStateFlow(
       EqualizerState(

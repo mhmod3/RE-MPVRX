@@ -426,11 +426,25 @@ Manifest + ProGuard + gradle) — لا «يبدو غير مستخدم».
 | 21 ملفاً من `ui/player/visualizer/` + `assets/shaders/visualizer/` (15 ملف GLSL) | طبقات Blob/Galaxy/Cuboid/Particle ومعالجاتها GLSL و`Icosphere`/`TrackballRotation`/`VisualizerInteraction`/`VisualizerTextureView`/`AudioSpectrumAnalyzer`(مع `VisualizerManager`)/`VocalTracker`/`AudioReactiveSmoother`/`GlUtils` — لم يعد يرسمها شيء بعد زوال واجهة مشغّل الموسيقى (PR #19) |
 | `AudioFeatures.kt`, `OneUiWaveVisualizer.kt`, `VisualizerPalette.kt`, `VoiceMotion.kt` + أربع وسائط في `Seekbar` (`showWavyVisualizer`, `waveFeatures`, `wavePalette`, `waveSheetOpen`) | التغطية الصوتية التفاعلية لشريط التقدم لم تكن لتُرسم أصلاً: لا شاشة تمرّر `waveFeatures`/`wavePalette` منذ حذف مشغّل الموسيقى، فالشرط `waveSeekbarActive` كان دائماً false. **شكل الشريط المموّج (`useWavySeekbar` + `SeekbarStyle.Wavy`) حركة إجرائية خاصة به ولم تُمس** |
 | `VisualizerStyleSheet.kt` + فرع `Sheets.VisualizerStyle` + `enum AudioVisualizerStyle` + `audio_visualizer_style`/`show_audio_visualizer` + `showVisualizerInAudioPlayer`/`toggleAudioVisualizer`/`ToggleDebouncer.kt` | صفّان في الإعدادات (شاشة الصوت + ورقة المشغّل) كانا يكتبان في مفتاح لا يقرأه أحد، والورقة نفسها لا يفتحها أي زر |
-| `data/network/ServerUrlUtils.kt`, `utils/device/BackgroundPriority.kt`, `presentation/components/AudioFormatArtworkBadge.kt`, `data/network/client/SmbRpcDecodeException.kt`, `ui/liquidglass/LiquidButton.kt` | كل ما فيها غير مُشار إليه (`ServerUrlUtils` بدواله الأربع، `runAtLowThreadPriority`، شارة غلاف الصوت، استثناء SMB، `liquidControlBackground` بعد زوال آخر مستهلكيه) |
+| `data/network/ServerUrlUtils.kt`, `utils/device/BackgroundPriority.kt`, `presentation/components/AudioFormatArtworkBadge.kt`, `ui/liquidglass/LiquidButton.kt` | كل ما فيها غير مُشار إليه (`ServerUrlUtils` بدواله الأربع، `runAtLowThreadPriority`، شارة غلاف الصوت، استثناء SMB، `liquidControlBackground` بعد زوال آخر مستهلكيه) |
 | `AudiobookSortDialog` (من `BrowserSortDialogs.kt`) | بقايا مكتبة الكتب الصوتية (PR #17) |
-| `YtdlpOptionsBuilder` + `data class RawYtdlpOption` | بناّاء خيارات قديم استُبدل بمسار الإعدادات الحالي |
-| `InteractiveHighlight`, `portraitGlassShadowRoom`, `playerSheetWallpaper`, `drawAppWallpaper`, `rememberSettingsSearchHighlight`, `WhitelistedFolderItem`, `hasV2OnlyMagnet`, `rememberAudioVisualizerFeatures` | رموز مفردة لا يستدعيها أحد (بعضها بقايا الزجاج السائل والصور الخلفية) |
+| `InteractiveHighlight`, `portraitGlassShadowRoom`, `playerSheetWallpaper`, `drawAppWallpaper`, `rememberSettingsSearchHighlight`, `WhitelistedFolderItem` | رموز مفردة لا يستدعيها أحد (بعضها بقايا الزجاج السائل والصور الخلفية) |
 | فهرس البحث في الإعدادات | كانت `SearchablePreference` و`SettingsSearchNavigation` تزالان تدلّان على صف «نمط المؤثر الصوتي» المحذوف |
+
+### أُعيد بعد أن تبيّن أنه حيّ (أخطاء في الفحص الأول)
+
+| ما أُعيد | لماذا هو حيّ |
+| --- | --- |
+| `SmbRpcDecodeException.kt` | `app/build.gradle.kts` يعيد توجيه بايتكود SMBJ-RPC: كل إشارة إلى `java/rmi/UnmarshalException` (غير الموجود في أندرويد) تُستبدل بـ `app/gyrolet/mpvrx/data/network/client/SmbRpcDecodeException` عبر `ClassRemapper`. حذفه كان يعني `NoClassDefFoundError` في مسارات أخطاء SMB — لا يراه المُجمِّع ولا البحث في `app/src` |
+| `object YtdlpOptionsBuilder` + `data class RawYtdlpOption` | يستعملهما `app/src/sideload/java/.../ytdlp/YtdlpManager.kt` (خمس مواضع: `buildRawOptions`، `DEFAULT_USER_AGENT`، `FORMAT`، `integrationRawOptions`) |
+| `fun hasV2OnlyMagnet` | يستعمله `app/src/sideload/java/.../torrent/TorrentStreamingEngine.kt:398` |
+| نص `entry_torrent_label` | `@string/entry_torrent_label` في `app/src/sideload/AndroidManifest.xml` (تسميات نشاطات الـ torrent aliases) |
+| `private val restoredEqualizerBands` في `PlayerViewModel.kt` | لم يكن ميتاً؛ حُذف بخطأ شريحة في السكربت (حذف السطر التالي للمطلوب) وأعاد CI اكتشافه |
+
+**الدرس:** في مشروع متعدد مجموعات المصدر لا يكفي `app/src/main/java`. corpus الفحص يجب أن يكون
+`app/src/**` (main + sideload + playstore + ytdlp + test) + كل `AndroidManifest.xml` +
+`app/build.gradle.kts` (إعادة توجيه البايتكود وRules) + `proguard-rules.pro`. بعد تصحيح الفحص
+صار «الرموز المحذوفة ما زالت referenced» = 0 على الشجرة كلها.
 
 ### الموارد
 

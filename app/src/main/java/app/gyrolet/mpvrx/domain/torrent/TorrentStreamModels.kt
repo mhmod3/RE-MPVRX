@@ -415,3 +415,20 @@ fun formatTorrentBytes(bytes: Long): String =
     bytes >= 1_024 -> String.format("%.0f KB", bytes / 1_024.0)
     else -> "$bytes B"
   }
+
+internal fun hasV2OnlyMagnet(source: String): Boolean {
+  if (v2HexHash.matches(source.trim())) return true
+  if (source.startsWith("torrent:", true)) {
+    val payload =
+      source
+        .substringAfter(':')
+        .removePrefix("//")
+        .substringBefore('?')
+        .substringBefore('#')
+        .trim('/')
+    return v2HexHash.matches(payload)
+  }
+  if (!source.startsWith("magnet:?", true)) return false
+  val topics = magnetParameters(source).filter { it.first.equals("xt", true) }.map { it.second }
+  return topics.any { it.startsWith("urn:btmh:", true) } && topics.none { it.startsWith("urn:btih:", true) }
+}
