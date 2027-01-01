@@ -232,7 +232,7 @@ jobs:
               echo "These are the \`app.gyrolet.*\` classes that appear in crash reports as short identifiers (e.g. \`zd4\`); match a crash name against the right column."
               echo
               echo '```'
-              awk '/^app\.gyrolet\.[^ ]+ -> [a-zA-Z]{1,4}[0-9]{0,3}:$/ {print}' "$m" | head -6000
+              awk '/^app\.gyrolet\.[^ ]+ -> [a-zA-Z]{1,4}[0-9]{0,3}:$/ {if (++n > 6000) exit; print}' "$m"
               echo '```'
             } >> "$GITHUB_STEP_SUMMARY"
           fi
