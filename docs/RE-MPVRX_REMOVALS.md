@@ -423,7 +423,8 @@ Manifest + ProGuard + gradle) — لا «يبدو غير مستخدم».
 | العنصر | السبب |
 | --- | --- |
 | `ui/browser/dialogs/SharedServerDialogs.kt` (659 سطراً) | `SharedAddServerDialog` و`SharedManageServersDialog` بلا مستدعٍ بعد حذف Jellyfin/Seerr/Navidrome (PR #22) |
-| 17 ملفاً من `ui/player/visualizer/` + `assets/shaders/visualizer/` | طبقات Blob/Galaxy/Cuboid/Particle ومعالجاتها GLSL و`Icosphere`/`TrackballRotation`/`VisualizerInteraction`/`VisualizerTextureView`/`AudioSpectrumAnalyzer`(مع `VisualizerManager`)/`VocalTracker`/`AudioReactiveSmoother`/`GlUtils` — لم يعد يرسمها شيء بعد زوال واجهة مشغّل الموسيقى (PR #19) |
+| 21 ملفاً من `ui/player/visualizer/` + `assets/shaders/visualizer/` (15 ملف GLSL) | طبقات Blob/Galaxy/Cuboid/Particle ومعالجاتها GLSL و`Icosphere`/`TrackballRotation`/`VisualizerInteraction`/`VisualizerTextureView`/`AudioSpectrumAnalyzer`(مع `VisualizerManager`)/`VocalTracker`/`AudioReactiveSmoother`/`GlUtils` — لم يعد يرسمها شيء بعد زوال واجهة مشغّل الموسيقى (PR #19) |
+| `AudioFeatures.kt`, `OneUiWaveVisualizer.kt`, `VisualizerPalette.kt`, `VoiceMotion.kt` + أربع وسائط في `Seekbar` (`showWavyVisualizer`, `waveFeatures`, `wavePalette`, `waveSheetOpen`) | التغطية الصوتية التفاعلية لشريط التقدم لم تكن لتُرسم أصلاً: لا شاشة تمرّر `waveFeatures`/`wavePalette` منذ حذف مشغّل الموسيقى، فالشرط `waveSeekbarActive` كان دائماً false. **شكل الشريط المموّج (`useWavySeekbar` + `SeekbarStyle.Wavy`) حركة إجرائية خاصة به ولم تُمس** |
 | `VisualizerStyleSheet.kt` + فرع `Sheets.VisualizerStyle` + `enum AudioVisualizerStyle` + `audio_visualizer_style`/`show_audio_visualizer` + `showVisualizerInAudioPlayer`/`toggleAudioVisualizer`/`ToggleDebouncer.kt` | صفّان في الإعدادات (شاشة الصوت + ورقة المشغّل) كانا يكتبان في مفتاح لا يقرأه أحد، والورقة نفسها لا يفتحها أي زر |
 | `data/network/ServerUrlUtils.kt`, `utils/device/BackgroundPriority.kt`, `presentation/components/AudioFormatArtworkBadge.kt`, `data/network/client/SmbRpcDecodeException.kt`, `ui/liquidglass/LiquidButton.kt` | كل ما فيها غير مُشار إليه (`ServerUrlUtils` بدواله الأربع، `runAtLowThreadPriority`، شارة غلاف الصوت، استثناء SMB، `liquidControlBackground` بعد زوال آخر مستهلكيه) |
 | `AudiobookSortDialog` (من `BrowserSortDialogs.kt`) | بقايا مكتبة الكتب الصوتية (PR #17) |
@@ -452,7 +453,7 @@ Manifest + ProGuard + gradle) — لا «يبدو غير مستخدم».
 
 ### تُرك عمداً (مع السبب)
 
-- **مسار `SeekbarStyle.Wavy`**: `AudioFeatures`/`VisualizerPalette`/`WaveVisualizerOverlay`/`VoiceMotion` + `MpvPcmCapture`/`AudioCaptureSource` — الخيار ما زال ظاهراً للمستخدم في أنماط شريط التقدم. الملاحظة الأمانة: لا أحد يمرّر `waveFeatures`/`wavePalette` من أي شاشة منذ حذف مشغّل الموسيقى، فالنمط يرسم شريطاً عادياً. هذه فجوة سلوكية سابقة لهذا التنظيف، ولم تُحذف لأن حذفها يعني حذف خيار مرئي.
+- **`MpvPcmCapture` + `AudioCaptureSource`** — `PermissionDeniedState` يسأل `MpvPcmCapture.isBuildSupported` ليقرّر هل تطلب الشاشة إذن الميكروفون، فالحذف كان سيغيّر نصّ شاشة الأذونات.
 - **`MpvSurfaceHost.videoBackdrop` + تبعية `com.kyant.backdrop`**: المسجّل طبقة الفيديو (`rememberLayerBackdrop`) ما زال يُبنى ويُفرَّغ؛ فصله يعني إعادة تمديد اختيار المُصيّر في ملف العرض، وهو أعلى الملفات خطورة في التشغيل.
 - **`PlayerSheetSlot.WALLPAPER`** داخل تشوّه الورقة: بقي الحقل والمسار الداخلي لأن `drawPlayerSheet` يرسمه؛ ما حُذف فقط هو نقطتا الدخول الميتتان (`playerSheetWallpaper` و`drawAppWallpaper`).
 - **`object YtdlpSettingsScreen` و`data class CustomThemeEditorScreen`**: مفاتيح تنقّل تُترك لحماية كومة تنقّل محفوظة من إصدار قديم.

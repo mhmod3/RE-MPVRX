@@ -45,8 +45,8 @@ private val RETIRED_PREFERENCE_KEYS =
     "seerr_user_email",
     "seerr_user_permissions",
     "seerr_user_avatar",
-    // The audio visualizer renderers were removed with the in-app music player; only the
-    // seekbar's wavy overlay still reads AudioFeatures, so these two keys drove nothing.
+    // The audio visualizer renderers were removed with the in-app music player, and the
+    // seekbar's audio-reactive overlay lost its data source there, so these keys drove nothing.
     "audio_visualizer_style",
     "show_audio_visualizer",
     // Wallpapers, animated backgrounds, and the liquid-glass effect were removed as features.

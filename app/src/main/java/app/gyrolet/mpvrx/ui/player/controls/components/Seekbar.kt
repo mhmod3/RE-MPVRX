@@ -107,9 +107,6 @@ import app.gyrolet.mpvrx.ui.player.SkipSegmentType
 import app.gyrolet.mpvrx.ui.player.clip.ClipEditorUiState
 import app.gyrolet.mpvrx.ui.player.controls.LocalPlayerButtonsClickEvent
 import app.gyrolet.mpvrx.ui.player.controls.components.tvFocusHighlight
-import app.gyrolet.mpvrx.ui.player.visualizer.AudioFeatures
-import app.gyrolet.mpvrx.ui.player.visualizer.VisualizerPalette
-import app.gyrolet.mpvrx.ui.player.visualizer.WaveVisualizerOverlay
 import app.gyrolet.mpvrx.ui.theme.AppConnectedControlShapeTokens
 import app.gyrolet.mpvrx.ui.theme.AppMotion
 import app.gyrolet.mpvrx.ui.theme.ConnectedLayout
@@ -474,10 +471,6 @@ internal fun SeekbarWithTimers(
   paused: Boolean,
   seekbarStyle: SeekbarStyle = SeekbarStyle.Wavy,
   useWavySeekbar: Boolean = true,
-  showWavyVisualizer: Boolean = false,
-  waveFeatures: AudioFeatures? = null,
-  wavePalette: VisualizerPalette? = null,
-  waveSheetOpen: Boolean = false,
   loopStart: Float? = null,
   loopEnd: Float? = null,
   bufferDuration: Float? = null,
@@ -543,10 +536,6 @@ internal fun SeekbarWithTimers(
       isUserInteracting = isUserInteracting,
       seekbarStyle = seekbarStyle,
       useWavySeekbar = useWavySeekbar,
-      showWavyVisualizer = showWavyVisualizer,
-      waveFeatures = waveFeatures,
-      wavePalette = wavePalette,
-      waveSheetOpen = waveSheetOpen,
       loopStart = loopStart,
       loopEnd = loopEnd,
       bufferDuration = bufferDuration,
@@ -618,10 +607,6 @@ internal fun SeekbarWithTimers(
         isUserInteracting = isUserInteracting,
         seekbarStyle = seekbarStyle,
         useWavySeekbar = useWavySeekbar,
-        showWavyVisualizer = showWavyVisualizer,
-        waveFeatures = waveFeatures,
-        wavePalette = wavePalette,
-        waveSheetOpen = waveSheetOpen,
         loopStart = loopStart,
         loopEnd = loopEnd,
         bufferDuration = bufferDuration,
@@ -636,7 +621,7 @@ internal fun SeekbarWithTimers(
         preventSeekbarTap = preventSeekbarTap,
         useRelativeSeeking = useRelativeSeeking,
         externalScrubbing = externalScrubbing,
-        modifier = Modifier.fillMaxWidth().height(if (showWavyVisualizer) 64.dp else 44.dp),
+        modifier = Modifier.fillMaxWidth().height(44.dp),
       )
 
       Row(
@@ -672,7 +657,7 @@ internal fun SeekbarWithTimers(
       }
     }
   } else {
-    val seekbarHeight = if (showWavyVisualizer) 64.dp else 48.dp
+    val seekbarHeight = 48.dp
     BoxWithConstraints(modifier = modifier.fillMaxWidth()) {
       if (maxWidth < MIN_TIMER_ROW_WIDTH) {
         Column(
@@ -761,10 +746,6 @@ private fun SeekbarContent(
   isUserInteracting: Boolean,
   seekbarStyle: SeekbarStyle,
   useWavySeekbar: Boolean,
-  showWavyVisualizer: Boolean = false,
-  waveFeatures: AudioFeatures? = null,
-  wavePalette: VisualizerPalette? = null,
-  waveSheetOpen: Boolean = false,
   loopStart: Float?,
   loopEnd: Float?,
   bufferDuration: Float?,
@@ -905,27 +886,10 @@ private fun SeekbarContent(
         .graphicsLayer { scaleY = squeezeAnim.value },
     contentAlignment = Alignment.Center,
   ) {
-    val waveSeekbarActive = showWavyVisualizer && waveFeatures != null && wavePalette != null
-    // Shared by the seekbar track and the wave's front ribbon so the first layer always
-    // matches the played-track colour instead of drifting apart from it. The white
+    // Played-track colour shared by the seekbar layers so they never drift apart. The white
     // seekbar preference (Rex) paints the played track white instead of the theme color.
     val seekbarPlayedColor = if (whiteSeekBar) Color.White else MaterialTheme.colorScheme.primary
-    if (waveSeekbarActive) {
-      val waveTrackHeight = if (seekbarStyle == SeekbarStyle.Wavy) 5.dp else overlayTrackHeight
-      WaveVisualizerOverlay(
-        palette = wavePalette,
-        isSheetOpen = waveSheetOpen,
-        features = waveFeatures,
-        isPlaying = !paused && !isVisuallyInteracting,
-        progressProvider = {
-          if (safeDuration > 0f) (positionProvider() / safeDuration).coerceIn(0f, 1f) else 0f
-        },
-        trackHeight = waveTrackHeight,
-        trackColor = seekbarPlayedColor,
-        modifier = Modifier.fillMaxWidth().matchParentSize(),
-      )
-    }
-    // Visual seekbar (smaller, centered) - always drawn on top of the wave
+    // Visual seekbar (smaller, centered)
     Box(
       modifier =
         Modifier
@@ -971,7 +935,7 @@ private fun SeekbarContent(
             skipSpans = skipSpans,
             isPaused = paused,
             isScrubbing = isVisuallyInteracting,
-            useWavySeekbar = useWavySeekbar && !waveSeekbarActive,
+            useWavySeekbar = useWavySeekbar,
             primaryColor = seekbarPlayedColor,
             seekbarStyle = SeekbarStyle.Wavy,
             onSeek = { }, // Touch handled by parent
