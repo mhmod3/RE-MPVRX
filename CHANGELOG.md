@@ -29,11 +29,23 @@ These notes are written in plain English and focus on what changed for real use.
 - **Audiobook Library** — the Audiobookshelf client/server, audiobook UI, playback, DAOs/entities, plus **`MIGRATION_35_36`** so existing installs update without a Room integrity crash.
 - **In-app music player UI and all lyrics** — local music library browser, now-playing screen, dedicated audio controls screen, music sleep timer, Apple/Spotify/Tidal artwork fetchers, and every lyrics feature (providers, editor, translation, floating pill, extraction). Audio playback itself stays: opened audio files play with the normal player controls, and the Music tab browses Jellyfin/Navidrome.
 - **29 of the 32 colour themes** — the picker keeps Lavender (default), Dynamic (Material You), and Catppuccin; the AMOLED switch layers over all three.
+- **Media servers and the Music tab** (PR #22) — the Jellyfin, Seerr, and Navidrome clients, their credentials, browsers, artwork and home rows, and the Music tab itself. `MIGRATION_36_37` drops the `jellyfin_servers` and `navidrome_servers` tables.
+- **Liquid glass, wallpapers, and animated backgrounds** (PR #23) — the refraction effect everywhere it was applied, the wallpaper host/extractor/presets/editor, the nine animated background generators, the seasonal icon canvas, and the player's recorded-layer backdrop sampling. Every screen paints one solid `colorScheme.background`; the `Liquid*`/`Adaptive*` widgets kept their geometry, springs, fills, and lit edges.
+- **Second-device remote control, device sync, and the Hall of Fame** (PR #23) — the phone-as-remote receiver, cross-device sync screens and transport, and the contributor wall. TV layouts and D-pad navigation are untouched; only controlling *this* device from *another* device left.
 
 ### Documentation
 
 - **Bundled website removed**: the `website/` directory (Blume static site and its 33 doc pages) is gone; it documented upstream mpvRx feature-by-feature, including features this fork removes.
-- **Issue templates removed**: `.github/ISSUE_TEMPLATE/` deleted; issues are opened free-form. `SUPPORT.md` points to plain new-issue links.
+- **Issue templates removed**: `.github/ISSUE_TEMPLATE/` deleted; issues are opened free-form.
+- **Root files retired** (PR #24): `SUPPORT.md` (its advice lives in this changelog and in `docs/RE-MPVRX_REMOVALS.md`), `vercel.json` (it still built the deleted `website/` directory, so any Vercel link failed by construction), `skills-lock.json` with the vendored `.agents/skills/gh-axi` skill, and `.ignore` (it re-admitted `.trail/` and `graft/` trees that do not exist here). `settings.gradle.kts` now names the root project `RE-MPVRX`, `CITATION.cff` cites the fork with upstream as a reference, and the F-Droid metadata describes what this fork actually ships.
+- **Known dead link**: `README.md` still points at the deleted `SUPPORT.md` and still advertises removed features. It is left untouched on request.
+
+### Dead-code sweep
+
+- **PR #24** walked every merged removal PR and deleted what the sweeps left behind: `SharedServerDialogs.kt` (659 lines with no caller after the media-server removal), seventeen files plus the GLSL assets of the audio-visualizer render stack that no screen draws any more, the audio-visualizer style picker and its player sheet, `ServerUrlUtils.kt`, `ToggleDebouncer.kt`, `AudioFormatArtworkBadge.kt`, `SmbRpcDecodeException.kt`, `LiquidButton.kt`, the audiobook sort dialog, the `YtdlpOptionsBuilder`/`RawYtdlpOption` pair, and fourteen single dead declarations.
+- **Resources**: 293 unreferenced resource entries and three icon files went; the 60 `Theme.mpvrx.Splash.*` variants stayed because `LauncherIconManager` selects them as `R.style.Theme_mpvrx_Splash_*`. Two settings summaries still described removed features and were reworded.
+- **Preference backups**: 115 further keys from the removed feature areas joined `RETIRED_PREFERENCE_KEYS` (175 entries in total), so an old backup can no longer re-import settings for features that do not exist.
+- **Kept on purpose**: the seekbar's wavy-overlay plumbing (`AudioFeatures`, `VisualizerPalette`, `WaveVisualizerOverlay`) — `SeekbarStyle.Wavy` still offers it, although nothing feeds it audio features since the music player left; the recorded-layer recorder in `MpvSurfaceHost` and its `com.kyant.backdrop` dependency; the `PlayerSheetSlot.WALLPAPER` plumbing inside the sheet morph, whose only entry point (`playerSheetWallpaper`) is gone.
 
 ### Fixed and restored
 

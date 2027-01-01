@@ -1,19 +1,19 @@
-mpvRx is a front-end for the versatile media player mpv, built on the libmpv library. It aims to combine the powerful features of mpv with an easier-to-use interface and additional functionality.
+RE-MPVRX is a front-end for the mpv media player, built on libmpv. It is a reduction-focused fork of mpvRx: whole feature areas were removed on purpose so the app stays a video player, and it ships under its own application ID (`app.gyrolet.mpvrx.re`) so it installs side-by-side with mpvRx. In-app update checks are disabled; updates come from the repository's signed CI builds.
 
- - Simpler and Easier to Use UI: Designed to make navigation and playback smoother, especially for those who want a straightforward media player experience.
- - Advanced Configuration and Scripting: Offers the full capabilities of mpv's scripting and configuration for users who want to customize their playback.
- - Enhanced Playback Features: Frame-by-frame navigation, sleep timer, speed presets, and better playback history implementation.
- - Picture-in-Picture (PiP): Continue watching videos while using other apps.
- - Multi-Modal Controls: Includes customizable gestures for controlling volume, brightness, and playback, along with keyboard input support.
- - High-Quality Rendering: Hardware and software video decoding with advanced rendering settings.
- - Network Streaming: Play network streams with the "Open URL" function.
- - File Management: Provides basic file operations like copy, move, rename, and delete.
+ - Video playback first: local files, network streams through "Open URL", SMB, WebDAV, BitTorrent and magnet links, plus yt-dlp backed streams.
+ - Picture-in-Picture: keep watching while using other apps.
+ - Subtitles: autoload from the same folder, sidecar and embedded tracks, styling controls, subtitle search, and a Config Editor for `mpv.conf` and `input.conf`.
+ - Playback controls: frame-by-frame navigation, chapter navigation, speed presets, sleep timer, A-B loop, zoom and aspect controls, and playback history.
+ - Rendering: hardware and software decoding, HDR handling with hdr-toys tonemapping, Vulkan where available, and per-device decoder controls.
+ - Gestures and keys: configurable gestures for volume, brightness and seek, plus keyboard and remote-key support on phones, tablets, and TV layouts.
+ - File management: copy, move, rename, and delete with folder whitelists and hidden-folder control.
+ - Interface: three colour themes plus Material You, AMOLED mode, selectable seekbar and bottom-bar layouts, a player layout editor, and launcher icon choices.
 
-mpvRx aims to enhance the mpv experience by making it more accessible while retaining its flexibility and powerful playback capabilities.
+Removed compared with upstream mpvRx, by design: Google Cast, the video compressor, Anime4K upscaling, ambient video effects, on-device speech-to-text captions, user Lua/JavaScript scripting and custom buttons, Syncplay, the AI providers, the Audiobookshelf library, the in-app music player and all lyrics features, the Jellyfin/Seerr/Navidrome clients and the Music tab, the liquid-glass effect with wallpapers and animated backgrounds, controlling this device from another device, and cross-device settings sync. Local settings export and import remain. The full record is in `docs/RE-MPVRX_REMOVALS.md` in the repository.
 
 This app respects your freedom and privacy:
 
 * No trackers
 * No advertisements
-* Fully open source
+* Fully open source (AGPL-3.0-or-later)
 * No unnecessary permissions

@@ -1,33 +1,38 @@
 cff-version: 1.2.0
-message: "If you use mpvRx, please cite it using the metadata below."
+message: "If you use RE-MPVRX, please cite it using the metadata below. RE-MPVRX is a fork; cite upstream mpvRx for the underlying player work."
 type: software
-title: "mpvRx"
-abstract: "An Android video and music player powered by mpv."
+title: "RE-MPVRX"
+abstract: "An Android video player powered by mpv, shipped as a reduction-focused fork of mpvRx with its own application ID and signed CI builds."
 authors:
+  - name: "RE-MPVRX contributors"
   - name: "Ritesh Pandit"
-repository-code: "https://github.com/Riteshp2001/mpvRx"
-url: "https://riteshp2001.github.io/mpvRx"
+    website: "https://github.com/Riteshp2001"
+repository-code: "https://github.com/mhmod3/RE-MPVRX"
+url: "https://github.com/mhmod3/RE-MPVRX"
 license: AGPL-3.0-or-later
+version-date: "2027-01-01"
 keywords:
   - Android
-  - Anime4K
   - BitTorrent
-  - Chromecast
-  - Google Cast
   - HDR
-  - Jellyfin
   - Jetpack Compose
   - Kotlin
-  - Navidrome
   - SMB
-  - Subsonic
   - Vulkan
   - WebDAV
+  - fork
   - libmpv
   - media player
   - media streaming
-  - music player
-  - speech-to-text
+  - mpv
   - subtitles
   - video player
   - yt-dlp
+references:
+  - type: software
+    title: "mpvRx"
+    abstract: "An Android video and music player powered by mpv; the upstream project RE-MPVRX forks."
+    authors:
+      - name: "Ritesh Pandit"
+    repository-code: "https://github.com/Riteshp2001/mpvRx"
+    license: AGPL-3.0-or-later
