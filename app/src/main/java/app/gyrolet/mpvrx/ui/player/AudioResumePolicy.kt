@@ -45,7 +45,6 @@ internal object AudioResumePolicy {
     return when (mode()) {
       AudioResumeMode.PlayFromStart -> false
       AudioResumeMode.Always -> true
-      AudioResumeMode.Songs -> true
     }
   }
 

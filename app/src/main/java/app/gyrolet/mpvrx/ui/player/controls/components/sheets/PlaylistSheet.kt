@@ -311,7 +311,6 @@ fun PlaylistSheet(
   swipeOffset: Float = 0f,
   isAudioOnly: Boolean = false,
   modifier: Modifier = Modifier,
-  onOpenSleepTimer: (() -> Unit)? = null,
 ) {
   val configuration = LocalConfiguration.current
   val thumbnailRepository = koinInject<ThumbnailRepository>()
@@ -392,15 +391,6 @@ fun PlaylistSheet(
     subtitle = pluralStringResource(R.plurals.playlist_item_count_value, totalCount, totalCount),
     leadingIcon = Icons.RoundedFilled.QueueMusic,
     actions = {
-      onOpenSleepTimer?.let {
-        val sleepTimerRemaining by PlaybackSession.sleepTimerRemaining.collectAsStateWithLifecycle()
-        PlayerSheetAction(
-          Icons.RoundedFilled.MoonStars,
-          stringResource(R.string.timer_title),
-          it,
-          highlighted = sleepTimerRemaining > 0,
-        )
-      }
       PlayerSheetAction(Icons.RoundedFilled.PlaylistAdd, stringResource(R.string.save_queue_as_playlist), {
         showAddToPlaylistDialog =
           true

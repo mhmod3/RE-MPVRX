@@ -55,7 +55,6 @@ import app.gyrolet.mpvrx.presentation.crash.UiDiagnostics
 import app.gyrolet.mpvrx.ui.browser.LocalNavigationBarHeight
 import app.gyrolet.mpvrx.ui.browser.NavigationBarState
 import app.gyrolet.mpvrx.ui.player.BackAnimationStyle
-import app.gyrolet.mpvrx.ui.player.LocalInAppMusicSheet
 import app.gyrolet.mpvrx.ui.player.PlayerSheetTransitions
 import app.gyrolet.mpvrx.ui.preferences.ScrollableSettingsScreen
 import app.gyrolet.mpvrx.ui.theme.AppMotion
@@ -111,7 +110,6 @@ internal fun ScreenNavDisplay(
   val speed by preferences.animationSpeed.collectAsState()
   val reduceMotion = AppMotion.shouldReduceMotion()
   val layoutDirection = LocalLayoutDirection.current
-  val musicSheet = LocalInAppMusicSheet.current
   val direction = if (layoutDirection == LayoutDirection.Ltr) 1 else -1
   val density = LocalDensity.current
   val peekTravelPx = with(density) { PeekMaxTravel.roundToPx() }
@@ -191,11 +189,7 @@ internal fun ScreenNavDisplay(
         .clipToBounds()
         .background(backgroundColor)
         .onGloballyPositioned { hostBounds.rect = it.boundsInWindow() },
-    onBack = {
-      // Navigation entries remain composed behind the music sheet. If their dispatcher wins,
-      // collapse the overlay without popping a folder or leaving the selected music tab.
-      if (musicSheet?.isVisible == true) musicSheet.collapse() else onBack()
-    },
+    onBack = onBack,
     sizeTransform = null,
     transitionSpec = {
       // Opening a screen, or a back gesture that was cancelled: no gesture is being finished.
@@ -240,14 +234,8 @@ internal fun ScreenNavDisplay(
     predictivePopTransitionSpec = { edge ->
       // Predictive back: the pop has not been committed yet, so the destination is one below the top.
       val seeThrough = wallpaperNeedsFadeThrough && !opaqueToOpaque(backStack.lastIndex - 1)
-      // The music sheet owns this Back; it collapses without previewing the screen beneath.
-      val suppressed = musicSheet?.isVisible == true
-      backGesture.record(initialState.key, targetState.key, edge, seeThrough, suppressed)
-      if (suppressed) {
-        EnterTransition.None togetherWith ExitTransition.None
-      } else {
-        backTransition(edge, gesture = true, seeThrough, leavingOpaqueRoot = initialState.isOpaqueRoot)
-      }
+      backGesture.record(initialState.key, targetState.key, edge, seeThrough, false)
+      backTransition(edge, gesture = true, seeThrough, leavingOpaqueRoot = initialState.isOpaqueRoot)
     },
     entryProvider = { route ->
       NavEntry(route, metadata = if (route == opaqueFrom) mapOf(OPAQUE_ROOT_KEY to true) else emptyMap()) {

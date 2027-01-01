@@ -108,7 +108,6 @@ import app.gyrolet.mpvrx.ui.icons.Icon
 import app.gyrolet.mpvrx.ui.icons.Icons
 import app.gyrolet.mpvrx.ui.player.DeclaredPlaybackMediaKind
 import app.gyrolet.mpvrx.ui.player.EmbeddedMotionArtwork
-import app.gyrolet.mpvrx.ui.player.LocalInAppMusicSheet
 import app.gyrolet.mpvrx.ui.player.MediaPlaybackService
 import app.gyrolet.mpvrx.ui.player.MotionArtworkImage
 import app.gyrolet.mpvrx.ui.player.PlaybackPhase
@@ -121,7 +120,6 @@ import app.gyrolet.mpvrx.ui.player.TrackNode
 import app.gyrolet.mpvrx.ui.player.controls.components.AbLoopIcon
 import app.gyrolet.mpvrx.ui.player.controls.components.tvFocusHighlight
 import app.gyrolet.mpvrx.ui.player.declaredMediaKind
-import app.gyrolet.mpvrx.ui.player.inAppMusicSheetDrag
 import app.gyrolet.mpvrx.ui.player.playerSheetAnchor
 import app.gyrolet.mpvrx.ui.player.rememberMotionArtworkDrawable
 import app.gyrolet.mpvrx.ui.player.swipeUpToFullPlayer
@@ -373,15 +371,11 @@ private fun MiniPlayerContent(
   val towardCloseButton = if (LocalLayoutDirection.current == LayoutDirection.Rtl) -1f else 1f
   val reduceMotion = AppMotion.playerReducedMotion()
   val currentOnDismiss by rememberUpdatedState(onDismiss)
-  val musicSheet = LocalInAppMusicSheet.current
-  val useInAppSheet = isAudioOnlyItem && musicSheet?.isAvailable == true
   val isTelevision = DeviceFormFactor.isTelevision(context)
 
   val launchPlayer =
-    remember(context, isAudioOnlyItem, reduceMotion, musicSheet) {
+    remember(context, isAudioOnlyItem, reduceMotion) {
       launch@{
-        // Music opens as a live sheet in this window; video and TV keep the player screen.
-        if (isAudioOnlyItem && musicSheet?.isAvailable == true) return@launch musicSheet.expand()
         val mediaId =
           PlaybackSession.state.value.currentItem
             ?.stableId
@@ -416,24 +410,8 @@ private fun MiniPlayerContent(
           return true
         }
 
-        // The browser is idle and already on screen, so it runs the whole expansion. PlayerActivity
-        // is created only once the sheet rests full screen, so its startup never stalls the motion.
-        val animateSheet =
-          isAudioOnlyItem &&
-            PlayerSheetTransitions.begin(PlayerSheetDestination.FULL, mediaId) { arrived ->
-              val stillVisible =
-                (context as? androidx.lifecycle.LifecycleOwner)
-                  ?.lifecycle
-                  ?.currentState
-                  ?.isAtLeast(androidx.lifecycle.Lifecycle.State.RESUMED) != false
-              when {
-                arrived -> if (!openPlayer(sheetArrived = true)) PlayerSheetTransitions.abandonExpansion()
-                // The morph could not run; still honor the tap unless the user already left the app.
-                stillVisible -> openPlayer(sheetArrived = false)
-                else -> PlayerSheetTransitions.releaseExpansionHold()
-              }
-            }
-        animateSheet || openPlayer(sheetArrived = false)
+        // The browser is idle and already on screen, so it runs the whole expansion.
+        openPlayer(sheetArrived = false)
       }
     }
 
@@ -554,18 +532,10 @@ private fun MiniPlayerContent(
           when {
             // A remote cannot drag; the title and the buttons cover expanding and dismissing.
             isTelevision -> Modifier
-            useInAppSheet ->
-              // The live sheet follows the finger from the first pixel; touching down starts warming it.
-              Modifier.inAppMusicSheetDrag(
-                state = musicSheet,
-                collapsing = false,
-                enabled = !tossed,
-                onDown = musicSheet::prewarm,
-              )
             else ->
               Modifier.swipeUpToFullPlayer(
                 mediaId = currentItem?.stableId,
-                animateSheet = isAudioOnlyItem,
+                animateSheet = false,
                 onExpand = { !tossed && launchPlayer() },
               )
           },
@@ -651,14 +621,11 @@ private fun MiniPlayerContent(
       verticalAlignment = Alignment.CenterVertically,
     ) {
       // Music Cover Art
-      val inAppSheet = app.gyrolet.mpvrx.ui.player.LocalInAppMusicSheet.current
       Box(
         modifier =
           Modifier
             .size(40.dp)
-            .onGloballyPositioned { coords ->
-              inAppSheet?.miniArtworkBounds = coords.boundsInRoot()
-            }.clip(RoundedCornerShape(10.dp))
+            .clip(RoundedCornerShape(10.dp))
             .background(MaterialTheme.colorScheme.surfaceVariant),
         contentAlignment = Alignment.Center,
       ) {
