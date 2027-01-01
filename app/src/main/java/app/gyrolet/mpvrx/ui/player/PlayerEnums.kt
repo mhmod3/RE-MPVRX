@@ -154,7 +154,6 @@ enum class Sheets {
   FrameNavigation,
   Equalizer,
   AudioProperties,
-  VisualizerStyle,
   Scopes,
   PostProcessingConfig,
   MotionInterpolation,

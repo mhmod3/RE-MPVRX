@@ -12,7 +12,7 @@ package app.gyrolet.mpvrx.ui.player.visualizer
 /**
  * Delivers audio captures in the format of [android.media.audiofx.Visualizer]: unsigned 8-bit
  * waveforms, their FFT packed as Visualizer.getFft() returns it, and the sampling rate in
- * milliHertz. [AudioSpectrumAnalyzer] reads every source alike.
+ * milliHertz. Every source is read the same way.
  */
 interface AudioCaptureSource {
   /** Starts delivering captures, replacing an earlier start. Throws when the source cannot capture. */

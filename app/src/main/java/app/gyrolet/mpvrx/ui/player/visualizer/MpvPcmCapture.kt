@@ -32,7 +32,7 @@ import kotlin.math.sin
  * timestamps on the `time-pos` timeline. Every capture is cut from that audio at `audio-pts`, the
  * position the output is playing, so the visualizers keep time with what is heard.
  *
- * Captures keep the Visualizer's format, which [AudioSpectrumAnalyzer] is tuned for: the last
+ * Captures keep the Visualizer's format, which the spectrum analysis is tuned for: the last
  * [CAPTURE_SIZE] samples mixed to mono, scaled to their peak as SCALING_MODE_NORMALIZED does and
  * stored as unsigned 8-bit values, with their FFT computed, scaled and packed as Visualizer::doFft
  * does, at the Visualizer's capture rate. While nothing is heard the captures are silent, as the
