@@ -244,9 +244,6 @@ android {
     named("release") {
       // Fork release key, so the APK installs on devices and later CI builds update it.
       signingConfig = signingConfigs.getByName("forkRelease")
-      // R8 is back on so the third probe APK differs from the first only in player code.
-      // The no-shrink build was already produced by commit 45f7222 / run 53160838882; its
-      // artifact is valid even though that job went red on the mapping.txt probe.
       isMinifyEnabled = true
       isShrinkResources = true
       proguardFiles(

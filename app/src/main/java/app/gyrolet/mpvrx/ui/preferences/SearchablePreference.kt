@@ -15,7 +15,6 @@ import app.gyrolet.mpvrx.domain.motion.MotionInterpolation
 import app.gyrolet.mpvrx.presentation.Screen
 import app.gyrolet.mpvrx.ui.background.BackgroundType
 import app.gyrolet.mpvrx.ui.background.RandomInterval
-import app.gyrolet.mpvrx.ui.browser.music.MusicTab
 import app.gyrolet.mpvrx.ui.securefolder.SecureFolderSettingsScreen
 import java.text.Normalizer
 import kotlin.math.abs
@@ -1305,15 +1304,6 @@ object SearchablePreferences {
       )
       add(
         SearchablePreference(
-          titleRes = R.string.pref_audio_dual_pane_for_tablet_title,
-          summaryRes = R.string.pref_audio_dual_pane_for_tablet_summary,
-          keywords = listOf("tablet", "music", "player", "layout", "dual pane", "single pane", "sidebar"),
-          category = "Audio",
-          screen = AudioPreferencesScreen,
-        ),
-      )
-      add(
-        SearchablePreference(
           titleRes = R.string.pref_preferred_languages,
           keywords = listOf("language", "preferred", "subtitle", "audio", "locale", "code"),
           category = "Audio",
@@ -2001,85 +1991,7 @@ object SearchablePreferences {
         anchorItemIndex = 1,
         SearchEntrySpec(R.string.ui_include_audio_files, listOf("audio", "files", "browser", "folders", "library")),
         SearchEntrySpec(R.string.ui_minimum_audio_duration, listOf("audio", "minimum", "duration", "short", "filter")),
-        SearchEntrySpec(R.string.pref_music_tabs_title, listOf("music", "library", "tabs", "order", "songs", "albums")),
       )
-      addSearchEntries(
-        category = "Audio",
-        screen = AudioPreferencesScreen,
-        anchorItemIndex = 3,
-        SearchEntrySpec(R.string.pref_audio_ambient_mode_title, listOf("audio", "ambient", "background", "visualizer")),
-        SearchEntrySpec(
-          R.string.pref_audio_immersive_artwork_title,
-          listOf("audio", "music", "immersive", "artwork", "album", "cover", "background"),
-        ),
-        SearchEntrySpec(
-          R.string.pref_audio_swipe_artwork_to_seek_title,
-          listOf("audio", "music", "swipe", "gesture", "seek", "artwork", "cover"),
-        ),
-        SearchEntrySpec(
-          R.string.pref_audio_tap_artwork_side_to_seek_title,
-          listOf("audio", "music", "tap", "gesture", "seek", "artwork", "cover"),
-        ),
-        SearchEntrySpec(
-          R.string.pref_audio_wavy_seekbar_title,
-          listOf("audio", "wavy", "seekbar", "visualizer", "animation", "wave"),
-        ),
-        SearchEntrySpec(
-          R.string.pref_audio_high_quality_artwork_title,
-          listOf(
-            "audio",
-            "music",
-            "artwork",
-            "album",
-            "cover",
-            "high quality",
-            "hd",
-            "resolution",
-            "apple",
-            "tidal",
-            "download",
-          ),
-        ),
-        SearchEntrySpec(
-          R.string.pref_audio_animated_artwork_title,
-          listOf(
-            "audio",
-            "music",
-            "animated",
-            "artwork",
-            "album",
-            "cover",
-            "apple",
-            "tidal",
-            "spotify",
-            "canvas",
-            "motion",
-          ),
-        ),
-        SearchEntrySpec(
-          R.string.pref_audio_animated_artwork_apple_music_title,
-          listOf("audio", "music", "animated", "artwork", "apple", "motion", "cover"),
-        ),
-        SearchEntrySpec(
-          R.string.pref_audio_animated_artwork_tidal_title,
-          listOf("audio", "music", "animated", "artwork", "tidal", "video", "cover"),
-        ),
-      )
-      if (!app.gyrolet.mpvrx.BuildConfig.IS_PLAY_STORE_BUILD) {
-        addSearchEntries(
-          category = "Audio",
-          screen = AudioPreferencesScreen,
-          anchorItemIndex = 3,
-          SearchEntrySpec(
-            R.string.pref_audio_animated_artwork_spotify_title,
-            listOf("audio", "music", "animated", "artwork", "spotify", "canvas", "video"),
-          ),
-          SearchEntrySpec(
-            R.string.pref_spotify_sp_dc_cookie,
-            listOf("spotify", "cookie", "sp_dc", "session", "canvas", "artwork"),
-          ),
-        )
-      }
       addSearchEntries(
         category = "Audio",
         screen = AudioPreferencesScreen,
@@ -2089,9 +2001,6 @@ object SearchablePreferences {
           R.string.pref_audio_drc_title,
           listOf("audio", "dynamic range", "compression", "drc", "loudness"),
         ),
-        SearchEntrySpec(R.string.pref_lyrics_auto_translate, listOf("lyrics", "translation", "automatic", "language")),
-        SearchEntrySpec(R.string.pref_lyrics_target_language, listOf("lyrics", "translation", "target", "language")),
-        SearchEntrySpec(R.string.pref_lyrics_display_mode, listOf("lyrics", "translation", "display", "style")),
       )
 
       addSearchEntries(
@@ -2373,24 +2282,7 @@ object SearchablePreferences {
         anchorItemIndex = 1,
         SearchEntrySpec(
           R.string.pref_music_player_switch_title,
-          listOf("music", "player", "source", "local", "jellyfin", "navidrome", "audiobooks"),
-        ),
-        SearchEntrySpec(
-          R.string.pref_lyrics_auto_fetch_online,
-          listOf("lyrics", "online", "automatic", "fetch", "local"),
-        ),
-        SearchEntrySpec(
-          R.string.pref_lyrics_estimated_word_animation,
-          listOf("lyrics", "word", "estimated", "fake", "lrc", "ttml", "animation", "karaoke"),
-        ),
-      )
-      addSearchEntries(
-        category = "Audio",
-        screen = AudioPreferencesScreen,
-        anchorItemIndex = 9,
-        SearchEntrySpec(
-          R.string.pref_floating_lyrics_title,
-          listOf("floating", "lyrics", "overlay", "pill", "background"),
+          listOf("music", "player", "source", "jellyfin", "navidrome"),
         ),
       )
       addSearchEntries(
@@ -2413,17 +2305,6 @@ object SearchablePreferences {
           R.string.ui_filename_template,
         ),
       )
-      MusicTab.entries.forEach { tab ->
-        add(
-          SearchablePreference(
-            titleRes = tab.titleRes,
-            keywords = listOf("music", "tabs", "order", "navigation", "enable"),
-            category = "Audio",
-            screen = AudioPreferencesScreen,
-            anchorItemIndex = 3,
-          ),
-        )
-      }
       addSearchEntries(
         category = "Player",
         screen = PlayerPreferencesScreen,
@@ -2784,12 +2665,9 @@ object SearchablePreferences {
       R.string.ui_yt_dlp_manager,
       R.string.ytdlp_subtitles_language,
       R.string.ytdlp_playlist_behavior,
-      R.string.pref_lyrics_auto_translate,
-      R.string.pref_lyrics_target_language,
-      R.string.pref_lyrics_display_mode,
     )
 
-  // Play builds omit AI, P2P and lyrics translation, so their settings must not surface.
+  // Play builds omit AI and P2P, so their settings must not surface.
   private fun SearchablePreference.isAvailable(): Boolean =
     !app.gyrolet.mpvrx.BuildConfig.IS_PLAY_STORE_BUILD ||
       (titleRes?.let(playStoreHiddenTitles::contains) != true)

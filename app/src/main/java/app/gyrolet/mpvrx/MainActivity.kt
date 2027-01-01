@@ -95,16 +95,11 @@ import app.gyrolet.mpvrx.ui.browser.components.MiniPlayer
 import app.gyrolet.mpvrx.ui.browser.recentlyplayed.RecentlyPlayedScreen
 import app.gyrolet.mpvrx.ui.browser.rememberMiniPlayerShape
 import app.gyrolet.mpvrx.ui.browser.states.PlayStoreWelcomeDialog
-import app.gyrolet.mpvrx.ui.player.InAppMusicPlayerSheet
-import app.gyrolet.mpvrx.ui.player.LocalInAppMusicSheet
 import app.gyrolet.mpvrx.ui.player.PlayerSheetDestination
 import app.gyrolet.mpvrx.ui.player.PlayerSheetTransitionOverlay
 import app.gyrolet.mpvrx.ui.player.PlayerSheetTransitions
-import app.gyrolet.mpvrx.ui.player.coveredByInAppMusicSheet
-import app.gyrolet.mpvrx.ui.player.inAppMusicSheetMiniSource
 import app.gyrolet.mpvrx.ui.player.playerSheetBackdrop
 import app.gyrolet.mpvrx.ui.player.playerSheetMiniPlacement
-import app.gyrolet.mpvrx.ui.player.rememberInAppMusicSheetState
 import app.gyrolet.mpvrx.ui.remote.RemotePairingPrompt
 import app.gyrolet.mpvrx.ui.theme.AppMotion
 import app.gyrolet.mpvrx.utils.enableEdgeToEdgeCompat
@@ -277,19 +272,14 @@ open class MainActivity : AppCompatActivity() {
 
       MpvrxTheme(transitionState = themeTransitionState) {
         AppWallpaperHost {
-          val musicSheet = rememberInAppMusicSheetState()
           // Reserve the system button area once for every destination and overlay.
           // Consuming it here lets nested Scaffolds/sheets avoid adding it twice.
-          CompositionLocalProvider(LocalInAppMusicSheet provides musicSheet) {
-            Surface(
-              modifier = Modifier.fillMaxSize(),
-              color = Color.Transparent,
-            ) {
-              Navigator()
-            }
+          Surface(
+            modifier = Modifier.fillMaxSize(),
+            color = Color.Transparent,
+          ) {
+            Navigator()
           }
-          // Above the browser and outside its inset padding: the music player fills the window.
-          InAppMusicPlayerSheet(musicSheet)
           RemotePairingPrompt()
           if (showRendererBuildNotice && deviceSupportsVulkan != null) {
             val acknowledgeNotice = {
@@ -485,7 +475,6 @@ open class MainActivity : AppCompatActivity() {
     val liquidGlassEnabled by appearancePreferences.liquidGlassEnabled.collectAsState()
     val legacyNavigationBar by appearancePreferences.legacyNavigationBar.collectAsState()
     val connectedMiniPlayerNavigation by appearancePreferences.connectedMiniPlayerNavigation.collectAsState()
-    val musicSheet = LocalInAppMusicSheet.current
 
     // Provide both LocalBackStack and the LazyList/Grid states to all screens
     CompositionLocalProvider(
@@ -619,7 +608,6 @@ open class MainActivity : AppCompatActivity() {
                 modifier =
                   Modifier
                     .fillMaxSize()
-                    .coveredByInAppMusicSheet(musicSheet)
                     .playerSheetBackdrop()
                     .captureLiquidGlassBackdrop(miniPlayerBackdrop, liquidGlassEnabled),
                 backStack = typedBackstack,
@@ -759,7 +747,7 @@ open class MainActivity : AppCompatActivity() {
               enabled = liquidGlassEnabled,
             ) {
               MiniPlayer(
-                modifier = miniPlayerModifier.inAppMusicSheetMiniSource(musicSheet, miniPlayerShape),
+                modifier = miniPlayerModifier,
               )
             }
             PlayerSheetTransitionOverlay(PlayerSheetDestination.MINI, Modifier.matchParentSize())
