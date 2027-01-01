@@ -39,6 +39,15 @@
 # square/okhttp#8574). Keep the table and its singleton holder distinct and unmerged.
 -keep class okhttp3.internal.idn.IdnaMappingTable { *; }
 -keep class okhttp3.internal.idn.IdnaMappingTableInstanceKt { *; }
+# Kotlin lambda and method-reference classes all extend kotlin.jvm.internal.Lambda and
+# implement one FunctionN interface per arity, which makes them R8's favourite horizontal
+# class-merging candidates. After the music-player UI removal shrank the class graph, a
+# merged pair of same-arity lambdas invoked during the first composition produced
+# bytecode ART rejects at class load: java.lang.VerifyError ("Verifier rejected class ...
+# 'this' argument ... not instance of ...") and the app died on launch. Keep the whole
+# lambda family distinct and unmerged (names preserved, so lambda frames in crash
+# reports stay readable); everything else is still shrunk, optimized and obfuscated.
+-keep class * extends kotlin.jvm.internal.Lambda { *; }
 # Native code resolves bridge classes, fields and callbacks by their original JNI names/signatures.
 # Keep private members too; they are entry points that are invisible to R8's Java call graph.
 -keep class is.xyz.mpv.** { *; }

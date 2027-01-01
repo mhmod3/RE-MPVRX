@@ -133,3 +133,27 @@ jobs:
           if-no-files-found: error
           retention-days: 14
           compression-level: 0
+
+      - name: Upload R8 mapping
+        uses: actions/upload-artifact@v7
+        with:
+          name: mapping-standard-arm64-v8a-release-${{ github.sha }}
+          path: app/build/outputs/mapping/**/mapping.txt
+          if-no-files-found: ignore
+          retention-days: 14
+
+      - name: Publish obfuscated app-class names to the job summary
+        shell: bash
+        run: |
+          m=$(find app/build/outputs/mapping -name mapping.txt 2>/dev/null | head -1)
+          if [ -n "$m" ]; then
+            {
+              echo "## R8 mapping — app classes with short obfuscated names"
+              echo
+              echo "These are the \`app.gyrolet.*\` classes that appear in crash reports as short identifiers (e.g. \`zd4\`); match a crash name against the right column."
+              echo
+              echo '```'
+              awk '/^app\.gyrolet\.[^ ]+ -> [a-zA-Z]{1,4}[0-9]{0,3}:$/ {print}' "$m" | head -6000
+              echo '```'
+            } >> "$GITHUB_STEP_SUMMARY"
+          fi
