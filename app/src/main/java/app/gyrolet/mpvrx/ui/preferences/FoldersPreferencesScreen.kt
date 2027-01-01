@@ -1039,57 +1039,6 @@ private fun FolderListAddBar(
   }
 }
 
-@Composable
-private fun WhitelistedFolderItem(
-  folderPath: String,
-  shape: Shape,
-  active: Boolean,
-  onRemove: () -> Unit,
-) {
-  Card(
-    modifier = Modifier.fillMaxWidth(),
-    shape = shape,
-    colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerLow),
-  ) {
-    Row(
-      modifier = Modifier.fillMaxWidth().padding(start = 16.dp, end = 8.dp, top = 12.dp, bottom = 12.dp),
-      verticalAlignment = Alignment.CenterVertically,
-    ) {
-      FolderRowIcon(
-        icon = Icons.RoundedFilled.Folder,
-        tinted = active,
-      )
-      Spacer(Modifier.width(14.dp))
-      Column(modifier = Modifier.weight(1f)) {
-        Text(
-          text = leafStorageName(folderPath),
-          style = MaterialTheme.typography.titleMedium,
-          fontWeight = FontWeight.SemiBold,
-          maxLines = 1,
-          overflow = TextOverflow.Ellipsis,
-        )
-        Text(
-          text = folderPath,
-          style = MaterialTheme.typography.bodySmall,
-          color = MaterialTheme.colorScheme.onSurfaceVariant,
-          maxLines = 2,
-          overflow = TextOverflow.Ellipsis,
-        )
-      }
-      IconButton(
-        onClick = onRemove,
-        modifier = Modifier.tvFocusHighlight(CircleShape, focusedScale = 1.06f),
-      ) {
-        Icon(
-          imageVector = Icons.RoundedFilled.RemoveCircle,
-          contentDescription = stringResource(R.string.delete),
-          tint = MaterialTheme.colorScheme.error,
-        )
-      }
-    }
-  }
-}
-
 /** Tonal icon tile shared by the blacklist and whitelist rows; muted while the list is inactive. */
 @Composable
 private fun FolderRowIcon(

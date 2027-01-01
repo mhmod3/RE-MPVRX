@@ -186,7 +186,6 @@ private val settingsSearchListAnchors: Map<Screen, List<SettingsSearchListAnchor
     AudioPreferencesScreen to
       listOf(
         SettingsSearchListAnchor(titleRes = R.string.pref_audio, itemIndex = 0),
-        SettingsSearchListAnchor(titleRes = R.string.pref_audio_visualizer_style_title, itemIndex = 5),
         SettingsSearchListAnchor(titleRes = R.string.pref_audio_orientation_title, itemIndex = 5),
         SettingsSearchListAnchor(titleRes = R.string.pref_preferred_languages, itemIndex = 7),
         SettingsSearchListAnchor(titleRes = R.string.pref_audio_pitch_correction_title, itemIndex = 7),
@@ -415,19 +414,4 @@ fun rememberSettingsSearchList(
   }
 
   return listState to Modifier.tvContentFocus()
-}
-
-@Composable
-fun rememberSettingsSearchHighlight(
-  screen: Screen,
-  listState: LazyListState,
-  @Suppress("UnusedParameter") highlightColor: Color = Color.Unspecified,
-): Modifier {
-  val requestedTarget by SettingsSearchNavigation.target.collectAsState()
-
-  LaunchedEffect(requestedTarget, screen) {
-    val target = requestedTarget?.takeIf { it.screen == screen } ?: return@LaunchedEffect
-    scrollToSettingsSearchTarget(screen, listState, target)
-  }
-  return Modifier.tvContentFocus()
 }

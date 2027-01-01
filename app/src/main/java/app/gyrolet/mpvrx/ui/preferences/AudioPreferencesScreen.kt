@@ -9,10 +9,6 @@
 
 package app.gyrolet.mpvrx.ui.preferences
 
-import android.content.Intent
-import android.net.Uri
-import androidx.compose.foundation.clickable
-import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -30,7 +26,6 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.AnnotatedString
-import androidx.compose.ui.text.style.TextDecoration
 import androidx.compose.ui.unit.dp
 import app.gyrolet.mpvrx.R
 import app.gyrolet.mpvrx.preferences.AudioChannels
@@ -38,7 +33,6 @@ import app.gyrolet.mpvrx.preferences.AudioOutput
 import app.gyrolet.mpvrx.preferences.AudioPassthrough
 import app.gyrolet.mpvrx.preferences.AudioPlayerOrientation
 import app.gyrolet.mpvrx.preferences.AudioPreferences
-import app.gyrolet.mpvrx.preferences.AudioVisualizerStyle
 import app.gyrolet.mpvrx.preferences.BrowserPreferences
 import app.gyrolet.mpvrx.preferences.MediaLibraryType
 import app.gyrolet.mpvrx.preferences.PlayerPreferences
@@ -204,57 +198,6 @@ object AudioPreferencesScreen : ScrollableSettingsScreen {
 
             item {
               PreferenceCard {
-                val audioVisualizerStyle by preferences.audioVisualizerStyle.collectAsState()
-                ExpressivePreferenceItem {
-                  ListPreference(
-                    modifier = Modifier.settingsSearchTarget(R.string.pref_audio_visualizer_style_title),
-                    value = audioVisualizerStyle,
-                    onValueChange = { preferences.audioVisualizerStyle.set(it) },
-                    values = AudioVisualizerStyle.entries,
-                    valueToText = { AnnotatedString(resources.getString(it.title)) },
-                    title = { Text(stringResource(R.string.pref_audio_visualizer_style_title)) },
-                    summary = {
-                      Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                        Text(
-                          stringResource(audioVisualizerStyle.title),
-                          color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        )
-                        if (audioVisualizerStyle == AudioVisualizerStyle.Galaxy ||
-                          audioVisualizerStyle == AudioVisualizerStyle.Cuboid
-                        ) {
-                          Text(
-                            text =
-                              if (audioVisualizerStyle == AudioVisualizerStyle.Cuboid) {
-                                "Inspired by the Cuboid Warptunnel concept by Niklas Knaack"
-                              } else {
-                                stringResource(R.string.pref_audio_visualizer_galaxy_credit)
-                              },
-                            color = MaterialTheme.colorScheme.primary,
-                            style = MaterialTheme.typography.bodySmall,
-                            textDecoration = TextDecoration.Underline,
-                            modifier =
-                              Modifier.clickable {
-                                context.startActivity(
-                                  Intent(
-                                    Intent.ACTION_VIEW,
-                                    Uri.parse(
-                                      if (audioVisualizerStyle == AudioVisualizerStyle.Cuboid) {
-                                        "https://codepen.io/NiklasKnaack/pen/WyWqja"
-                                      } else {
-                                        "https://codepen.io/Zain-Raza-the-sasster/pen/ByBeKqa"
-                                      },
-                                    ),
-                                  ),
-                                )
-                              },
-                          )
-                        }
-                      }
-                    },
-                  )
-                }
-
-                PreferenceDivider()
                 DevicePreference(R.string.pref_audio_orientation_title) {
                   val audioOrientation by preferences.audioOrientation.collectAsState()
                   ExpressivePreferenceItem {

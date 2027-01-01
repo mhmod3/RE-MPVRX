@@ -1,10 +1,5 @@
 <resources>
-  <string name="player_switch_to_video">Switch to video player</string>
   <string name="app_icon_create_custom_shortcut">Add exact custom icon to home screen</string>
-  <string name="home_critics_choice">Critics\' Choice</string>
-  <string name="home_critics_choice_subtitle">Top-rated by community reviews</string>
-  <string name="home_popular_studios">Popular Studios</string>
-  <string name="home_popular_studios_subtitle">Explore films by production house</string>
   <string name="pref_experimental_badge">Experimental</string>
   <string name="generic_increase">Increase</string>
   <string name="generic_decrease">Decrease</string>
@@ -85,12 +80,8 @@
   <string name="pref_appearance_thumbnail_position_summary">Capture the frame at %1$d%% of the video</string>
   <string name="pref_appearance_show_network_thumbnails_title">Show network thumbnails (Experimental)</string>
   <string name="pref_appearance_show_network_thumbnails_summary">Generate thumbnails for network streams (May increase data usage on mobile networks)</string>
-  <string name="pref_nav_music_title">Show Music tab</string>
-  <string name="pref_nav_music_summary">Show or hide Music in the bottom navigation bar</string>
   <string name="pref_nav_network_title">Show Network tab</string>
   <string name="pref_nav_network_summary">Show or hide Network in the bottom navigation bar</string>
-  <string name="pref_nav_jellyfin_title">Show Jellyfin tab</string>
-  <string name="pref_nav_jellyfin_summary">Show or hide Jellyfin in the bottom navigation bar</string>
   <string name="pref_quick_play_fab_title">Quick Play FAB</string>
   <string name="pref_quick_play_fab_summary">Show the quick play floating action button in browser screens</string>
   <string name="pref_quick_play_fab_direct_title">Direct Quick Play</string>
@@ -120,13 +111,6 @@
   <string name="settings_search_hint">Search settings…</string>
   <string name="settings_search_no_results">No settings found</string>
   <string name="settings_search_title">Search</string>
-  <string name="ui_select_model">Select model</string>
-  <string name="ai_model_search_empty">No matching models</string>
-  <string name="ai_model_none_available">No models available</string>
-  <plurals name="ai_model_result_count">
-    <item quantity="one">%1$d model</item>
-    <item quantity="other">%1$d models</item>
-  </plurals>
   <!-- Player Preferences Hardcoded -->
   <string name="pref_autoplay_next_video_title">Autoplay next video</string>
   <string name="pref_autoplay_next_video_summary">Automatically play next video when current ends</string>
@@ -340,7 +324,7 @@
   <string name="pref_subtitles_clear_downloads_confirmation">Are you sure you want to delete all downloaded subtitles? This action cannot be undone.</string>
   <string name="toast_subtitles_cleared">Subtitle downloads cleared</string>
   <string name="pref_audio">Audio</string>
-  <string name="pref_audio_summary">Ambient mode, visualizer style, audio channels, pitch correction</string>
+  <string name="pref_audio_summary">Output, passthrough, channels, pitch correction</string>
   <string name="pref_audio_orientation_title">Audio player orientation</string>
   <string name="pref_audio_pitch_correction_title">Enable audio pitch correction</string>
   <string name="pref_audio_pitch_correction_summary">Keep the original pitch when playback speed changes.</string>
@@ -354,14 +338,6 @@
   <string name="pref_audio_drc_summary">Compress audio dynamic range to boost quiet dialogue and tame loud sounds</string>
   <string name="pref_audio_effects">Audio processing</string>
   <string name="pref_audio_visualizer_style_title">Visualizer style</string>
-  <string name="audio_footer_show_artwork">Show album artwork</string>
-  <string name="audio_footer_show_visualizer">Show visualizer</string>
-  <string name="pref_audio_visualizer_style_blob">Blob</string>
-  <string name="pref_audio_visualizer_style_galaxy">Galaxy</string>
-  <string name="pref_audio_visualizer_style_cuboid">Cuboid</string>
-  <string name="pref_audio_visualizer_style_particle">Particles</string>
-
-  <string name="pref_audio_visualizer_galaxy_credit">Inspired by Zain Raza on CodePen</string>
   <string name="pref_audio_channels">Audio channels</string>
   <string name="pref_audio_channels_auto">Auto</string>
   <string name="pref_audio_channels_auto_safe">Auto Safe</string>
@@ -546,8 +522,6 @@
   <string name="player_speed_decrease">Decrease playback speed</string>
   <string name="player_speed_increase">Increase playback speed</string>
   <string name="player_speed_reset">Reset playback speed to 1.0x</string>
-  <string name="music_play_all">Play all</string>
-  <string name="player_sheets_decoder_formatted" formatted="false">%s (%s)</string>
   <string name="numeric_chooser_value_too_big">Value too big</string>
   <string name="numeric_chooser_value_too_small">Value too small</string>
   <string name="numeric_chooser_invalid_value">Enter a valid number</string>
@@ -595,12 +569,8 @@
   <string name="crash_screen_reset_failed">The database could not be reset. No restart was attempted.</string>
   <string name="timer_title">Sleep timer</string>
   <string name="timer_remaining">%s remaining</string>
-  <string name="timer_one_hour_short">1 hr</string>
-  <string name="timer_custom">Custom</string>
-  <string name="timer_end_of_song">End of song</string>
   <string name="timer_end_of_video">End of current video</string>
   <string name="timer_wait_for_current_video">Wait for current video to finish</string>
-  <string name="timer_turn_off">Turn off timer</string>
   <string name="toast_sleep_timer_ended">Sleep timer ended</string>
   <string name="volume_slider_absolute_value" translatable="false">%d</string>
   <string name="github_repo_url" translatable="false">https://github.com/Riteshp2001/mpvRx</string>
@@ -832,7 +802,6 @@
   <string name="pref_section_playback">Playback</string>
   <string name="pref_section_gestures_controls">Gestures &amp; Controls</string>
   <string name="pref_section_storage">Storage</string>
-  <string name="pref_section_ai">AI</string>
   <string name="pref_section_advanced">Advanced</string>
   <string name="pref_section_about">About</string>
 
@@ -907,7 +876,7 @@
   <string name="pref_repeat_shuffle_overlay_title">Repeat &amp; shuffle feedback</string>
   <string name="pref_repeat_shuffle_overlay_summary">Show pill when toggling repeat mode or shuffle</string>
   <string name="pref_action_feedback_overlay_title">Action feedback pills</string>
-  <string name="pref_action_feedback_overlay_summary">Show brief text pills from custom buttons, subtitle drag, and Lua scripts</string>
+  <string name="pref_action_feedback_overlay_summary">Show brief text pills for subtitle drag and playback actions</string>
   <string name="pref_provider_status_overlay_title">Provider status feedback</string>
   <string name="pref_provider_status_overlay_summary">Show online provider error/status messages for Wyzie subtitle and marker lookups</string>
 
@@ -1030,32 +999,6 @@
   <!-- ═══════════════════════════════════════════════════════════ -->
   <!-- AI Integration                                             -->
   <!-- ═══════════════════════════════════════════════════════════ -->
-  <string name="pref_custom_openai_base_url_title">Custom OpenAI-compatible Base URL</string>
-  <string name="pref_custom_openai_base_url_summary">Chat Completions base URL, e.g. https://example.com/v1. Do not include an API key.</string>
-  <string name="pref_custom_openai_key_title">Custom provider API key</string>
-  <string name="pref_custom_openai_key_summary">Optional for servers without authentication. Use HTTPS when sending a key.</string>
-  <string name="pref_custom_openai_model_title">Custom model ID</string>
-  <string name="pref_custom_openai_model_summary">Enter a model ID or fetch the list, then check model access.</string>
-  <string name="pref_custom_openai_check_endpoint">Check Endpoint</string>
-  <string name="pref_api_config_section">API Configuration</string>
-  <string name="pref_api_key_saved">API key saved on device</string>
-  <string name="pref_hide_key">Hide Key</string>
-  <string name="pref_show_key">Show Key</string>
-  <string name="pref_verify_key">Verify Key</string>
-  <string name="pref_model_section">Model</string>
-  <string name="pref_available_models_header">Available Models</string>
-  <string name="pref_fetch_models">Fetch Models</string>
-  <string name="pref_verify_model_header">Verify Model</string>
-  <string name="pref_check_model_access">Check Model Access</string>
-  <string name="subtitle_generation_duration_unknown">Video duration is unavailable</string>
-  <string name="pref_custom_prompt_section">Custom Prompt</string>
-  <string name="pref_override_instructions_title">Override Default Instructions</string>
-  <string name="pref_custom_prompts_header">Custom Prompts</string>
-  <string name="pref_custom_prompts_description">Blank fields use built-in instructions or your saved global prompt.</string>
-  <string name="pref_custom_rename_prompt_label">Custom rename prompt</string>
-  <string name="pref_custom_format_prompt_label">Custom subtitle formatting prompt</string>
-  <string name="pref_legacy_prompt_info">Legacy global prompt saved. It will be used whenever a task-specific prompt is empty.</string>
-
   <!-- AI - API Key titles/placeholders for each provider         -->
 
   <!-- ═══════════════════════════════════════════════════════════ -->
@@ -1067,8 +1010,6 @@
   <!-- ═══════════════════════════════════════════════════════════ -->
   <!-- Search Index Entries (SearchablePreference.kt)             -->
   <!-- ═══════════════════════════════════════════════════════════ -->
-  <string name="search_api_key_config_title">API Key Configuration</string>
-
   <!-- ═══════════════════════════════════════════════════════════ -->
   <!-- Decoder Preferences                                        -->
   <!-- ═══════════════════════════════════════════════════════════ -->
@@ -1157,19 +1098,10 @@
     <item quantity="other">Failed to rename %1$d items</item>
   </plurals>
   <string name="toast_failed_to_save_reason">Failed to save: %1$s</string>
-  <string name="toast_file_saved">%1$s saved successfully</string>
-  <string name="toast_file_deleted">%1$s deleted</string>
-  <string name="toast_imported_buttons">Imported %1$d button(s)</string>
-  <string name="toast_cannot_share_video">Cannot share video: %1$s</string>
   <string name="toast_failed_to_refresh">Failed to refresh: %1$s</string>
   <string name="toast_failed_to_save_snapshot">Failed to save snapshot: %1$s</string>
-  <string name="toast_failed_to_load_models">Failed to load models: %1$s</string>
   <string name="pref_api_key_type">API Key: %1$s</string>
   <string name="pref_paste_api_key">Paste your %1$s</string>
-  <plurals name="rename_files_action">
-    <item quantity="one">Rename %1$d File</item>
-    <item quantity="other">Rename %1$d Files</item>
-  </plurals>
   <string name="hdr_screen_output_update">HDR Screen Output: %1$s</string>
   <string name="online_subtitle_episode">Episode %1$d</string>
   <string name="update_progress_percent">%1$d%%</string>
@@ -1177,18 +1109,13 @@
   <string name="ui_search_audio">Search audio…</string>
   <string name="ui_play_recent_or_first_audio">Play recent or first audio</string>
   <string name="ui_play_recent_or_first_video">Play recent or first video</string>
-  <string name="ui_resume_last_audio">Resume last audio</string>
   <string name="ui_no_recent_audio">No recently played audio</string>
   <string name="ui_no_recent_video">No recently played video</string>
-  <string name="ui_quick_play_direct_hint">Tap to play all songs, hold to resume the last audio</string>
-  <string name="ui_add_button">Add button</string>
-  <string name="pref_add_language">Add Language</string>
   <string name="player_hdr_shaders_unavailable">HDR Toys shaders unavailable</string>
   <string name="player_move_subtitles_hint">Drag up/down to move subtitles</string>
   <string name="player_move_resize_subtitles_hint">Drag to move · Pinch with two fingers to resize</string>
   <string name="player_next_dialog">Next Dialog</string>
   <string name="player_previous_dialog">Previous Dialog</string>
-  <string name="toast_failed_to_read_file">Failed to read file: %1$s</string>
   <string name="pref_decoder_vulkan_experimental_title">Vulkan (Experimental)</string>
   <string name="hdr_mode_off">Off</string>
   <string name="hdr_mode_off_description">Normal SDR output</string>
@@ -1215,16 +1142,8 @@
   <string name="pref_section_support">Support</string>
   <string name="pref_section_updates">Updates</string>
   <string name="pref_section_system">System</string>
-  <string name="contributors_loading">Loading contributors...</string>
-  <string name="contributors_load_error">Couldn\'t load contributors</string>
-  <string name="contributors_empty">No contributors found.</string>
   <string name="contributors_retry">Retry</string>
   <string name="network_connection_invalid_port">Enter a port from 1 to 65535</string>
-  <plurals name="contributors_contribution_count">
-    <item quantity="one">%1$d contribution</item>
-    <item quantity="other">%1$d contributions</item>
-  </plurals>
-  <string name="ytdlp_container">Container</string>
   <string name="ytdlp_subtitles_language">Subtitles &amp; Language</string>
   <string name="ytdlp_playlist_behavior">Playlist Behavior</string>
   <string name="ui_file_size">File Size</string>
@@ -1380,7 +1299,6 @@
   <string name="audio_info_label">Label / publisher</string>
   <string name="audio_info_copyright">Copyright</string>
   <string name="audio_info_codec">Audio codec</string>
-  <string name="audio_info_toggle_chip_details">Toggle format chip details</string>
   <string name="audio_info_source">Source</string>
   <string name="audio_info_signal">Signal</string>
   <string name="audio_info_loudness">Loudness</string>
@@ -1507,25 +1425,8 @@
   <string name="ui_recents">Recents</string>
   <string name="ui_playlists">Playlists</string>
   <string name="music_locate_now_playing">Locate now playing</string>
-  <string name="music_now_playing_not_in_library">The current song is not in your local music library.</string>
   <string name="music_now_playing_not_in_folders">The current song is not in an available music folder.</string>
   <string name="music_now_playing_not_in_folder">The current song is not in this folder.</string>
-  <string name="music_metadata_autofill">Auto-fill metadata</string>
-  <string name="music_metadata_autofill_explanation">Search Apple Music using the title and artist below. Review the match before filling missing details in your library. The original file is unchanged.</string>
-  <string name="music_metadata_find">Find matches</string>
-  <string name="music_metadata_searching">Finding matches…</string>
-  <string name="music_metadata_no_matches">No matching track with missing details found. Try adjusting the title or artist.</string>
-  <string name="music_metadata_search_failed">Could not look up song metadata. Try again.</string>
-  <string name="music_metadata_preview">Details to add</string>
-  <string name="music_metadata_apply">Fill missing details</string>
-  <string name="music_metadata_saved">Song details updated</string>
-  <string name="music_metadata_save_failed">Could not update this song. Reopen it and try again.</string>
-  <string name="music_best_part">Best Part</string>
-  <string name="music_best_part_replay">Most replayed · %1$s</string>
-  <string name="music_best_part_chorus">Chorus · %1$s</string>
-  <string name="music_best_part_estimate">Estimated highlight · %1$s</string>
-  <string name="music_best_part_unavailable">Could not jump to the highlight for this track.</string>
-  <string name="ui_albums">Albums</string>
   <string name="ui_network">Network</string>
   <string name="ui_pinned_folder">Pinned folder</string>
   <string name="ui_pin_videos">Pin videos</string>
@@ -1583,7 +1484,6 @@
   <string name="ui_playlist_name">Playlist Name</string>
   <string name="ui_create">Create</string>
   <string name="ui_new_name">New name</string>
-  <string name="ui_generate_previews">Generate Previews</string>
   <string name="ui_edit_connection">Edit Connection</string>
   <string name="ui_select_subtitle">Select Subtitle</string>
   <string name="ui_no_storage_devices_found">No storage devices found</string>
@@ -1605,45 +1505,14 @@
   <string name="ui_folder_name">Folder name</string>
   <string name="ui_go_back">Go back</string>
   <string name="ui_create_folder">Create folder</string>
-  <string name="ui_ai_rename">AI Rename</string>
   <string name="ui_fields">Fields</string>
   <string name="ui_sort_by">Sort by</string>
   <string name="ui_media_types">Media types</string>
-  <string name="ui_loading_video_info">Loading video info</string>
-  <string name="ui_save_to">Save to</string>
-  <string name="ui_current_folder">Current folder</string>
-  <string name="ui_estimated">Estimated</string>
-  <string name="ui_change_video_quality">Change Video Quality</string>
-  <string name="ui_target_size_presets">Target Size Presets</string>
-  <string name="ui_advanced_options">Advanced Options</string>
-  <string name="ui_target_size">Target Size</string>
-  <string name="ui_encoding">Encoding</string>
-  <string name="ui_av1" translatable="false">AV1</string>
-  <string name="ui_h_265" translatable="false">H.265</string>
-  <string name="ui_h_264" translatable="false">H.264</string>
   <string name="ui_resolution">Resolution</string>
-  <string name="ui_framerate">Framerate</string>
-  <string name="ui_60fps" translatable="false">60fps</string>
-  <string name="ui_30fps" translatable="false">30fps</string>
-  <string name="ui_24fps" translatable="false">24fps</string>
-  <string name="ui_audio_options">Audio Options</string>
-  <string name="ui_remove_audio">Remove audio</string>
-  <string name="ui_audio_bitrate">Audio Bitrate</string>
-  <string name="ui_compressing_video">COMPRESSING VIDEO</string>
-  <string name="ui_saved_to">Saved to</string>
-  <string name="ui_warnings">Warnings</string>
-  <string name="ui_save_copy">Save copy</string>
-  <string name="ui_back_to_list">Back to list</string>
   <string name="ui_close">Close</string>
-  <string name="ui_device_and_app_info">Device and App Info</string>
-  <string name="ui_show_bitrate">Show bitrate</string>
-  <string name="ui_use_mbps">Use Mbps</string>
-  <string name="ui_preserve_metadata">Preserve metadata</string>
-  <string name="ui_supported_codecs">Supported Codecs</string>
   <string name="ui_copy">Copy</string>
   <string name="ui_separator">Separator</string>
   <string name="ui_toggle_menu">Toggle menu</string>
-  <string name="ui_quick_play">Quick Play</string>
   <string name="ui_open_file">Open File</string>
   <string name="ui_open_link">Open Link</string>
   <string name="ui_search_folders_and_videos">Search folders and videos...</string>
@@ -1664,7 +1533,6 @@
   <string name="ui_audio_tab">Audio</string>
   <string name="ui_add_connection">Add Connection</string>
   <string name="ui_local_network">Local Network</string>
-  <string name="ui_jellyfin">Jellyfin</string>
   <string name="network_play_link">Play a link</string>
   <string name="network_paste_link">Paste</string>
   <string name="network_preparing_link">Opening…</string>
@@ -1807,7 +1675,6 @@
   <string name="ui_media">Media</string>
   <string name="ui_saved_media">Saved Links</string>
   <string name="entry_editor_label">mpvRx Editor</string>
-  <string name="entry_torrent_label">mpvRx Torrent</string>
   <string name="ui_media_info">Media Info</string>
   <string name="media_info_playback_snapshot">Showing what the player can read from this stream. Some file details may be unavailable.</string>
   <string name="media_info_unavailable">No media information is available for this source.</string>
@@ -1851,17 +1718,12 @@
   <string name="ui_add">Add</string>
   <string name="ui_frame">Frame: </string>
   <string name="ui_timestamp">Timestamp: </string>
-  <string name="ui_not_available_for_4k_8k_video">Not available for 4K/8K video</string>
   <string name="ui_quick_presets">Quick Presets</string>
   <string name="ui_sync">SYNC</string>
   <string name="ui_verified_sync">Verified Sync</string>
   <string name="ui_download">Download</string>
-  <string name="ui_search_query_is_empty">Search query is empty</string>
   <string name="ui_remove">Remove</string>
   <string name="ui_now_playing">Now Playing</string>
-  <string name="ui_search_language">Search language…</string>
-  <string name="ui_no_languages_found">No languages found</string>
-  <string name="ui_translate">Translate</string>
   <string name="ui_pan_zoom">Pan &amp; Zoom</string>
   <string name="ui_decrease_zoom">Decrease zoom</string>
   <string name="ui_increase_zoom">Increase zoom</string>
@@ -1892,8 +1754,6 @@
   <string name="ui_already_using_latest_version">Already using latest version</string>
   <string name="ui_no_upi_app_found">No UPI app found</string>
   <string name="ui_install_and_update_yt_dlp_for_streaming_support">Install and update yt-dlp for streaming support</string>
-  <string name="ui_instructions_for_formatting_subtitle_search_queries">Instructions for formatting subtitle search queries...</string>
-  <string name="ui_no_target_languages_configured">No target languages configured</string>
   <string name="ui_refresh">Refresh</string>
   <string name="ui_dual_pane_view">Dual Pane View</string>
   <string name="ui_enable_dual_pane_layout_on_tablets_in_folder_view">Enable dual pane layout on tablets in folder view</string>
@@ -1914,19 +1774,8 @@
   <string name="ui_all_available_buttons_are_in_use">All available buttons are in use.</string>
   <string name="ui_icons_legend">Icons Legend</string>
   <string name="ui_what_is_each_icon_for">What is each icon for?</string>
-  <string name="ui_drag_to_reorder_tap_any_slot_to_expand_edit">Drag to reorder • Tap any slot to expand &amp; edit</string>
-  <string name="ui_import_export">Import / Export</string>
   <string name="ui_import">Import</string>
-  <string name="ui_export">Export</string>
-  <string name="ui_tap_to_write_code">Tap to write code...</string>
-  <string name="ui_select_buttons_to_import">Select Buttons to Import</string>
-  <string name="ui_choose_which_buttons_to_import">Choose which buttons to import</string>
-  <string name="ui_will_overwrite_existing_button">Will overwrite existing button</string>
-  <string name="ui_drag_disabled">Drag disabled</string>
-  <string name="ui_please_enter_a_file_name">Please enter a file name</string>
   <string name="ui_failed_to_open_output_stream">Failed to open output stream</string>
-  <string name="ui_no_storage_location_configured">No storage location configured</string>
-  <string name="ui_search_models">Search models...</string>
   <string name="ui_portrait_seekbar_position">Portrait seekbar position</string>
   <string name="ui_landscape_seekbar_position">Landscape seekbar position</string>
   <string name="pref_layout_seekbar_above">Seekbar above</string>
@@ -2210,14 +2059,8 @@
   <string name="pref_codecs_min_resolution">Min Resolution: %s</string>
   <string name="pref_codecs_alignment">Pixel Alignment: %1$dx%2$d</string>
   <string name="player_up_next_title">Playlist</string>
-  <string name="instrumental">Instrumental</string>
   <string name="permission_video_access_summary">Allows access to videos in Downloads, Movies and DCIM.</string>
   <string name="permission_media_access_summary">Allows access to stored video and audio files.</string>
-  <string name="pref_audio_swipe_artwork_to_seek_title">Swipe artwork to seek</string>
-  <string name="pref_audio_swipe_artwork_to_seek_summary">Swipe left or right to rewind or fast forward, as in videos, instead of changing songs.</string>
-  <string name="pref_audio_tap_artwork_side_to_seek_title">Tap artwork sides to seek</string>
-  <string name="pref_audio_tap_artwork_side_to_seek_summary">Tap the left or right side of the artwork to rewind or fast forward.</string>
-
   <!-- Clip -->
   <string name="clip_end_short">End</string>
   <string name="clip_start_short">Start</string>
@@ -2239,39 +2082,6 @@
   <string name="clip_export_failed">Clip failed: %1$s</string>
 
   <!-- Seerr (Overseerr / Jellyseerr) Requests & Discover -->
-  <string name="seerr_requests">Requests</string>
-  <string name="seerr_discover">Discover</string>
-  <string name="seerr_connect_server">Connect to Seerr</string>
-  <string name="seerr_server_url">Seerr Server URL</string>
-  <string name="seerr_server_url_hint">http://192.168.1.100:5055</string>
-  <string name="seerr_api_key">API Key</string>
-  <string name="seerr_api_key_hint">Overseerr / Jellyseerr API key</string>
-  <string name="seerr_password">Password</string>
-  <string name="seerr_login">Connect</string>
-  <string name="seerr_disconnect">Disconnect</string>
-  <string name="seerr_not_connected">Not connected to a Seerr server</string>
-  <string name="seerr_connect_cta">Connect your Jellyseerr or Overseerr server to discover and request movies and TV shows.</string>
-  <string name="seerr_recently_added">Recently Added</string>
-  <string name="seerr_trending">Trending Now</string>
-  <string name="seerr_popular_movies">Popular Movies</string>
-  <string name="seerr_popular_tv">Popular TV Shows</string>
-  <string name="seerr_upcoming_movies">Upcoming Movies</string>
-  <string name="seerr_upcoming_tv">Upcoming TV Shows</string>
-  <string name="seerr_request_movie">Request Movie</string>
-  <string name="seerr_request_tv">Request Series</string>
-  <string name="seerr_select_seasons">Select Seasons</string>
-  <string name="seerr_status_pending">Pending Approval</string>
-  <string name="seerr_status_processing">Processing</string>
-  <string name="seerr_status_available">Available</string>
-  <string name="seerr_status_partially_available">Partially Available</string>
-  <string name="seerr_status_requested">Requested</string>
-  <string name="seerr_status_deleted">Deleted</string>
-  <string name="seerr_status_blacklisted">Blacklisted</string>
-  <string name="seerr_approve">Approve</string>
-  <string name="seerr_decline">Decline</string>
-  <string name="seerr_play_in_jellyfin">Play in mpvRx</string>
-  <string name="seerr_search_placeholder">Search Seerr for movies, shows…</string>
-
   <!-- Downloads -->
   <string name="downloads_title">Downloads</string>
   <string name="downloads_notification_channel">Downloads</string>
@@ -2299,47 +2109,11 @@
   <string name="downloads_downloaded">Downloaded</string>
   <string name="downloads_started">Download started</string>
   <string name="downloads_already_downloaded">Already downloaded or in the queue</string>
-  <string name="downloads_download_season">Download season</string>
-  <string name="downloads_download_series">Download all seasons</string>
-  <string name="downloads_episodes_queued">%1$d episodes queued for download</string>
   <string name="downloads_play">Play</string>
   <string name="downloads_open_downloads">Open downloads</string>
 
   <!-- Media Servers Settings -->
   <string name="pref_media_servers_title">Media Servers</string>
-  <string name="pref_media_servers_summary">Jellyfin, Seerr and streaming libraries</string>
-  <string name="pref_jellyfin_title">Jellyfin</string>
-  <string name="pref_jellyfin_server_management">Server Management</string>
-  <string name="pref_music_player_switch_title">Switch Music Player</string>
-  <string name="music_source_jellyfin">Jellyfin Music</string>
-  <string name="pref_seerr_title">Seerr</string>
-  <string name="pref_seerr_add_server">Connect Seerr</string>
-  <string name="pref_seerr_add_server_desc">Add and connect to a Seerr server</string>
-  <string name="pref_seerr_server_management">Server Connection</string>
-  <string name="pref_jellyfin_no_server">No Jellyfin server connected</string>
-  <string name="pref_jellyfin_add_server">Connect Jellyfin</string>
-  <string name="pref_jellyfin_add_server_desc">Add and connect to a Jellyfin server</string>
-  <string name="pref_jellyfin_add_another_server">Add another server</string>
-  <string name="pref_jellyfin_add_another_server_desc">Connect an additional Jellyfin server</string>
-  <string name="pref_server_active">Active</string>
-  <string name="pref_server_set_active">Set as active</string>
-  <string name="pref_server_more_options">More options</string>
-  <string name="jellyfin_no_music_library">No music library found on this Jellyfin server</string>
-  <string name="pref_navidrome_title">Navidrome</string>
-  <string name="pref_navidrome_add_server">Connect Navidrome</string>
-  <string name="pref_navidrome_add_server_desc">Add and connect to a Navidrome or OpenSubsonic server</string>
-  <string name="pref_navidrome_add_another_server">Add another server</string>
-  <string name="pref_navidrome_add_another_server_desc">Connect an additional Navidrome server</string>
-  <string name="music_source_navidrome">Navidrome Music</string>
-  <string name="pref_navidrome_no_server">No Navidrome server connected</string>
-  <string name="pref_audiobookshelf_title">Audiobookshelf</string>
-  <string name="pref_audiobookshelf_add_server">Connect Audiobookshelf</string>
-  <string name="pref_audiobookshelf_add_server_desc">Add and connect to an Audiobookshelf server</string>
-  <string name="pref_audiobookshelf_add_another_server">Add another server</string>
-  <string name="pref_audiobookshelf_add_another_server_desc">Connect an additional Audiobookshelf server</string>
-  <string name="audiobook_source_audiobookshelf">Audiobookshelf</string>
-  <string name="audiobook_source_local">Local</string>
-  <string name="pref_audiobookshelf_no_server">No Audiobookshelf server connected</string>
   <string name="pref_haptic_feedback_title">Haptic feedback</string>
   <string name="pref_haptic_feedback_summary">Feedback for selections, dragging and adjustments. Follows system settings.</string>
   <string name="pref_main_page_swipes_title">Swipe between pages</string>
@@ -2410,65 +2184,16 @@
   <string name="video_swipe_clear_history">Clear marks and history</string>
   <string name="video_swipe_recent_disabled">Recently Played is disabled in settings</string>
   <string name="audiobooks_title">Audiobooks</string>
-  <string name="audiobook_import_files">Import book files</string>
-  <string name="audiobook_import_folder">Import book folder</string>
-  <string name="audiobook_importing">Importing %1$d of %2$d</string>
-  <string name="audiobook_import_failed">Could not import book: %1$s</string>
-  <string name="audiobook_no_audio">No supported audio files found.</string>
-  <string name="audiobook_unreadable">Cannot read audio: %1$s</string>
-  <string name="audiobook_empty">No audiobooks</string>
-  <string name="audiobook_title">Book title</string>
-  <string name="audiobook_subtitle">Subtitle</string>
-  <string name="audiobook_stop_before_remove">Stop listening to this book before removing it.</string>
-  <string name="audiobook_author">Author</string>
-  <string name="audiobook_narrator">Narrator</string>
-  <string name="audiobook_series">Series</string>
-  <string name="audiobook_series_part">Book number</string>
-  <string name="audiobook_description">Description</string>
-  <string name="audiobook_genre">Genre</string>
-  <string name="audiobook_language">Language</string>
-  <string name="audiobook_publisher">Publisher</string>
-  <string name="audiobook_published">Published</string>
-  <string name="audiobook_isbn" translatable="false">ISBN</string>
-  <string name="audiobook_asin" translatable="false">ASIN</string>
-  <string name="audiobook_details">Book details</string>
-  <string name="audiobook_edit">Edit book</string>
-  <string name="audiobook_search_online_title">Search Online Artwork</string>
-  <string name="audiobook_search_online_query">Search by title, author, or keywords</string>
-  <string name="audiobook_search_online_searching">Searching Apple Books &amp; Open Library…</string>
-  <string name="audiobook_narrated_by">Narrated by %1$s</string>
-  <string name="audiobook_search_online_empty">No online covers found for this query.</string>
   <string name="audiobook_save">Save</string>
-  <string name="audiobook_remove">Remove from library</string>
-  <string name="audiobook_remove_confirmation">Remove “%1$s” and its listening progress and bookmarks? Audio files will not be deleted.</string>
-  <string name="audiobook_continue">Continue listening</string>
-  <string name="audiobook_start_over">Start from beginning</string>
-  <string name="audiobook_mark_finished">Mark as finished</string>
-  <string name="audiobook_mark_unfinished">Mark as unfinished</string>
-  <string name="audiobook_all">All books</string>
-  <string name="audiobook_not_started">Not started</string>
-  <string name="audiobook_in_progress">In progress</string>
-  <string name="audiobook_finished">Finished</string>
-  <string name="audiobook_remaining">%1$s remaining</string>
   <string name="audiobook_chapters">Chapters</string>
   <string name="audiobook_previous_chapter">Previous chapter</string>
   <string name="audiobook_next_chapter">Next chapter</string>
   <string name="audiobook_chapter_number">Chapter %1$d</string>
-  <string name="audiobook_files">Files</string>
   <string name="audiobook_add_bookmark">Add bookmark</string>
   <string name="audiobook_bookmark_name">Bookmark name</string>
   <string name="audiobook_delete_bookmark">Delete bookmark</string>
-  <string name="audiobook_sleep_timer">Sleep timer</string>
-  <string name="audiobook_timer_off">Off</string>
-  <string name="audiobook_end_chapter">End of chapter</string>
-  <string name="audiobook_minutes">%1$d minutes</string>
-  <string name="audiobook_smart_rewind">Rewind after a pause</string>
-  <string name="audiobook_seconds">%1$d seconds</string>
   <string name="audiobook_pause">Pause</string>
   <string name="ui_pause">Pause</string>
-  <string name="audiobook_search">Search books, authors, narrators</string>
-  <string name="audiobook_play_failed">Could not open this book. Check that its files are still accessible.</string>
-  <string name="audiobook_retry">Retry</string>
   <string name="playback_bookmarks_empty">No bookmarks or chapters</string>
   <string name="playback_bookmark_update_failed">Could not update bookmarks.</string>
   <string name="player_seek_backward">Seek back %1$s</string>
@@ -2491,10 +2216,6 @@
   <string name="pref_audio_resume_play_from_start_summary">Songs and audiobooks always start at the beginning</string>
   <string name="pref_audio_resume_always">Always resume</string>
   <string name="pref_audio_resume_always_summary">Songs and audiobooks resume where they stopped</string>
-  <string name="pref_audio_resume_audiobooks">Resume audiobooks</string>
-  <string name="pref_audio_resume_audiobooks_summary">Audiobooks resume; songs start from the beginning</string>
-  <string name="pref_audio_resume_songs">Resume songs</string>
-  <string name="pref_audio_resume_songs_summary">Songs resume; audiobooks start from the beginning</string>
   <string name="playlist_sort_original">Playlist order</string>
   <string name="playlist_location">Location</string>
   <string name="playlist_date_added">Date added</string>
@@ -2513,8 +2234,6 @@
   <string name="playlist_columns_portrait">Portrait columns</string>
   <string name="playlist_columns_landscape">Landscape columns</string>
   <string name="playlist_extension">File extension</string>
-  <string name="jellyfin_technical_details">Technical details</string>
-
   <!-- Snapshots (frame capture) -->
   <string name="ui_snapshots">Snapshots</string>
   <string name="ui_profile">Profile</string>
@@ -2532,7 +2251,7 @@
   <string name="profile_remove_from_history">Remove from history</string>
   <string name="profile_recents_empty_message">Items you play will appear here</string>
   <string name="profile_playlists_empty_message">Playlists you create will appear here</string>
-  <string name="playlist_audio_empty_description">Create a music playlist, or favorite songs from the Music tab</string>
+  <string name="playlist_audio_empty_description">Add audio files to a playlist to keep them together</string>
 
   <string name="snapshot_save_button">Save to Snapshots</string>
   <string name="snapshot_saved">Saved to Snapshots</string>
@@ -2832,12 +2551,6 @@
   <string name="tv_player_aspect_ratio">Aspect ratio</string>
   <string name="tv_player_quality">Video quality</string>
   <string name="tv_player_seek_bar">Seek bar</string>
-  <string name="jellyfin_featured">Featured</string>
-  <string name="jellyfin_series">Series</string>
-  <string name="jellyfin_movie">Movie</string>
-  <string name="jellyfin_browse_series">Browse series</string>
-  <string name="jellyfin_details">Details</string>
-  <string name="jellyfin_trailer">Trailer</string>
   <string name="jellyfin_open_trailer_error">No app is available to open trailers.</string>
   <string name="no_app_for_action">No app on this device can open this.</string>
   <string name="tv_picker_file_exists">A file with this name already exists.</string>
@@ -2849,26 +2562,6 @@
   <string name="tv_picker_internal_storage">Internal storage</string>
   <string name="tv_picker_removable_storage">USB / removable storage (%1$s)</string>
   <string name="tv_picker_app_storage">mpvRx app storage</string>
-  <string name="jellyfin_libraries">Libraries</string>
-  <string name="jellyfin_continue_watching">Continue watching</string>
-  <string name="jellyfin_latest_movies">Latest movies</string>
-  <string name="jellyfin_latest_series">Latest series</string>
-  <string name="jellyfin_top_picks">Top picks for you</string>
-  <string name="jellyfin_top_picks_subtitle">Popular and trending on your server</string>
-  <string name="jellyfin_music_subtitle">Albums and tracks</string>
-  <string name="jellyfin_connect_message">Stream your library with mpvRx hardware decoding, no transcoding needed.</string>
-  <string name="jellyfin_empty_folder_message">There\'s no media in this folder yet.</string>
-  <string name="jellyfin_no_results_message">Nothing matched “%1$s”. Try another title or category.</string>
-  <string name="jellyfin_filter_all">All</string>
-  <string name="jellyfin_play_random">Play random</string>
-  <string name="jellyfin_switch_server">Switch server</string>
-  <string name="jellyfin_error_title">Couldn\'t reach this server</string>
-  <string name="jellyfin_auth_error_message">Your session expired or this account isn\'t authorized. Sign in again to continue.</string>
-  <string name="jellyfin_reauthenticate">Sign in again</string>
-  <string name="jellyfin_cast">Cast</string>
-  <string name="jellyfin_more_like_this">More like this</string>
-  <string name="jellyfin_watched">Watched</string>
-  <string name="jellyfin_search_hint">Search movies, shows, and episodes…</string>
   <!-- The in-video persistent status HUD is separate from Android's status bar. -->
   <string name="pref_persistent_status_title">Persistent status bar</string>
   <string name="pref_persistent_status_summary">Always-visible video HUD with time, battery and playback progress</string>
@@ -2975,4 +2668,5 @@
   <string name="dynamic_crop">Dynamic crop</string>
   <string name="dynamic_crop_summary">Enlarge letterboxed scenes in landscape and return to Fit for full frames.</string>
   <string name="dynamic_crop_config">Video geometry is controlled by mpv.conf.</string>
+  <string name="entry_torrent_label">mpvRx Torrent</string>
 </resources>

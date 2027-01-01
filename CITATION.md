@@ -4,7 +4,7 @@ mpvRx is part of an open-source media ecosystem. This page preserves the project
 
 ## About RE-MPVRX
 
-RE-MPVRX is a reduction-focused fork of mpvRx: it removes whole feature areas (media casting, compression, Anime4K, ambient effects, AI integration, user scripting, Syncplay, the Audiobookshelf client, the in-app music player UI, lyrics, and more), disables in-app update checks, ships under its own application ID, and publishes signed CI builds from [its own repository](https://github.com/mhmod3/RE-MPVRX). The removal record lives in [`docs/RE-MPVRX_REMOVALS.md`](docs/RE-MPVRX_REMOVALS.md). All credit for the underlying player work belongs to mpvRx and the projects credited below.
+RE-MPVRX is a reduction-focused fork of mpvRx: it removes whole feature areas (media casting, compression, Anime4K, ambient effects, AI integration, user scripting, Syncplay, the Audiobookshelf client, the in-app music player UI, lyrics, the Jellyfin/Seerr/Navidrome clients and the Music tab, the liquid-glass effect with wallpapers and animated backgrounds, the second-device remote control, cross-device sync, and the Hall of Fame), disables in-app update checks, ships under its own application ID, and publishes signed CI builds from [its own repository](https://github.com/mhmod3/RE-MPVRX). The removal record lives in [`docs/RE-MPVRX_REMOVALS.md`](docs/RE-MPVRX_REMOVALS.md). All credit for the underlying player work belongs to mpvRx and the projects credited below.
 
 ## Citing
 

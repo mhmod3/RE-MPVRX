@@ -15,7 +15,6 @@
   <string name="stats_unavailable">Unavailable</string>
   <string name="player_sheets_stats_page_console">Console</string>
 
-  <string name="diagnostics_playback_decoder_header">PLAYBACK &amp; DECODER</string>
   <string name="diagnostics_power_thermals_header">POWER &amp; THERMALS</string>
   <string name="diagnostics_session_header">SESSION</string>
   <string name="diagnostics_session_battery_used">Session battery use (net)</string>

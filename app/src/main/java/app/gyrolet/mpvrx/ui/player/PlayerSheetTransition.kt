@@ -358,27 +358,6 @@ internal object PlayerSheetTransitions {
     if (miniPlacement?.owner === owner) miniPlacement = null
   }
 
-  /**
-   * Replays the app's existing background recording behind a moving navigation page. [origin] is
-   * the page's top-left in window coordinates: the recording spans the whole window while the
-   * page can be inset by the system bars, so it is aligned to the page rather than requiring
-   * equal sizes (a mismatch used to fall back to an opaque colour and hide the background for
-   * the whole transition).
-   */
-  fun drawAppWallpaper(
-    scope: DrawScope,
-    hostView: View,
-    fallbackColor: Color,
-    origin: Offset = Offset.Zero,
-  ) = with(scope) {
-    val capture = wallpaper?.capture
-    if (capture?.isRecorded == true && capture.view.rootView === hostView.rootView) {
-      translate(left = -origin.x, top = -origin.y) { drawLayer(capture.layer) }
-    } else {
-      drawRect(fallbackColor)
-    }
-  }
-
   /** Freezes the browser while MainActivity is still visible, before the player covers it. */
   fun captureBrowser() {
     if (drag != null || motion?.host == PlayerSheetDestination.FULL) return
@@ -707,10 +686,6 @@ internal fun Modifier.playerSheetAnchor(
 @Composable
 internal fun Modifier.playerSheetBackdrop(): Modifier =
   recordPlayerSheet(PlayerSheetSlot.BACKDROP, null, RectangleShape, Color.Transparent)
-
-@Composable
-internal fun Modifier.playerSheetWallpaper(backgroundColor: Color = Color.Transparent): Modifier =
-  recordPlayerSheet(PlayerSheetSlot.WALLPAPER, null, RectangleShape, backgroundColor)
 
 @Composable
 internal fun Modifier.playerSheetMiniPlacement(

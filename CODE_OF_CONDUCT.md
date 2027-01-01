@@ -39,4 +39,4 @@ Maintainers may edit or remove inappropriate content, ask participants to change
 
 Reports should be handled with care for the privacy and safety of everyone involved. Someone with a conflict of interest should step back from reviewing a report when another maintainer is available. Requests to reconsider a moderation decision should use the same private reporting route and provide relevant context.
 
-[Project help and bug reports](SUPPORT.md) · [Back to the README](README.md)
+[What this fork removed](docs/RE-MPVRX_REMOVALS.md) · [Open an issue](https://github.com/mhmod3/RE-MPVRX/issues/new)

@@ -1212,26 +1212,6 @@ object SearchablePreferences {
       )
       add(
         SearchablePreference(
-          titleRes = R.string.pref_audio_visualizer_style_title,
-          keywords =
-            listOf(
-              "music",
-              "audio",
-              "visualizer",
-              "visualiser",
-              "reactive",
-              "blob",
-              "galaxy",
-              "spectrum",
-              "codepen",
-              "zain raza",
-            ),
-          category = "Audio",
-          screen = AudioPreferencesScreen,
-        ),
-      )
-      add(
-        SearchablePreference(
           titleRes = R.string.pref_audio_orientation_title,
           keywords = listOf("audio", "music", "orientation", "portrait", "landscape", "auto", "rotate"),
           category = "Audio",

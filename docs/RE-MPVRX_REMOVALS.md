@@ -411,3 +411,90 @@ dependency therefore remains declared, and its open-source attribution row stays
 درس تقني: قائمة المفاتيح المحالة للتقاعد صارت 35 مفتاحاً، ومُنظّف الاستيرادات أعمى عن
 أسماء الدوال المشغّلة (operators) والتوابع الممدودة المستوردة باسم العائل؛ الفحص الموثوق هو
 مقارنة استيرادات كل ملف معدَّل بالنسخة القديمة ثم التحقق لكل اسم محذوف على حدة.
+
+## Task D — جولة تنظيف البقايا (PR #24)
+
+مراجعة كل الـ PRs المدموجة (من #1 حتى #23) ثم مسح الشجرة بحثاً عن كود مات مع الميزة التي
+حذفها أحد الـ PRs. المقياس: اسم الرمز لا يظهر في أي مكان من الشجرة (كوتلين + جافا + XML +
+Manifest + ProGuard + gradle) — لا «يبدو غير مستخدم».
+
+### حُذف من كوتلين
+
+| العنصر | السبب |
+| --- | --- |
+| `ui/browser/dialogs/SharedServerDialogs.kt` (659 سطراً) | `SharedAddServerDialog` و`SharedManageServersDialog` بلا مستدعٍ بعد حذف Jellyfin/Seerr/Navidrome (PR #22) |
+| 21 ملفاً من `ui/player/visualizer/` + `assets/shaders/visualizer/` (15 ملف GLSL) | طبقات Blob/Galaxy/Cuboid/Particle ومعالجاتها GLSL و`Icosphere`/`TrackballRotation`/`VisualizerInteraction`/`VisualizerTextureView`/`AudioSpectrumAnalyzer`(مع `VisualizerManager`)/`VocalTracker`/`AudioReactiveSmoother`/`GlUtils` — لم يعد يرسمها شيء بعد زوال واجهة مشغّل الموسيقى (PR #19) |
+| `AudioFeatures.kt`, `OneUiWaveVisualizer.kt`, `VisualizerPalette.kt`, `VoiceMotion.kt` + أربع وسائط في `Seekbar` (`showWavyVisualizer`, `waveFeatures`, `wavePalette`, `waveSheetOpen`) | التغطية الصوتية التفاعلية لشريط التقدم لم تكن لتُرسم أصلاً: لا شاشة تمرّر `waveFeatures`/`wavePalette` منذ حذف مشغّل الموسيقى، فالشرط `waveSeekbarActive` كان دائماً false. **شكل الشريط المموّج (`useWavySeekbar` + `SeekbarStyle.Wavy`) حركة إجرائية خاصة به ولم تُمس** |
+| `VisualizerStyleSheet.kt` + فرع `Sheets.VisualizerStyle` + `enum AudioVisualizerStyle` + `audio_visualizer_style`/`show_audio_visualizer` + `showVisualizerInAudioPlayer`/`toggleAudioVisualizer`/`ToggleDebouncer.kt` | صفّان في الإعدادات (شاشة الصوت + ورقة المشغّل) كانا يكتبان في مفتاح لا يقرأه أحد، والورقة نفسها لا يفتحها أي زر |
+| `data/network/ServerUrlUtils.kt`, `utils/device/BackgroundPriority.kt`, `presentation/components/AudioFormatArtworkBadge.kt`, `ui/liquidglass/LiquidButton.kt` | كل ما فيها غير مُشار إليه (`ServerUrlUtils` بدواله الأربع، `runAtLowThreadPriority`، شارة غلاف الصوت، استثناء SMB، `liquidControlBackground` بعد زوال آخر مستهلكيه) |
+| `AudiobookSortDialog` (من `BrowserSortDialogs.kt`) | بقايا مكتبة الكتب الصوتية (PR #17) |
+| `InteractiveHighlight`, `portraitGlassShadowRoom`, `playerSheetWallpaper`, `drawAppWallpaper`, `rememberSettingsSearchHighlight`, `WhitelistedFolderItem` | رموز مفردة لا يستدعيها أحد (بعضها بقايا الزجاج السائل والصور الخلفية) |
+| فهرس البحث في الإعدادات | كانت `SearchablePreference` و`SettingsSearchNavigation` تزالان تدلّان على صف «نمط المؤثر الصوتي» المحذوف |
+
+### أُعيد بعد أن تبيّن أنه حيّ (أخطاء في الفحص الأول)
+
+| ما أُعيد | لماذا هو حيّ |
+| --- | --- |
+| `SmbRpcDecodeException.kt` | `app/build.gradle.kts` يعيد توجيه بايتكود SMBJ-RPC: كل إشارة إلى `java/rmi/UnmarshalException` (غير الموجود في أندرويد) تُستبدل بـ `app/gyrolet/mpvrx/data/network/client/SmbRpcDecodeException` عبر `ClassRemapper`. حذفه كان يعني `NoClassDefFoundError` في مسارات أخطاء SMB — لا يراه المُجمِّع ولا البحث في `app/src` |
+| `object YtdlpOptionsBuilder` + `data class RawYtdlpOption` | يستعملهما `app/src/sideload/java/.../ytdlp/YtdlpManager.kt` (خمس مواضع: `buildRawOptions`، `DEFAULT_USER_AGENT`، `FORMAT`، `integrationRawOptions`) |
+| `fun hasV2OnlyMagnet` | يستعمله `app/src/sideload/java/.../torrent/TorrentStreamingEngine.kt:398` |
+| نص `entry_torrent_label` | `@string/entry_torrent_label` في `app/src/sideload/AndroidManifest.xml` (تسميات نشاطات الـ torrent aliases) |
+| `private val restoredEqualizerBands` في `PlayerViewModel.kt` | لم يكن ميتاً؛ حُذف بخطأ شريحة في السكربت (حذف السطر التالي للمطلوب) وأعاد CI اكتشافه |
+
+**الدرس:** في مشروع متعدد مجموعات المصدر لا يكفي `app/src/main/java`. corpus الفحص يجب أن يكون
+`app/src/**` (main + sideload + playstore + ytdlp + test) + كل `AndroidManifest.xml` +
+`app/build.gradle.kts` (إعادة توجيه البايتكود وRules) + `proguard-rules.pro`. بعد تصحيح الفحص
+صار «الرموز المحذوفة ما زالت referenced» = 0 على الشجرة كلها.
+
+### الموارد
+
+- **292** عنصراً بلا مرجع من `values` (291 نصاً + `diagnostics_playback_decoder_header`)؛ منها بقايا AI وAmbient والكتب الصوتية والخوادم والموسيقى.
+- 3 ملفات صور: `drawable/ic_audiobookshelf.xml`، `drawable/ic_audiobookshelf_header.xml`، `mipmap-anydpi-v26/ic_launcher_black_solid.xml`.
+- **لم تُحذف** أنماط `Theme.mpvrx.Splash.*` الستة رغم أنها لا تظهر في البحث النصي: `LauncherIconManager` يختارها عبر `R.style.Theme_mpvrx_Splash_*` (النقاط تصبح سفلات)، وهذا خطأ شائع في هذا النوع من المسح.
+- نصّان كانا يصفان ميزات محذوفة أُعيدت صياغتهما: `pref_audio_summary` (كان «Ambient mode, visualizer style…») و`playlist_audio_empty_description` (كان يشير إلى تبويب الموسيقى)، وملخّص طبقة ردّ الفعل لم يعد يذكر Lua.
+
+### خطأ كشفه CI في هذه الجولة
+
+أول تشغيل لتنظيف الموارد (`53200714743`) **فشل** في `processStandardDebugResources`: النص
+`entry_torrent_label` حُذف لأنه لا يظهر في `app/src/main/AndroidManifest.xml`، لكنه مستعمل في
+مانيفست مجموعة مصدر أخرى — `app/src/sideload/AndroidManifest.xml` (خمس مرات: تسميات
+نشاطات الـ torrent aliases). أُعيد النص في نفس الفرع، والمحصّل النهائي 292 عنصراً بدل 293.
+
+الدرس المنهجي: corpus الفحص يجب أن يشمل **كل** `app/src/*/AndroidManifest.xml` وكل ملفات
+الـ source sets (`sideload`, `playstore`, `ytdlp`, `test`)، لا `main` وحدها. الفحص الصحيح الذي
+يُطبق الآن: لكل اسم محذوف، البحث عن الاسم في **كل ملفات المستودع غير التوثيقية** مع مطابقة
+النقاط بالسفلات.
+
+### ملفات الجذر والحُزم
+
+حُذف: `SUPPORT.md` (بطلب صريح؛ نصيحته صارت في `CHANGELOG.md` وهذا الملف)، `vercel.json` (يأمر ببناء `website/` المحذوف فيفشل أي ربط Vercel حتماً)، `skills-lock.json` مع `.agents/skills/gh-axi/` (المهارة المطلوب حذفها وملف قفلها)، `.ignore` (يعيد إظهار `.trail/` و`graft/` وهما غير موجودين هنا).
+
+حُدّث: `settings.gradle.kts` (`rootProject.name = "RE-MPVRX"`)، `CITATION.cff` (اسم المشروع والمستودع + مرجع لأعلى mpvRx وحذف كلمات Anime4K/Chromecast/Google Cast/Jellyfin/Navidrome/Subsonic/speech-to-text)، `CITATION.md`، `CODE_OF_CONDUCT.md` (استُبدل رابط SUPPORT.md)، و`fastlane/metadata` (العنوان والوصف القصير والوصف الكامل يعكسان ما يقدّمه هذا الفرع فعلاً).
+
+**README.md تُرك كما هو بطلب صريح**، لذلك بقي فيه رابطان مكسوران إلى `SUPPORT.md` المحذوف وأقسام تسوّق ميزات محذوفة؛ ولهذا أيضاً بقيت كل الأصول التي يشير إليها README (أيقونات `.github/readme/icons/*` ولقطتا `jellyfin.jpg` و`music-player.jpg`) حتى لا تُكسر الصور.
+
+### مفاتيح الإعدادات
+
+أُضيف **115** مفتاحاً إلى `RETIRED_PREFERENCE_KEYS` (المجموع **175** مدخلاً): 37 من AI، 45 من Ambient، 7 من Anime4K (بما فيها `enable_anime4k`)، 3 من Lua والأزرار المخصصة، مفتاح Cast، 20 من مشغّل الموسيقى والكلمات الغنائية وجالب الفنون، مفتاح الكتب الصوتية، وراية ترحيل تخطيط المشغّل. مفتاحا المؤثر الصوتي أُضيفا مع حذف الصفّين أعلاه. المنهج: قورنت كل المفاتيح التي كانت تُقرأ عند أساس الشوكة (`5d6a3e9^`: 686 مفتاحاً) بما يُقرأ الآن (519) فالمفقود لم يعد referenced في الشجرة أُحيل للتقاعد، فلا تُعيد نسخة احتياطية قديمة مفتاحاً لميزة لم تعد موجودة.
+
+### تُرك عمداً (مع السبب)
+
+- **`MpvPcmCapture` + `AudioCaptureSource`** — `PermissionDeniedState` يسأل `MpvPcmCapture.isBuildSupported` ليقرّر هل تطلب الشاشة إذن الميكروفون، فالحذف كان سيغيّر نصّ شاشة الأذونات.
+- **`MpvSurfaceHost.videoBackdrop` + تبعية `com.kyant.backdrop`**: المسجّل طبقة الفيديو (`rememberLayerBackdrop`) ما زال يُبنى ويُفرَّغ؛ فصله يعني إعادة تمديد اختيار المُصيّر في ملف العرض، وهو أعلى الملفات خطورة في التشغيل.
+- **`PlayerSheetSlot.WALLPAPER`** داخل تشوّه الورقة: بقي الحقل والمسار الداخلي لأن `drawPlayerSheet` يرسمه؛ ما حُذف فقط هو نقطتا الدخول الميتتان (`playerSheetWallpaper` و`drawAppWallpaper`).
+- **`object YtdlpSettingsScreen` و`data class CustomThemeEditorScreen`**: مفاتيح تنقّل تُترك لحماية كومة تنقّل محفوظة من إصدار قديم.
+- **`scripts/preview-media-badges.mjs`**: أداة QA حقيقية لأصول `media_format_logos` (تُستدعى يدوياً بـ `node`)، لا كود ميت.
+
+### التحقق
+
+بوابة الصياغة `syntax_errors=0` على كل الملفات المعدَّلة، و«استيراد حُذف وما زال مستخدماً» = 0، وكل ملفات `res` تُحلَّل، و0 إشارة إلى مورد غير معرَّف، ولا نوع محذوف ما زال referenced على الشجرة كلها.
+
+CI — ثلاث تشغيلات قبل الأخضر:
+
+| التشغيل | النتيجة | السبب |
+| --- | --- | --- |
+| `53200714743` | فشل `processStandardDebugResources` | `entry_torrent_label` مستعمل في مانيفست `sideload` |
+| `53202306968` | فشل `compileStandardDebugKotlin` | `YtdlpOptionsBuilder`/`RawYtdlpOption`/`hasV2OnlyMagnet` من مجموعة مصدر `sideload`، و`restoredEqualizerBands` حُذف بخطأ شريحة |
+| `53203133656` | **نجح بالكامل** | الاختبارات + بناء الـAPK + `Verify APK output` + فحوص R8 وتثبيت اللامبدا = ok |
+
+الأثر: `app-standard-arm64-v8a-release-…` (id **18427855427**) و`mapping-…` (id 18427885327). حجم الـAPK 62,742,603 بايت بعد أن كان 62,871,146 = **−128,543 بايت**. البوابة عمياء عن الأسماء غير المعرَّفة في كوتلين، فالتجميع الحقيقي يحدث في CI.

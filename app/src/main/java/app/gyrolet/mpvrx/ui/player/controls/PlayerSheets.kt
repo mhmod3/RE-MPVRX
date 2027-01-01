@@ -70,7 +70,6 @@ import app.gyrolet.mpvrx.ui.player.controls.components.sheets.SleepTimerSheet
 import app.gyrolet.mpvrx.ui.player.controls.components.sheets.SubtitlesSheet
 import app.gyrolet.mpvrx.ui.player.controls.components.sheets.VideoQualitySheet
 import app.gyrolet.mpvrx.ui.player.controls.components.sheets.VideoZoomSheet
-import app.gyrolet.mpvrx.ui.player.controls.components.sheets.VisualizerStyleSheet
 import app.gyrolet.mpvrx.ui.theme.AppMotion
 import app.gyrolet.mpvrx.ui.tv.TvDocumentUris
 import app.gyrolet.mpvrx.ui.tv.TvPickerActivity
@@ -819,16 +818,6 @@ private fun PlayerSheetContent(
       AudioPropertiesSheet(
         onDismissRequest = onDismissRequest,
         onOpenOutput = { onShowSheet(Sheets.AudioOutput) },
-      )
-    }
-
-    Sheets.VisualizerStyle -> {
-      val audioPreferences = koinInject<app.gyrolet.mpvrx.preferences.AudioPreferences>()
-      val audioVisualizerStyle by audioPreferences.audioVisualizerStyle.collectAsState()
-      VisualizerStyleSheet(
-        selectedStyle = audioVisualizerStyle,
-        onSelectStyle = { audioPreferences.audioVisualizerStyle.set(it) },
-        onDismissRequest = onDismissRequest,
       )
     }
 
