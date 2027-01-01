@@ -8,9 +8,11 @@ import android.content.res.Configuration
 import android.net.Uri
 import android.text.format.DateUtils
 import androidx.compose.foundation.ExperimentalFoundationApi
+import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
@@ -40,6 +42,10 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
@@ -47,6 +53,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Shape
+import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalDensity
@@ -59,6 +66,8 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import app.gyrolet.mpvrx.R
+import app.gyrolet.mpvrx.domain.media.model.Video
+import app.gyrolet.mpvrx.domain.thumbnail.getArtwork
 import app.gyrolet.mpvrx.preferences.BrowserPreferences
 import app.gyrolet.mpvrx.preferences.VideoSwipeAction
 import app.gyrolet.mpvrx.preferences.preference.collectAsState
@@ -765,3 +774,101 @@ fun SharedMusicDetailHeader(
     }
   }
 }
+
+@Composable
+fun LocalAlbumArtImage(
+  uri: Uri?,
+  contentDescription: String?,
+  modifier: Modifier = Modifier,
+  audioSong: MusicSong? = null,
+  artSize: Dp? = null,
+) {
+  val density = LocalDensity.current
+  if (artSize != null) {
+    // Rows that fix the art's size skip a subcomposition each while scrolling. The pixel size is
+    // the one those constraints produce, so the same cached thumbnail is found in the first frame.
+    val sizePx = with(density) { artSize.roundToPx().coerceAtLeast(1) }
+    Box(modifier = modifier, contentAlignment = Alignment.Center) {
+      LocalAlbumArtContent(uri, contentDescription, audioSong, sizePx, sizePx)
+    }
+    return
+  }
+  BoxWithConstraints(modifier = modifier, contentAlignment = Alignment.Center) {
+    val widthPx = with(density) { if (maxWidth.value.isFinite()) maxWidth.roundToPx().coerceAtLeast(1) else 256 }
+    val heightPx = with(density) { if (maxHeight.value.isFinite()) maxHeight.roundToPx().coerceAtLeast(1) else 256 }
+    LocalAlbumArtContent(uri, contentDescription, audioSong, widthPx, heightPx)
+  }
+}
+
+@Composable
+private fun LocalAlbumArtContent(
+  uri: Uri?,
+  contentDescription: String?,
+  audioSong: MusicSong?,
+  widthPx: Int,
+  heightPx: Int,
+) {
+  val thumbnailRepository = koinInject<app.gyrolet.mpvrx.domain.thumbnail.ThumbnailRepository>()
+  val revision by thumbnailRepository.cacheRevision.collectAsState()
+  val generator by koinInject<BrowserPreferences>().thumbnailGenerator.collectAsState()
+  val video = remember(audioSong) { audioSong?.toVideo() }
+  var retainedBitmap by remember(video, uri, generator, revision) {
+    mutableStateOf<androidx.compose.ui.graphics.ImageBitmap?>(null)
+  }
+  var bitmap by remember(video, uri, widthPx, heightPx, generator, revision) {
+    mutableStateOf(
+      video?.let { thumbnailRepository.peekThumbnailFromMemory(it, widthPx, heightPx) }?.asImageBitmap()
+        ?: retainedBitmap,
+    )
+  }
+  LaunchedEffect(video, uri, widthPx, heightPx, generator, revision) {
+    val loaded =
+      if (video != null) {
+        thumbnailRepository.getThumbnail(video, widthPx, heightPx)
+      } else {
+        thumbnailRepository.getArtwork(uri?.toString(), widthPx = widthPx, heightPx = heightPx)
+      }
+    bitmap = loaded?.asImageBitmap()
+    retainedBitmap = bitmap
+  }
+
+  val loaded = bitmap
+  if (loaded != null) {
+    Image(
+      bitmap = loaded,
+      contentDescription = contentDescription,
+      contentScale = ContentScale.Crop,
+      modifier = Modifier.fillMaxSize(),
+    )
+  } else {
+    Icon(
+      imageVector = Icons.RoundedFilled.Audiotrack,
+      contentDescription = contentDescription,
+      tint = MaterialTheme.colorScheme.onSurfaceVariant,
+      modifier = Modifier.size(24.dp),
+    )
+  }
+}
+
+private fun MusicSong.toVideo(): Video =
+  Video(
+    id = id,
+    title = title,
+    displayName = title,
+    path = path,
+    uri = uri,
+    duration = durationMs,
+    durationFormatted = DateUtils.formatElapsedTime(durationMs / 1000),
+    size = size,
+    sizeFormatted = "",
+    dateModified = dateModified,
+    dateAdded = dateAdded,
+    mimeType = "audio/*",
+    bucketId = "",
+    bucketDisplayName = "",
+    width = 0,
+    height = 0,
+    fps = 0f,
+    resolution = "",
+    isAudio = true,
+  )

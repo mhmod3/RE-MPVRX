@@ -50,8 +50,7 @@ enum class ResumePlaybackMode(
 }
 
 /**
- * Governs resuming audio files from their saved position. Songs and audiobooks can each be
- * included or excluded, and this setting is independent of the video resume mode.
+ * Governs resuming audio files from their saved position, independently of the video resume mode.
  */
 enum class AudioResumeMode(
   @StringRes val titleRes: Int,
@@ -64,10 +63,6 @@ enum class AudioResumeMode(
   Always(
     R.string.pref_audio_resume_always,
     R.string.pref_audio_resume_always_summary,
-  ),
-  Songs(
-    R.string.pref_audio_resume_songs,
-    R.string.pref_audio_resume_songs_summary,
   ),
 }
 
@@ -153,7 +148,6 @@ enum class Sheets {
   Decoders,
   More,
   SleepTimer,
-  MusicSleepTimer,
   VideoZoom,
   AspectRatios,
   Playlist,
@@ -161,10 +155,6 @@ enum class Sheets {
   Equalizer,
   AudioProperties,
   VisualizerStyle,
-  Lyrics,
-  LyricsProvider,
-  LyricsEditor,
-  LyricsTranslate,
   Scopes,
   PostProcessingConfig,
   MotionInterpolation,

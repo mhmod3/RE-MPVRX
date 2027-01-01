@@ -33,7 +33,6 @@ import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.style.TextDecoration
 import androidx.compose.ui.unit.dp
 import app.gyrolet.mpvrx.R
-import app.gyrolet.mpvrx.data.lyrics.LyricsLanguageOptions
 import app.gyrolet.mpvrx.preferences.AudioChannels
 import app.gyrolet.mpvrx.preferences.AudioOutput
 import app.gyrolet.mpvrx.preferences.AudioPassthrough
@@ -41,13 +40,11 @@ import app.gyrolet.mpvrx.preferences.AudioPlayerOrientation
 import app.gyrolet.mpvrx.preferences.AudioPreferences
 import app.gyrolet.mpvrx.preferences.AudioVisualizerStyle
 import app.gyrolet.mpvrx.preferences.BrowserPreferences
-import app.gyrolet.mpvrx.preferences.LyricsTranslationDisplayMode
 import app.gyrolet.mpvrx.preferences.MediaLibraryType
 import app.gyrolet.mpvrx.preferences.MediaServerPreferences
 import app.gyrolet.mpvrx.preferences.MusicSourceProvider
 import app.gyrolet.mpvrx.preferences.PlayerPreferences
 import app.gyrolet.mpvrx.preferences.preference.collectAsState
-import app.gyrolet.mpvrx.ui.browser.music.MusicTab
 import app.gyrolet.mpvrx.ui.preferences.components.SwitchPreference
 import app.gyrolet.mpvrx.ui.utils.LocalBackStack
 import app.gyrolet.mpvrx.ui.utils.currentMpvConfigOverrideOptions
@@ -208,18 +205,14 @@ object AudioPreferencesScreen : ScrollableSettingsScreen {
                     onValueChange = { mediaServerPreferences.musicSourceProvider.set(it) },
                     values =
                       listOf(
-                        MusicSourceProvider.LOCAL,
                         MusicSourceProvider.JELLYFIN,
                         MusicSourceProvider.NAVIDROME,
-                        MusicSourceProvider.AUDIOBOOKS,
                       ),
                     valueToText = { source ->
                       AnnotatedString(
                         when (source) {
-                          MusicSourceProvider.LOCAL -> context.getString(R.string.music_source_local)
                           MusicSourceProvider.JELLYFIN -> context.getString(R.string.music_source_jellyfin)
                           MusicSourceProvider.NAVIDROME -> context.getString(R.string.music_source_navidrome)
-                          MusicSourceProvider.AUDIOBOOKS -> context.getString(R.string.audiobooks_title)
                         },
                       )
                     },
@@ -228,54 +221,14 @@ object AudioPreferencesScreen : ScrollableSettingsScreen {
                       Text(
                         text =
                           when (musicSourceProvider) {
-                            MusicSourceProvider.LOCAL -> stringResource(R.string.music_source_local)
                             MusicSourceProvider.JELLYFIN -> stringResource(R.string.music_source_jellyfin)
                             MusicSourceProvider.NAVIDROME -> stringResource(R.string.music_source_navidrome)
-                            MusicSourceProvider.AUDIOBOOKS -> stringResource(R.string.audiobooks_title)
                           },
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                       )
                     },
                   )
                 }
-              }
-            }
-
-            item {
-              PreferenceSectionHeader(
-                position = PreferenceSectionPosition.Middle,
-                title = stringResource(R.string.pref_music_tabs_title),
-                modifier = Modifier.settingsSearchTarget(R.string.pref_music_tabs_title),
-              )
-            }
-            item {
-              val enabledMusicTabs by preferences.enabledMusicTabs.collectAsState()
-              val musicTabOrder by preferences.musicTabOrder.collectAsState()
-              val tabMap = MusicTab.entries.associateBy { it.name }
-              val orderedTabs = (musicTabOrder.mapNotNull(tabMap::get) + MusicTab.entries).distinct()
-              ExpressivePreferenceGroup {
-                ReorderableTabPreferences(
-                  tabs =
-                    orderedTabs.map { tab ->
-                      ReorderableTabItem(
-                        id = tab.name,
-                        titleRes = tab.titleRes,
-                        title = stringResource(tab.titleRes),
-                        summary = "",
-                        enabled = tab.name in enabledMusicTabs,
-                      )
-                    },
-                  onEnabledChange = { id, enabled ->
-                    val next = if (enabled) enabledMusicTabs + id else enabledMusicTabs - id
-                    if (next.isNotEmpty()) preferences.enabledMusicTabs.set(next)
-                  },
-                  onMove = { id, destination ->
-                    val next = orderedTabs.map { it.name }.toMutableList()
-                    next.remove(id)
-                    next.add(destination.coerceIn(0, next.size), id)
-                    preferences.musicTabOrder.set(next)
-                  },
-                )
               }
             }
 
@@ -361,233 +314,6 @@ object AudioPreferencesScreen : ScrollableSettingsScreen {
                   PreferenceDivider()
                 }
 
-                DevicePreference(R.string.pref_audio_dual_pane_for_tablet_title) {
-                  val dualPaneForTablet by preferences.dualPaneForTablet.collectAsState()
-                  SwitchPreference(
-                    modifier = Modifier.settingsSearchTarget(R.string.pref_audio_dual_pane_for_tablet_title),
-                    value = dualPaneForTablet,
-                    onValueChange = { preferences.dualPaneForTablet.set(it) },
-                    title = { Text(stringResource(R.string.pref_audio_dual_pane_for_tablet_title)) },
-                    summary = {
-                      Text(
-                        stringResource(R.string.pref_audio_dual_pane_for_tablet_summary),
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                      )
-                    },
-                  )
-                  PreferenceDivider()
-                }
-
-                val audioAmbientMode by preferences.audioAmbientMode.collectAsState()
-                SwitchPreference(
-                  modifier = Modifier.settingsSearchTarget(R.string.pref_audio_ambient_mode_title),
-                  value = audioAmbientMode,
-                  onValueChange = { preferences.audioAmbientMode.set(it) },
-                  title = { Text(stringResource(R.string.pref_audio_ambient_mode_title)) },
-                  summary = {
-                    Text(
-                      stringResource(R.string.pref_audio_ambient_mode_summary),
-                      color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    )
-                  },
-                )
-
-                PreferenceDivider()
-                val audioWavySeekbar by preferences.audioWavySeekbar.collectAsState()
-                SwitchPreference(
-                  modifier = Modifier.settingsSearchTarget(R.string.pref_audio_wavy_seekbar_title),
-                  value = audioWavySeekbar,
-                  onValueChange = { preferences.audioWavySeekbar.set(it) },
-                  title = { Text(stringResource(R.string.pref_audio_wavy_seekbar_title)) },
-                  summary = {
-                    Text(
-                      stringResource(R.string.pref_audio_wavy_seekbar_summary),
-                      color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    )
-                  },
-                )
-
-                PreferenceDivider()
-                val showVolumeSlider by preferences.showVolumeSlider.collectAsState()
-                SwitchPreference(
-                  modifier = Modifier.settingsSearchTarget(R.string.pref_audio_volume_slider_title),
-                  value = showVolumeSlider,
-                  onValueChange = { preferences.showVolumeSlider.set(it) },
-                  title = { Text(stringResource(R.string.pref_audio_volume_slider_title)) },
-                  summary = {
-                    Text(
-                      stringResource(R.string.pref_audio_volume_slider_summary),
-                      color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    )
-                  },
-                )
-
-                PreferenceDivider()
-                val immersiveArtwork by preferences.immersiveArtwork.collectAsState()
-                SwitchPreference(
-                  modifier = Modifier.settingsSearchTarget(R.string.pref_audio_immersive_artwork_title),
-                  value = immersiveArtwork,
-                  onValueChange = { preferences.immersiveArtwork.set(it) },
-                  title = { Text(stringResource(R.string.pref_audio_immersive_artwork_title)) },
-                  summary = {
-                    Text(
-                      stringResource(R.string.pref_audio_immersive_artwork_summary),
-                      color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    )
-                  },
-                )
-
-                PreferenceDivider()
-                val highQualityArtwork by preferences.highQualityArtwork.collectAsState()
-                SwitchPreference(
-                  modifier = Modifier.settingsSearchTarget(R.string.pref_audio_high_quality_artwork_title),
-                  value = highQualityArtwork,
-                  onValueChange = { preferences.highQualityArtwork.set(it) },
-                  title = { Text(stringResource(R.string.pref_audio_high_quality_artwork_title)) },
-                  summary = {
-                    Text(
-                      stringResource(R.string.pref_audio_high_quality_artwork_summary),
-                      color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    )
-                  },
-                )
-
-                PreferenceDivider()
-                val animatedAlbumArtwork by preferences.animatedAlbumArtwork.collectAsState()
-                SwitchPreference(
-                  modifier = Modifier.settingsSearchTarget(R.string.pref_audio_animated_artwork_title),
-                  value = animatedAlbumArtwork,
-                  onValueChange = { preferences.animatedAlbumArtwork.set(it) },
-                  title = { Text(stringResource(R.string.pref_audio_animated_artwork_title)) },
-                  summary = {
-                    Text(
-                      stringResource(R.string.pref_audio_animated_artwork_summary),
-                      color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    )
-                  },
-                )
-
-                PreferenceDivider()
-                val animatedArtworkAppleMusic by preferences.animatedArtworkAppleMusic.collectAsState()
-                SwitchPreference(
-                  modifier = Modifier.settingsSearchTarget(R.string.pref_audio_animated_artwork_apple_music_title),
-                  value = animatedArtworkAppleMusic,
-                  onValueChange = { preferences.animatedArtworkAppleMusic.set(it) },
-                  enabled = animatedAlbumArtwork,
-                  title = { Text(stringResource(R.string.pref_audio_animated_artwork_apple_music_title)) },
-                  summary = {
-                    Text(
-                      stringResource(R.string.pref_audio_animated_artwork_apple_music_summary),
-                      color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    )
-                  },
-                )
-
-                PreferenceDivider()
-                val animatedArtworkTidal by preferences.animatedArtworkTidal.collectAsState()
-                SwitchPreference(
-                  modifier = Modifier.settingsSearchTarget(R.string.pref_audio_animated_artwork_tidal_title),
-                  value = animatedArtworkTidal,
-                  onValueChange = { preferences.animatedArtworkTidal.set(it) },
-                  enabled = animatedAlbumArtwork,
-                  title = { Text(stringResource(R.string.pref_audio_animated_artwork_tidal_title)) },
-                  summary = {
-                    Text(
-                      stringResource(R.string.pref_audio_animated_artwork_tidal_summary),
-                      color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    )
-                  },
-                )
-
-                PreferenceDivider()
-                val swipeArtworkToSeek by preferences.swipeArtworkToSeek.collectAsState()
-                SwitchPreference(
-                  modifier = Modifier.settingsSearchTarget(R.string.pref_audio_swipe_artwork_to_seek_title),
-                  value = swipeArtworkToSeek,
-                  onValueChange = { preferences.swipeArtworkToSeek.set(it) },
-                  title = { Text(stringResource(R.string.pref_audio_swipe_artwork_to_seek_title)) },
-                  summary = {
-                    Text(
-                      stringResource(R.string.pref_audio_swipe_artwork_to_seek_summary),
-                      color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    )
-                  },
-                )
-
-                PreferenceDivider()
-                val tapArtworkSideToSeek by preferences.tapArtworkSideToSeek.collectAsState()
-                SwitchPreference(
-                  modifier = Modifier.settingsSearchTarget(R.string.pref_audio_tap_artwork_side_to_seek_title),
-                  value = tapArtworkSideToSeek,
-                  onValueChange = { preferences.tapArtworkSideToSeek.set(it) },
-                  title = { Text(stringResource(R.string.pref_audio_tap_artwork_side_to_seek_title)) },
-                  summary = {
-                    Text(
-                      stringResource(R.string.pref_audio_tap_artwork_side_to_seek_summary),
-                      color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    )
-                  },
-                )
-
-                if (!app.gyrolet.mpvrx.BuildConfig.IS_PLAY_STORE_BUILD) {
-                  PreferenceDivider()
-                  val animatedArtworkSpotify by preferences.animatedArtworkSpotify.collectAsState()
-                  val spotifyCookie by preferences.spotifySpDcCookie.collectAsState()
-                  SwitchPreference(
-                    modifier = Modifier.settingsSearchTarget(R.string.pref_audio_animated_artwork_spotify_title),
-                    value = animatedArtworkSpotify,
-                    onValueChange = { preferences.animatedArtworkSpotify.set(it) },
-                    enabled = animatedAlbumArtwork,
-                    title = { Text(stringResource(R.string.pref_audio_animated_artwork_spotify_title)) },
-                    summary = {
-                      Text(
-                        stringResource(
-                          if (spotifyCookie.isNotBlank()) {
-                            R.string.pref_audio_animated_artwork_spotify_summary
-                          } else {
-                            R.string.pref_audio_animated_artwork_spotify_needs_cookie
-                          },
-                        ),
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                      )
-                    },
-                  )
-
-                  PreferenceDivider()
-                  ExpressivePreferenceItem {
-                    TextFieldPreference(
-                      modifier = Modifier.settingsSearchTarget(R.string.pref_spotify_sp_dc_cookie),
-                      value = spotifyCookie,
-                      onValueChange = { preferences.spotifySpDcCookie.set(it) },
-                      textToValue = { it.trim() },
-                      enabled = animatedAlbumArtwork && animatedArtworkSpotify,
-                      title = { Text(stringResource(R.string.pref_spotify_sp_dc_cookie)) },
-                      summary = {
-                        Text(
-                          text =
-                            stringResource(
-                              if (spotifyCookie.isBlank()) {
-                                R.string.pref_spotify_cookie_not_set
-                              } else {
-                                R.string.pref_spotify_cookie_set
-                              },
-                            ),
-                          color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        )
-                      },
-                      textField = { value, onValueChange, _ ->
-                        Column {
-                          Text(stringResource(R.string.pref_spotify_sp_dc_cookie_dialog_desc))
-                          AppSecureTextField(
-                            value = value,
-                            onValueChange = onValueChange,
-                            modifier = Modifier.fillMaxWidth(),
-                          )
-                        }
-                      },
-                    )
-                  }
-                }
               }
             }
           }
@@ -883,107 +609,6 @@ object AudioPreferencesScreen : ScrollableSettingsScreen {
             }
           }
 
-          if (playerPanel) return@LazyColumn
-          item {
-            PreferenceSectionHeader(
-              position = PreferenceSectionPosition.Middle,
-              title = stringResource(R.string.pref_lyrics_sources_category),
-            )
-          }
-          item {
-            PreferenceCard {
-              val autoFetchLyricsOnline by preferences.lyricsAutoFetchOnline.collectAsState()
-              SwitchPreference(
-                modifier = Modifier.settingsSearchTarget(R.string.pref_lyrics_auto_fetch_online),
-                value = autoFetchLyricsOnline,
-                onValueChange = preferences.lyricsAutoFetchOnline::set,
-                title = { Text(stringResource(R.string.pref_lyrics_auto_fetch_online)) },
-                summary = {
-                  Text(
-                    stringResource(R.string.pref_lyrics_auto_fetch_online_summary),
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                  )
-                },
-              )
-
-              PreferenceDivider()
-              val lyricsEstimatedWordAnimation by preferences.lyricsEstimatedWordAnimation.collectAsState()
-              SwitchPreference(
-                modifier = Modifier.settingsSearchTarget(R.string.pref_lyrics_estimated_word_animation),
-                value = lyricsEstimatedWordAnimation,
-                onValueChange = { preferences.lyricsEstimatedWordAnimation.set(it) },
-                title = { Text(stringResource(R.string.pref_lyrics_estimated_word_animation)) },
-                summary = {
-                  Text(
-                    stringResource(R.string.pref_lyrics_estimated_word_animation_summary),
-                    color = MaterialTheme.colorScheme.outline,
-                  )
-                },
-              )
-
-              DevicePreference(R.string.pref_floating_lyrics_title) {
-                PreferenceDivider()
-                FloatingLyricsPreference(preferences)
-              }
-
-              if (!app.gyrolet.mpvrx.BuildConfig.IS_PLAY_STORE_BUILD) {
-                PreferenceDivider()
-                val lyricsAutoTranslate by preferences.lyricsAutoTranslate.collectAsState()
-                SwitchPreference(
-                  modifier = Modifier.settingsSearchTarget(R.string.pref_lyrics_auto_translate),
-                  value = lyricsAutoTranslate,
-                  onValueChange = { preferences.lyricsAutoTranslate.set(it) },
-                  title = { Text(stringResource(R.string.pref_lyrics_auto_translate)) },
-                  summary = {
-                    Text(
-                      stringResource(R.string.pref_lyrics_auto_translate_summary),
-                      color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    )
-                  },
-                )
-
-                PreferenceDivider()
-                val lyricsTargetLanguage by preferences.lyricsTargetLanguage.collectAsState()
-                ExpressivePreferenceItem {
-                  ListPreference(
-                    modifier = Modifier.settingsSearchTarget(R.string.pref_lyrics_target_language),
-                    value = lyricsTargetLanguage,
-                    enabled = lyricsAutoTranslate,
-                    onValueChange = { preferences.lyricsTargetLanguage.set(it) },
-                    values = LyricsLanguageOptions.ALL_LANGUAGES.map { it.code },
-                    valueToText = { AnnotatedString(LyricsLanguageOptions.getDisplayName(it)) },
-                    title = { Text(stringResource(R.string.pref_lyrics_target_language)) },
-                    summary = {
-                      Text(
-                        text = LyricsLanguageOptions.getDisplayName(lyricsTargetLanguage),
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                      )
-                    },
-                  )
-                }
-
-                PreferenceDivider()
-                val lyricsDisplayMode by preferences.lyricsTranslationDisplayMode.collectAsState()
-                ExpressivePreferenceItem {
-                  ListPreference(
-                    modifier = Modifier.settingsSearchTarget(R.string.pref_lyrics_display_mode),
-                    value = lyricsDisplayMode,
-                    enabled = lyricsAutoTranslate,
-                    onValueChange = { preferences.lyricsTranslationDisplayMode.set(it) },
-                    values = LyricsTranslationDisplayMode.entries,
-                    valueToText = { AnnotatedString(resources.getString(it.title)) },
-                    title = { Text(stringResource(R.string.pref_lyrics_display_mode)) },
-                    summary = {
-                      Text(
-                        text = stringResource(lyricsDisplayMode.title),
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                      )
-                    },
-                  )
-                }
-              }
-            }
-          }
         }
       }
     }

@@ -225,7 +225,7 @@ class AppearancePreferences(
     preferenceStore.getString(
       "bottom_right_controls",
       // Frame navigation and video zoom were part of this row before the lightweight defaults.
-      "FRAME_NAVIGATION,VIDEO_ZOOM,PLAYLIST,ASPECT_RATIO,SWITCH_PLAYER_LAYOUT",
+      "FRAME_NAVIGATION,VIDEO_ZOOM,PLAYLIST,ASPECT_RATIO",
     )
 
   val bottomLeftControls =
@@ -239,13 +239,11 @@ class AppearancePreferences(
       "portrait_bottom_controls",
       // BOOKMARKS_CHAPTERS opens the chapter list and long-presses to add a bookmark, so portrait
       // always has a chapters and bookmarks entry point, even for files without chapters.
-      "SCREEN_ROTATION,SWITCH_PLAYER_LAYOUT,AUDIO_TRACK,SUBTITLES,BOOKMARKS_CHAPTERS,PLAYBACK_SPEED,BACKGROUND_PLAYBACK,LOCK_CONTROLS,MORE_OPTIONS",
+      "SCREEN_ROTATION,AUDIO_TRACK,SUBTITLES,BOOKMARKS_CHAPTERS,PLAYBACK_SPEED,BACKGROUND_PLAYBACK,LOCK_CONTROLS,MORE_OPTIONS",
     )
 
   private val clipButtonMigrationComplete =
     preferenceStore.getBoolean("clip_button_migration_complete", false)
-  private val switchPlayerLayoutButtonMigrationComplete =
-    preferenceStore.getBoolean("switch_player_layout_button_migration_complete", false)
   private val bookmarkChapterButtonMigrationComplete =
     preferenceStore.getBoolean("bookmark_chapter_button_migration_complete", false)
   private val frameNavigationZoomButtonMigrationComplete =
@@ -292,25 +290,6 @@ class AppearancePreferences(
         portraitBottomControls.set("${portraitBottomControls.get()},CLIP")
       }
       clipButtonMigrationComplete.set(true)
-    }
-
-    if (!switchPlayerLayoutButtonMigrationComplete.get()) {
-      val switchButton = PlayerButton.SWITCH_PLAYER_LAYOUT
-      val usedButtons = mutableSetOf<PlayerButton>()
-      listOf(topRightControls, bottomRightControls, bottomLeftControls).forEach {
-        parseButtons(it.get(), usedButtons)
-      }
-      if (landscapeLayoutStored && switchButton !in usedButtons) {
-        bottomRightControls.set(
-          listOf(bottomRightControls.get(), switchButton.name).filter(String::isNotBlank).joinToString(","),
-        )
-      }
-      if (portraitLayoutStored && switchButton !in parseButtons(portraitBottomControls.get(), mutableSetOf())) {
-        portraitBottomControls.set(
-          listOf(portraitBottomControls.get(), switchButton.name).filter(String::isNotBlank).joinToString(","),
-        )
-      }
-      switchPlayerLayoutButtonMigrationComplete.set(true)
     }
 
     if (!bookmarkChapterButtonMigrationComplete.get()) {
