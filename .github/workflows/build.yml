@@ -142,6 +142,34 @@ jobs:
           if-no-files-found: ignore
           retention-days: 14
 
+      - name: Probe R8 configuration and keep effectiveness
+        shell: bash
+        run: |
+          # Two diagnostics, one annotation (readable through the checks API):
+          # 1. Was app/proguard-rules.pro actually read by R8? -printconfiguration dumps
+          #    the final merged ruleset; if our marker rules are absent from it, the file
+          #    is being dropped by the build (AGP 9.3+ moved keep-rule handling to a new
+          #    optimization.keepRules DSL) and every rule in it is inert.
+          # 2. Did the file's keeps take effect? Classes it pins must keep identity names
+          #    in mapping.txt (-keep class is.xyz.mpv.**, androidx.compose.runtime.Latch).
+          cfg=$(find . -name "r8-configuration.txt" 2>/dev/null | head -1)
+          map=$(find app/build/outputs/mapping -name mapping.txt 2>/dev/null | head -1)
+          if [ -n "$cfg" ]; then
+            marks=$(grep -c 'ComposableSingletons' "$cfg" || true)
+            dopt=$(grep -c '^-dontoptimize' "$cfg" || true)
+            printcfg=$(grep -c 'printconfiguration' "$cfg" || true)
+          else
+            marks=0; dopt=0; printcfg=0
+          fi
+          mpv="unknown"
+          [ -n "$map" ] && grep -qE '^is\.xyz\.mpv\.MPVLib -> is\.xyz\.mpv\.MPVLib:' "$map" && mpv="identity"
+          [ -n "$map" ] && [ "$mpv" = "unknown" ] && grep -qE '^is\.xyz\.mpv\.MPVLib -> ' "$map" && mpv="renamed"
+          [ "$mpv" = "unknown" ] && grep -q 'is.xyz.mpv.MPVLib' "$map" 2>/dev/null && mpv="absent-or-split"
+          latch="unknown"
+          [ -n "$map" ] && grep -qE '^androidx\.compose\.runtime\.Latch -> androidx\.compose\.runtime\.Latch:' "$map" && latch="identity"
+          [ -n "$map" ] && [ "$latch" = "unknown" ] && grep -qE '^androidx\.compose\.runtime\.Latch -> ' "$map" && latch="renamed"
+          echo "::notice title=R8 config probe::rules-file read: $([ "$marks" -gt 0 ] && echo YES || echo NO) (marker-rules=$marks dontoptimize=$dopt printconfiguration=$printcfg); MPVLib keep: $mpv; Latch keep: $latch"
+
       - name: Verify lambda keep rules took effect
         shell: bash
         run: |
@@ -183,11 +211,13 @@ jobs:
           ' "$m")
           countline=$(printf '%s\n' "$stats" | sed -n 's/^COUNTS //p')
           block=$(printf '%s\n' "$stats" | grep -v '^COUNTS ' || true)
+          # Informational only: renames are the obfuscator's normal output (kept classes
+          # stay identity) and, while -dontoptimize is active, renames cannot mean merges.
+          # This stays in the step summary for when the optimizer is re-enabled.
           if [ -n "$countline" ]; then
-            echo "::warning title=Renamed lambda classes (ComposableSingletons=$(echo $countline | cut -d' ' -f1) ExternalSyntheticLambda=$(echo $countline | cut -d' ' -f2) dollar-lambda=$(echo $countline | cut -d' ' -f3))::Renamed lambda-class lines in mapping.txt (CLS = class line, M = first methods, shows the invoke arity):%0A${block//$'\n'/%0A}"
-            printf '%s\n' "$stats" >> "$GITHUB_STEP_SUMMARY"
+            printf 'Renamed lambda classes (ComposableSingletons/ExternalSyntheticLambda/dollar-lambda): %s\n' "$countline" >> "$GITHUB_STEP_SUMMARY"
+            printf '%s\n' "$block" >> "$GITHUB_STEP_SUMMARY"
           else
-            echo "No renamed lambda classes in mapping.txt — the Function/Lambda/compose-internal keep rules pinned the family."
             printf 'Renamed lambda classes: 0 0 0\n' >> "$GITHUB_STEP_SUMMARY"
           fi
 

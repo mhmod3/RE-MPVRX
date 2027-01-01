@@ -67,6 +67,23 @@
 -keep class **ComposableSingletons** { *; }
 -keep class **$$ExternalSyntheticLambda* { *; }
 -keep class **$lambda-* { *; }
+
+# TEMPORARY kill-switch for the R8 optimizer (AGP-9-sanctioned escape hatch: "if needed,
+# temporarily use -dontoptimize in a custom keep rule file"). Two release builds crashed
+# on launch with java.lang.VerifyError while the first composition invoked a merged
+# lambda class; even the scoped keeps above (plain -keep pins, which the horizontal
+# merger is documented to refuse) left 54 ComposableSingletons lambda classes renamed in
+# mapping.txt under AGP 9.6.0-alpha08 — the keep plumbing under this AGP is not behaving
+# as documented. -dontoptimize disables every optimizer pass, horizontal class merging
+# included, so no merged lambda bytecode can reach ART. Shrinking and obfuscation still
+# run. The known tradeoff is performance/jank (the reason this file previously rejected a
+# global -dontoptimize); restore proguard-android-optimize.txt behavior once the merger
+# honors pins again or AGP stabilizes.
+-dontoptimize
+
+# Dump the final merged R8 configuration so CI can verify this file is actually read and
+# which rules reached R8 (the probe step greps it and annotates the result).
+-printconfiguration build/outputs/logs/r8-configuration.txt
 # Native code resolves bridge classes, fields and callbacks by their original JNI names/signatures.
 # Keep private members too; they are entry points that are invisible to R8's Java call graph.
 -keep class is.xyz.mpv.** { *; }
