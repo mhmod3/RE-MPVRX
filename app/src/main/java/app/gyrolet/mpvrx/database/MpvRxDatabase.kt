@@ -62,7 +62,7 @@ import app.gyrolet.mpvrx.domain.network.NetworkConnection
     FrameCaptureEntity::class,
     SnapshotFolderEntity::class,
   ],
-  version = 35,
+  version = 36,
   exportSchema = true,
 )
 @TypeConverters(NetworkProtocolConverter::class, NetworkStreamEntryTypeConverter::class)

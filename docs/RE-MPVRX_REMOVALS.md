@@ -23,23 +23,25 @@ Every removal is a full deletion (code, resources, manifest entries, Gradle depe
 | Syncplay | The whole synchronized-room client. Details in the "Syncplay removed" section. |
 | AI integration | `repository/ai/` (AiService, AiClient, model/pricing/capability tables, the OpenAI, Anthropic, Groq, OpenRouter, Together and OpenCode clients, response parser, output sanitiser), `preferences/AiPreferences.kt`, `ui/preferences/AiIntegrationScreen.kt`, `ModelSearchDialog.kt`, `BulkAiRenameDialog.kt`, the AI branch of the rename dialog, the AI rename entry in the video list's multi-select menu, the AI title-formatting button in the online subtitle search, AI subtitle translation (`PlayerViewModel.translateSubtitle` / `cancelTranslation` / `saveTranslatedSubtitle`, the translate actions and language picker in the subtitles sheet, the translation banners in both control layouts), the AI settings section and its search entries/anchors, and 30 `ai_*` / translation strings. Online subtitle search, wyzie's own AI/human filter and music lyric translation are untouched. |
 | Extra colour themes | 29 of the 32 `AppTheme` entries, with their `theme_*` string resources. Kept: Lavender (the default), Dynamic (Material You), Catppuccin. AMOLED Pure Black stays as the separate `amoled_mode` switch. A stored theme that no longer exists falls back to the default through `getEnum`'s `IllegalArgumentException` catch, so nothing breaks on upgrade. |
+| Audiobook Library (Audiobookshelf) | The Audiobookshelf client/sync, the local audiobook library (import, track/chapter model, resume-rewind, sleep timer, covers), the library screen, the media-servers settings section, and the audiobook Room entities/DAOs with a database migration. Details in the "Audiobook Library removed" section. |
 
 ### Pending (Level 1)
-- Speech-to-Subtitle (cloud and Whisper)
-- Audiobook Library
 - Jellyfin client
 - Navidrome / Subsonic client
+- In-app update feature code: `domain/update/` (`UpdateManager`, `UpdateInstaller`, `UpdateNotifications`, `UpdateWork`) is still in the tree with the `ENABLE_UPDATE_FEATURE` BuildConfig flag off in every flavor, and `UpdateManager` still holds the upstream `Riteshp2001/mpvRx-updates` URLs. The flag-off builds are safe; the code goes with its deletion.
 
-### Decisions recorded (not yet implemented)
-- **Sora:** keep the library because Config Editor uses `MpvScriptEditor` (a Sora wrapper). Remove the script-editing screens (`CustomButtonScreen`, `LuaScriptEditorScreen`) and the Lua Scripts management screen.
-- **Lua Scripts (decided: remove all):** touchpoints to clean up together: `LuaScriptsScreen`, `LuaScriptEditorScreen`, `CustomButtonScreen`, `ui/lua/LuaScriptsUi.kt`, the player panel `LuaScriptsPanel` and `Panels.LuaScripts` (`PlayerPanels`, `PlayerSheets`, `PlayerEnums`), `MoreSheet` Scripts entry, `PlayerActivity` script sync and `handleLuaInvocation` (around the `syncScripts`/`user-data/mpvrx` code), `MPVView` script gate, `AdvancedPreferences.enableLuaScripts` / `selectedLuaScripts`, `ScreenNavigation` routes, `TvSettingsPolicy`, and their search entries and anchors. Changes the mpv startup path, so it needs a dedicated PR.
-  - Keep `MpvScriptAssets.installStatisticsScript` and `stats.lua`: the statistics overlay loads it, and it is not a user script.
-  - `ScriptCurlBridge` and `handleLuaInvocation` (`user-data/mpvrx` dispatcher) exist only for user scripts; remove them with Lua.
-  - Custom buttons in `PlayerViewModel` span about 2820–3900 (state, `setupCustomButtons`, `reloadCustomButtonsScript`) and `PlayerPreferences.customButtons`; remove them together with `CustomButtonScreen`.
+"Speech-to-Subtitle (cloud and Whisper)" used to be listed here, but no such code exists anywhere in this tree — the cloud-transcription surface went with the AI integration removal, and the only remaining "speech-to-text" reference is the yt-dlp auto-caption fetch setting (`ui_fetch_auto_caption_tracks_*`), which is not an STT engine. The item is withdrawn.
+
+### Decisions — implemented
+Both recorded decisions are done; the subsections below document them:
+- **Sora:** kept, because Config Editor uses `MpvScriptEditor` (a Sora wrapper). The script-editing screens were removed — see "Sora script editing removed".
+- **Lua Scripts (remove all):** removed, together with custom buttons — see "Lua Scripts and Custom Buttons removed".
 
 ### Known leftovers (to clean up with their owning feature)
 - `assets/mpv/stats.lua` still observes `user-data/mpvrx/statistics-language`. It is inert without the property and will be removed with the statistics overlay refactor.
-- `CHANGE_WIFI_MULTICAST_STATE` is kept because `LocalServerDiscovery` uses it.
+- `CHANGE_WIFI_MULTICAST_STATE` is kept because `LocalServerDiscovery` (and the Jellyfin/remote discovery paths) still take a multicast lock.
+- `website/` is pending a docs sweep: it still describes Syncplay, video compression, Audiobookshelf, and the custom commands surface.
+- Audiobook-specific leftovers are listed under "Audiobook Library known leftovers".
 
 ## Lua Scripts and Custom Buttons removed
 Removed completely, with no flag. Built-in mpv scripts still work.
@@ -119,12 +121,29 @@ Syncplay is the synchronized-room client. Removed completely, with no flag.
 - Not removed: the Jellyfin and device-sync names that contain "Play"/"Playlist" (`syncPlaybackPosition`, `SyncPlaylist`, `syncPlaylistFromSession`). They belong to the Jellyfin client and the device-sync engine, not to Syncplay.
 - Follow-up, same as the other feature removals: `website/content/docs/advanced/syncplay.mdx` and its entry in `meta.ts` still describe the feature. README and CHANGELOG are untouched, as in the earlier phases.
 
+## Audiobook Library removed
+Audiobookshelf server sync and the local audiobook library: import, track/chapter model, per-book resume and rewind, the audiobook sleep timer, online covers, and the library screen. Removed completely, with no flag (PR #16, rebuilt fixed as PR #17).
+
+- Deleted files: `data/audiobookshelf/AudiobookshelfClient.kt`, `database/dao/AudiobookDao.kt`, `database/dao/AudiobookshelfServerDao.kt`, `database/entities/AudiobookEntity.kt`, `AudiobookTrackEntity.kt`, `AudiobookChapterEntity.kt`, `AudiobookshelfServerEntity.kt`, `domain/audiobook/` (AudiobookCoverFetcher, AudiobookImporter, AudiobookMarkerUtils), `domain/audiobookshelf/AudiobookshelfModels.kt`, `repository/AudiobookshelfRepository.kt`, `ui/browser/audiobooks/` (AudiobookLibraryScreen, AudiobookLibraryViewModel, AudiobookshelfViewModel, AddAudiobookshelfServerDialog), `ui/player/AudiobookPlayback.kt`, and `ui/player/controls/components/sheets/AudiobookSheet.kt` — 16 files deleted, about 6,300 lines removed across the 48 touched files.
+- Database: the four audiobook entities and the two DAOs are out of `MpvRxDatabase`, and `DatabaseModule` loses the `audiobookDao`, `audiobookshelfServerDao`, `AudiobookshelfClient`, and `AudiobookshelfRepository` bindings. `PlaybackBookmarkEntity` keeps its `bookTrackId` column (existing rows survive as plain data) but loses the CASCADE foreign key to `audiobook_tracks`, and its `audiobookMediaId` helper is gone. The legacy migrations still create the old tables on the way up; `MIGRATION_35_36` drops them again and rebuilds `playback_bookmarks` without the foreign key, keeping every row. The version bump 35 → 36 is required: removing entities changes Room's identity hash, and with the version unchanged an existing install would crash on open with "Room cannot verify the data integrity". New installs and migrated installs get the same 15-table schema.
+- Player: `Sheets.AudiobookRewind` and `Sheets.AudiobookSleepTimer` are gone from the enum, and `AudioResumeMode.Audiobooks` is gone (a stored value falls back to `Always` through `getEnum`'s catch). The playback engine and its chapter/rewind/sleep-timer plumbing are removed from `PlaybackSession`, `PlayerViewModel`, `PlayerActivity` (the EOF handler now treats former audiobooks as regular audio), `MediaPlaybackService`, `MediaPlayerWidget`, `ExternalAudioDiscovery`, `AudioResumePolicy`, `PlaybackFavorites`, `PlaybackModels`, and `PresentationArtwork`.
+- Controls: `MiniPlayer` loses the book progress row (`MiniPlayerBookProgress`) and the book title/artwork fallbacks; `AudioPlayerControls`' audiobook chapter card is disabled in place (`if (false)`, to be deleted with the controls refactor); `ChaptersSheet`'s `isAudiobook` stub is `false`, so the sheet always reads "Bookmarks"; the `Sheets.Playlist` branch shows the playlist unconditionally — the audiobook-only `ChaptersSheetWithBookmarks` detour is gone (the chapters sheet itself still uses that composable).
+- Browser and settings: the audiobooks tab and library screen in `MainScreen`, the audiobook directory markers in `MusicLibraryScanner` / `MusicLibraryViewModel` / `MediaScanOptions`, the ABS item in `MusicSourceDropdown`, `Icons.Audiobookshelf`, and the Audiobookshelf section of `MediaServersPreferencesScreen` (263 lines) are removed.
+- Build fix in the same PR: the removal surgery left stray closing braces. In `PlayerSheets.kt` an extra `}` closed `when (sheetShown)` early, orphaning every later sheet branch and producing the CI failures (`Syntax error: Unexpected tokens`, `@Composable invocations can only happen from the context of a @Composable function`, and a knock-on false `'when' expression must be exhaustive`). In `MiniPlayer.kt` an extra closer plus a missing final brace shifted the whole tail of `MiniPlayerContent` one nesting level — it still parsed, so CI showed nothing there. Both structures restored; every edited file was parsed with kotlinc before pushing.
+- CI: the arm64-v8a release APK builds, is verified signed, and uploads as an artifact (run 53043660327 on PR #17).
+
+### Audiobook Library known leftovers (to clean up in a follow-up)
+- `SearchablePreference` still registers three Audiobookshelf search entries and `SettingsSearchNavigation` still carries the `pref_audiobookshelf_title` anchor (`itemIndex = 7`) for the removed media-servers section, so settings search returns dead hits.
+- 76 `audiobook`-related string entries remain in `values/strings.xml` and are unused.
+- `app/schemas/.../36.json` is committed best-effort; the authoritative identity hash is regenerated by KSP at build time.
+- `website/` still documents Audiobookshelf.
+
 ## CI workflow trimmed
 - `.github/workflows/build.yml` now has one job that builds `assembleStandardRelease -PtargetAbi=arm64-v8a` and uploads the arm64-v8a APK. The FongMi, No Vulkan, Play Store APK, and Play Store bundle matrix entries, the universal/x86/x86_64/armeabi-v7a outputs, the flavor-output checks, and the APK signing step are gone.
 - The `prepare` job (upstream-only CI version allocation and rollback dispatch) and the `deliver-update` job (publishing to the upstream `mpvRx-updates` repository) are removed.
 - `.github/workflows/release.yml` (multi-flavor tag release publishing) and `scripts/deliver-ci-update.sh` (upstream update-repo delivery) are deleted.
 - The Rust step (`rustup target add aarch64-linux-android`) was removed with TinyASR. See "TinyASR removed".
-- Behaviour after this change: the APK is unsigned, because this fork has no signing secrets.
+- The APK was unsigned only in the window before the `forkRelease` signing config landed; since then it is signed and signature-verified in CI — see "Release signing".
 - Build fix: removing the Video Compressor call site in `MediaInfoActivity.kt` also dropped the closing brace of the screen function. That broke `shareMediaInfo` and the `MediaInfoDetails` / `mediaInfoDisplayName` references. The brace is restored.
 - The build step now tees its output to `build.log`. On failure, Kotlin errors are published as file-level annotations (`::error file=...`), and the Gradle failure summary is published as a `Gradle failure` annotation. The log is also uploaded as an artifact.
 - Remaining upstream reference: `UpdateManager.kt` still holds `Riteshp2001/mpvRx-updates` URLs. The update feature is already disabled, and those constants go with its deletion.
@@ -147,6 +166,13 @@ Not a removal. Recorded here because it reverses a default the upstream line set
 - Behaviour change, deliberate: `CURRENT_CHAPTER` no longer hides itself in landscape when the file has no chapters. It falls back to the small bookmarks button, so a bookmark can always be created. The landscape chip still replaces it whenever a chapter is playing. This is the one place that differs from upstream.
 - Gestures that come back with the button: tap opens the chapter list, long-press creates a bookmark at the current position (then opens the bookmark editor). The seekbar already snaps a tap onto nearby chapter and bookmark stops, and the sheet's per-bookmark edit and delete buttons are unchanged.
 
+## Restored: same-folder subtitle autoload, cheaper subtitle re-layout, still loading chips
+Also not a removal; recorded for completeness (PR #13).
+- Same-folder subtitle autoload: when a SAF or MediaStore item has no resolvable filesystem path, `PlayerActivity` now hands `SubtitleOps` the content URI (whose path still names the file) so sibling subtitle files next to the video are discovered again instead of silently finding none.
+- Subtitle re-layout: `SubtitlePositioning` writes `sub-pos` / `secondary-sub-pos` only when the value differs from what mpv already holds (`setSubtitlePositionIfChanged`). libass re-lays-out the active cue on every position write, and the `sub-text` observer calls the positioner once per subtitle line, so the redundant writes hitched playback whenever a secondary track was visible.
+- Loading chips: the playlist sheet's loading chip and the audio-format artwork badge dropped their sweeping shimmer overlay, which re-drew the chip on every frame while the list was loading; both use a still highlight block now.
+
 ## Verification status
-The sandbox has no JDK/Android SDK, and Gradle/Maven hosts are not reachable, so these changes have not been compiled locally. CI is the first build check. Static checks run locally: no dangling `R.string` references (except `android.R.string`), no unused imports in edited Kotlin files, and no remaining references to the removed classes.
+The sandbox has no Android SDK, so full Gradle builds run in CI. A local syntax gate exists since the Audiobook Library removal: kotlinc 2.5.0 (npm `kotlin-compiler`) on a pip `jdk4py` JVM parses every edited Kotlin file before pushing (31 files, zero syntax errors), and hunk-level brace balance is diffed against the pre-change tree so parser-passing damage like the MiniPlayer shift cannot slip through again. CI builds the arm64-v8a release APK and verifies its signature (run 53043660327 on PR #17 is green). Static checks remain in force: no dangling `R.string` references (except `android.R.string`), no unused imports in edited Kotlin files, and no remaining references to the removed classes.
 For the Syncplay removal, the extra check was a repo-wide `grep -i syncplay` over Kotlin, Gradle, XML, and ProGuard files. Nothing matches except `syncPlaybackPosition`, `SyncPlaylist`, and `syncPlaylistFromSession`, which are Jellyfin and device-sync names, and `website/` + `CHANGELOG.md`, which stay for now.
+The `MIGRATION_35_36` statements were additionally executed against an in-memory SQLite database shaped by the committed `35.json` schema: table set, column definitions, and indices after the migration match `36.json`, and every `playback_bookmarks` row survives.

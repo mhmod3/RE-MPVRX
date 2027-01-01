@@ -1120,6 +1120,36 @@ val MIGRATION_34_35 =
     }
   }
 
+/**
+ * Audiobook Library removal (PR #17): the audiobook entities left the database, so their four
+ * tables are dropped. playback_bookmarks keeps its bookTrackId column (old rows survive as
+ * plain data) but loses the CASCADE foreign key to audiobook_tracks, so the table is rebuilt
+ * with every row preserved. The drop order follows the foreign-key chain (chapters -> tracks
+ * -> audiobooks), and the bookmark table is rebuilt before any of them go away.
+ */
+val MIGRATION_35_36 =
+  object : Migration(35, 36) {
+    override fun migrate(db: SupportSQLiteDatabase) {
+      db.execSQL(
+        "CREATE TABLE IF NOT EXISTS `_new_playback_bookmarks` (`id` INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL, " +
+          "`mediaId` TEXT NOT NULL, `positionMs` INTEGER NOT NULL, `title` TEXT NOT NULL, " +
+          "`createdAt` INTEGER NOT NULL, `bookTrackId` INTEGER)",
+      )
+      db.execSQL(
+        "INSERT INTO `_new_playback_bookmarks` (`id`, `mediaId`, `positionMs`, `title`, `createdAt`, `bookTrackId`) " +
+          "SELECT `id`, `mediaId`, `positionMs`, `title`, `createdAt`, `bookTrackId` FROM `playback_bookmarks`",
+      )
+      db.execSQL("DROP TABLE `playback_bookmarks`")
+      db.execSQL("ALTER TABLE `_new_playback_bookmarks` RENAME TO `playback_bookmarks`")
+      db.execSQL("CREATE INDEX IF NOT EXISTS `index_playback_bookmarks_mediaId` ON `playback_bookmarks` (`mediaId`)")
+      db.execSQL("CREATE INDEX IF NOT EXISTS `index_playback_bookmarks_bookTrackId` ON `playback_bookmarks` (`bookTrackId`)")
+      db.execSQL("DROP TABLE IF EXISTS `audiobook_chapters`")
+      db.execSQL("DROP TABLE IF EXISTS `audiobook_tracks`")
+      db.execSQL("DROP TABLE IF EXISTS `audiobooks`")
+      db.execSQL("DROP TABLE IF EXISTS `audiobookshelf_servers`")
+    }
+  }
+
 val MIGRATION_24_25 =
   object : Migration(24, 25) {
     override fun migrate(db: SupportSQLiteDatabase) {
@@ -1195,6 +1225,7 @@ val DatabaseModule =
           MIGRATION_32_34,
           MIGRATION_33_34,
           MIGRATION_34_35,
+          MIGRATION_35_36,
         ).build()
     }
 
