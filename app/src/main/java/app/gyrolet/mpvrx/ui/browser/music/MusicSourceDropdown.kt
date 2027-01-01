@@ -49,8 +49,10 @@ fun MusicSourceDropdown(modifier: Modifier = Modifier) {
 
   val sources =
     buildList {
+      add(MusicSourceProvider.LOCAL)
       if (hasJellyfin) add(MusicSourceProvider.JELLYFIN)
       if (hasNavidrome) add(MusicSourceProvider.NAVIDROME)
+      add(MusicSourceProvider.AUDIOBOOKS)
     }
   AppComboBoxChip(
     options = sources,
@@ -89,6 +91,8 @@ private fun musicSourceLabel(source: MusicSourceProvider): String =
   when (source) {
     MusicSourceProvider.JELLYFIN -> stringResource(R.string.pref_jellyfin_title)
     MusicSourceProvider.NAVIDROME -> stringResource(R.string.music_source_navidrome)
+    MusicSourceProvider.AUDIOBOOKS -> stringResource(R.string.audiobooks_title)
+    else -> stringResource(R.string.ui_music)
   }
 
 @Composable
@@ -102,6 +106,14 @@ private fun MusicSourceIcon(source: MusicSourceProvider) {
           painterResource(
             if (source == MusicSourceProvider.JELLYFIN) R.drawable.ic_jellyfin else R.drawable.ic_navidrome,
           ),
+        contentDescription = null,
+        modifier = Modifier.size(20.dp),
+        tint = tint,
+      )
+    }
+    else -> {
+      Icon(
+        Icons.RoundedFilled.Folder,
         contentDescription = null,
         modifier = Modifier.size(20.dp),
         tint = tint,

@@ -60,6 +60,7 @@ import app.gyrolet.mpvrx.ui.player.controls.components.sheets.ChaptersSheet
 import app.gyrolet.mpvrx.ui.player.controls.components.sheets.DecodersSheet
 import app.gyrolet.mpvrx.ui.player.controls.components.sheets.FrameNavigationSheet
 import app.gyrolet.mpvrx.ui.player.controls.components.sheets.MoreSheet
+import app.gyrolet.mpvrx.ui.player.controls.components.sheets.MusicSleepTimerSheet
 import app.gyrolet.mpvrx.ui.player.controls.components.sheets.OnlineSubtitleSearchSheet
 import app.gyrolet.mpvrx.ui.player.controls.components.sheets.PlaybackBookmarkEditor
 import app.gyrolet.mpvrx.ui.player.controls.components.sheets.PlaybackSpeedSheet
@@ -244,6 +245,7 @@ private fun PlayerSheetContent(
 
   when (sheetShown) {
     Sheets.None -> {}
+    Sheets.MusicSleepTimer -> MusicSleepTimerSheet(onDismissRequest)
     Sheets.MediaInfo -> PlaybackMediaInfoSheet(onDismissRequest)
     Sheets.BookmarkEditor -> PlaybackBookmarkEditor(viewModel, { onShowSheet(Sheets.Chapters) }, onDismissRequest)
     Sheets.SubtitleTracks -> {
@@ -775,6 +777,7 @@ private fun PlayerSheetContent(
             isSwipeActive = isPlaylistSwipeActive,
             swipeOffset = playlistSwipeOffset,
             isAudioOnly = isAudioOnly,
+            onOpenSleepTimer = if (isAudioOnly) ({ onShowSheet(Sheets.MusicSleepTimer) }) else null,
           )
         }
     }
@@ -829,6 +832,42 @@ private fun PlayerSheetContent(
         selectedStyle = audioVisualizerStyle,
         onSelectStyle = { audioPreferences.audioVisualizerStyle.set(it) },
         onDismissRequest = onDismissRequest,
+      )
+    }
+
+    Sheets.Lyrics -> {
+      app.gyrolet.mpvrx.ui.player.controls.components.sheets.LyricsSheet(
+        viewModel = viewModel,
+        onDismiss = onDismissRequest,
+        onOpenProviderSheet = {
+          viewModel.lyricsProviderSheetOrigin = Sheets.Lyrics
+          onShowSheet(Sheets.LyricsProvider)
+        },
+      )
+    }
+
+    Sheets.LyricsProvider -> {
+      app.gyrolet.mpvrx.ui.player.controls.components.sheets.LyricsProviderSheet(
+        viewModel = viewModel,
+        onDismissRequest = {
+          val origin = viewModel.lyricsProviderSheetOrigin
+          viewModel.lyricsProviderSheetOrigin = Sheets.None
+          onShowSheet(origin)
+        },
+      )
+    }
+
+    Sheets.LyricsTranslate -> {
+      app.gyrolet.mpvrx.ui.player.controls.components.sheets.LyricsTranslateDialog(
+        viewModel = viewModel,
+        onDismiss = onDismissRequest,
+      )
+    }
+
+    Sheets.LyricsEditor -> {
+      app.gyrolet.mpvrx.ui.player.controls.components.sheets.LyricsEditorSheet(
+        viewModel = viewModel,
+        onDismiss = { onShowSheet(viewModel.finishLyricsEditing()) },
       )
     }
 

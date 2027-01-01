@@ -132,6 +132,9 @@ import app.gyrolet.mpvrx.presentation.Screen
 import app.gyrolet.mpvrx.presentation.components.ProvideLiquidGlassBackdrop
 import app.gyrolet.mpvrx.ui.browser.fab.LocalFabTrailingInset
 import app.gyrolet.mpvrx.ui.browser.folderlist.FolderListScreen
+import app.gyrolet.mpvrx.ui.browser.music.MusicLibraryContent
+import app.gyrolet.mpvrx.ui.browser.music.MusicLibraryViewModel
+import app.gyrolet.mpvrx.ui.browser.music.MusicTab
 import app.gyrolet.mpvrx.ui.browser.networkstreaming.NetworkStreamingScreen
 import app.gyrolet.mpvrx.ui.icons.Icon
 import app.gyrolet.mpvrx.ui.icons.Icons
@@ -246,6 +249,10 @@ object MainScreen : Screen, TvEdgeToEdgeScreen {
     val reduceMotion = AppMotion.shouldReduceMotion()
     val mediaServerPreferences = koinInject<MediaServerPreferences>()
     val musicSourceProvider by mediaServerPreferences.musicSourceProvider.collectAsState()
+    val musicLibraryViewModel: MusicLibraryViewModel =
+      androidx.lifecycle.viewmodel.compose
+        .viewModel()
+    val localMusicTabs by musicLibraryViewModel.visibleTabs.collectAsStateWithLifecycle()
     val showMusicTab by appearancePreferences.showMusicTab.collectAsState()
     val showProfileTab by appearancePreferences.showProfileTab.collectAsState()
     val showNetworkTab by appearancePreferences.showNetworkTab.collectAsState()
@@ -428,6 +435,10 @@ object MainScreen : Screen, TvEdgeToEdgeScreen {
       snapshotFlow { pagerState.settledPage }
         .collect { page ->
           visibleTabs.getOrNull(page)?.let { settledTab ->
+            // Returning from a child route can recompose Music without switching main tabs.
+            if (settledTab == MainTab.MUSIC && persistentSelectedTab != settledTab) {
+              musicLibraryViewModel.setTab(localMusicTabs.firstOrNull() ?: MusicTab.SONGS)
+            }
             persistentSelectedTab = settledTab
             if (settledTab != MainTab.HOME) {
               NavigationBarState.isDualPaneFolderSelected = false
@@ -797,6 +808,13 @@ object MainScreen : Screen, TvEdgeToEdgeScreen {
                             ) {
                               Text(stringResource(R.string.generic_configure))
                             }
+                            androidx.compose.material3.TextButton(
+                              onClick = {
+                                mediaServerPreferences.musicSourceProvider.set(MusicSourceProvider.LOCAL)
+                              },
+                            ) {
+                              Text(stringResource(R.string.music_source_local))
+                            }
                           }
                         }
                       }
@@ -837,6 +855,13 @@ object MainScreen : Screen, TvEdgeToEdgeScreen {
                               color = MaterialTheme.colorScheme.onSurfaceVariant,
                               textAlign = androidx.compose.ui.text.style.TextAlign.Center,
                             )
+                            androidx.compose.material3.FilledTonalButton(
+                              onClick = {
+                                mediaServerPreferences.musicSourceProvider.set(MusicSourceProvider.LOCAL)
+                              },
+                            ) {
+                              Text(stringResource(R.string.music_source_local))
+                            }
                             androidx.compose.material3.TextButton(
                               onClick = {
                                 backStack.navigateTo(app.gyrolet.mpvrx.ui.preferences.MediaServersPreferencesScreen)
@@ -899,6 +924,13 @@ object MainScreen : Screen, TvEdgeToEdgeScreen {
                             ) {
                               Text(stringResource(R.string.generic_configure))
                             }
+                            androidx.compose.material3.TextButton(
+                              onClick = {
+                                mediaServerPreferences.musicSourceProvider.set(MusicSourceProvider.LOCAL)
+                              },
+                            ) {
+                              Text(stringResource(R.string.music_source_local))
+                            }
                           }
                         }
                       }
@@ -909,9 +941,9 @@ object MainScreen : Screen, TvEdgeToEdgeScreen {
                       )
                     }
                   } else {
-                    app.gyrolet.mpvrx.ui.browser.navidrome.NavidromeContent(
-                      viewModel = navidromeViewModel,
-                      isMusicOnlyMode = true,
+                    MusicLibraryContent(
+                      musicViewModel = musicLibraryViewModel,
+                      navidromeViewModel = navidromeViewModel,
                     )
                   }
                 }

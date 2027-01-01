@@ -5,7 +5,25 @@
 package app.gyrolet.mpvrx.ui.browser.music
 
 import android.net.Uri
+import androidx.annotation.StringRes
 import androidx.compose.runtime.Immutable
+import app.gyrolet.mpvrx.R
+
+@Immutable
+enum class MusicTab(
+  @StringRes val titleRes: Int,
+) {
+  SONGS(R.string.ui_songs),
+  ALBUMS(R.string.ui_albums),
+  ARTISTS(R.string.ui_artists),
+  PLAYLISTS(R.string.ui_playlists),
+  FOLDERS(R.string.search_category_folders),
+  ;
+
+  companion object {
+    val defaultTabs = entries.toList()
+  }
+}
 
 @Immutable
 data class MusicSong(
@@ -74,6 +92,29 @@ enum class MusicSortField(
   TRACK_COUNT("Track Count"),
   YEAR("Year"),
 }
+
+internal val MusicTab.availableSortFields: List<MusicSortField>
+  get() =
+    when (this) {
+      MusicTab.SONGS ->
+        listOf(
+          MusicSortField.TITLE,
+          MusicSortField.ARTIST,
+          MusicSortField.ALBUM,
+          MusicSortField.DURATION,
+          MusicSortField.DATE_ADDED,
+          MusicSortField.YEAR,
+        )
+      MusicTab.ALBUMS ->
+        listOf(
+          MusicSortField.TITLE,
+          MusicSortField.ARTIST,
+          MusicSortField.TRACK_COUNT,
+          MusicSortField.YEAR,
+        )
+      MusicTab.ARTISTS -> listOf(MusicSortField.TITLE, MusicSortField.TRACK_COUNT)
+      MusicTab.PLAYLISTS, MusicTab.FOLDERS -> listOf(MusicSortField.TITLE)
+    }
 
 @Immutable
 enum class MusicSortOrder {
