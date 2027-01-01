@@ -92,12 +92,7 @@ internal fun NavigationPredictiveBackHandler(
       currentOnCancel()
       throw cancelled
     }
-    if (musicSheet?.isVisible == true) {
-      currentOnCancel()
-      musicSheet.collapse()
-    } else {
-      currentOnBack()
-    }
+    currentOnBack()
   }
 }
 
