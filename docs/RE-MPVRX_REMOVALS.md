@@ -230,3 +230,34 @@ is deleted, closing every "website still documents X" follow-up above. The
 `.github/ISSUE_TEMPLATE/` templates were deleted as well, and `SUPPORT.md` links to plain
 new-issue pages instead. `README.md` (upstream text, untouched per decision), the PR
 template, the format-logo provenance file, and the agent skill file were reviewed and kept.
+
+## Player regression caused by the audiobook removal (fixed 2027-01-01)
+
+The audiobook removal replaced its feature conditions by literal `false`/`true`
+values instead of deleting the surrounding logic, and one deletion left a
+statement behind. In `PlayerActivity.startMediaLoad` the `if (internal_launch &&
+bookId > 0) { ... prepare audiobook queue ...; return@launch }` block was removed
+while its `return@launch` stayed — now unconditional, on the first line of the
+media-load coroutine, so every path that reaches it returns before
+`PlaybackSession.load()` is ever issued. `completePlayerCreation` (the very first
+playback after the Activity is created) and `loadPlaylistItemInternal` (tapping
+another playlist row) both funnel through it, which is why the player opens with a
+visible duration, a frozen position, no audio, no video, no subtitles and no
+statistics overlay while the device log shows a healthy core
+(`MPV core prepared`, `Android renderer ready: current-vo=gpu`) and not one error
+line: no file was ever loaded, so no error could be reported. The statistics page
+and subtitle list stay inert for the same reason — the session never leaves
+`LOADING`, and both are gated on `withReadyCore`.
+
+`PlaybackSession` kept two more consequences of the same substitution:
+`replaceQueue` forced `setShuffleEnabled(false)` and `RepeatMode.OFF` on every
+media (previously an audiobook-only rule) and `setRepeatMode(mode)` discarded its
+argument and stored `RepeatMode.OFF`, so repeat and shuffle could no longer be
+changed at all. `cycleQueuePlaybackMode` reads that stored value, so the queue
+mode control was affected too.
+
+Three lines removed and two statements restored. The remaining literal
+substitutions were checked one by one: each keeps the exact behaviour the
+condition had for non-audiobook media (the feature was never active for them), so
+they are inert leftovers rather than regressions. The removals themselves are
+*not* reverted — the audiobook feature stays gone.

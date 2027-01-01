@@ -6578,8 +6578,6 @@ class PlayerActivity :
     mediaLoadJob =
       lifecycleScope.launch(mediaLoadDispatcher) {
         try {
-          val bookId = sourceIntent.getLongExtra("bookId", -1L)
-      return@launch
           if (!isTorrentRequest) torrentStreamingEngine.stopStream()
           if (isTorrentRequest && !advancedPreferences.enableP2pStreaming.get()) {
             torrentStreamingEngine.stopStream()
