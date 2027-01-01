@@ -41,8 +41,6 @@ import app.gyrolet.mpvrx.preferences.AudioPreferences
 import app.gyrolet.mpvrx.preferences.AudioVisualizerStyle
 import app.gyrolet.mpvrx.preferences.BrowserPreferences
 import app.gyrolet.mpvrx.preferences.MediaLibraryType
-import app.gyrolet.mpvrx.preferences.MediaServerPreferences
-import app.gyrolet.mpvrx.preferences.MusicSourceProvider
 import app.gyrolet.mpvrx.preferences.PlayerPreferences
 import app.gyrolet.mpvrx.preferences.preference.collectAsState
 import app.gyrolet.mpvrx.ui.preferences.components.SwitchPreference
@@ -192,41 +190,6 @@ object AudioPreferencesScreen : ScrollableSettingsScreen {
                       } – no limit",
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                     style = MaterialTheme.typography.bodySmall,
-                  )
-                }
-
-                PreferenceDivider()
-                val mediaServerPreferences = koinInject<MediaServerPreferences>()
-                val musicSourceProvider by mediaServerPreferences.musicSourceProvider.collectAsState()
-                ExpressivePreferenceItem {
-                  ListPreference(
-                    modifier = Modifier.settingsSearchTarget(R.string.pref_music_player_switch_title),
-                    value = musicSourceProvider,
-                    onValueChange = { mediaServerPreferences.musicSourceProvider.set(it) },
-                    values =
-                      listOf(
-                        MusicSourceProvider.JELLYFIN,
-                        MusicSourceProvider.NAVIDROME,
-                      ),
-                    valueToText = { source ->
-                      AnnotatedString(
-                        when (source) {
-                          MusicSourceProvider.JELLYFIN -> context.getString(R.string.music_source_jellyfin)
-                          MusicSourceProvider.NAVIDROME -> context.getString(R.string.music_source_navidrome)
-                        },
-                      )
-                    },
-                    title = { Text(stringResource(R.string.pref_music_player_switch_title)) },
-                    summary = {
-                      Text(
-                        text =
-                          when (musicSourceProvider) {
-                            MusicSourceProvider.JELLYFIN -> stringResource(R.string.music_source_jellyfin)
-                            MusicSourceProvider.NAVIDROME -> stringResource(R.string.music_source_navidrome)
-                          },
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                      )
-                    },
                   )
                 }
               }

@@ -915,21 +915,7 @@ private fun rememberQualityDownloadAction(
   val ytdlpEngine = koinInject<YtdlpDownloadEngine>()
 
   val enqueueRequest: (PlayerViewModel.QualityDownloadRequest) -> Unit = enqueue@{ request ->
-    if (request.jellyfinItemId != null) {
-      downloadManager.enqueueVideo(
-        url = request.sourceUrl,
-        directory = downloadManager.locations.linksDir(),
-        fileName = "${DownloadLocations.sanitizeName(request.title)}.${request.fileExtension}",
-        meta =
-          DownloadMetadata(
-            source = DownloadSources.JELLYFIN,
-            title = request.title,
-            sourceUrl = request.sourceUrl,
-            jellyfinItemId = request.jellyfinItemId,
-          ),
-        headers = request.headers,
-      )
-    } else {
+    run {
       val formatSelector = request.formatSelector ?: return@enqueue
       ytdlpEngine.enqueue(
         url = request.sourceUrl,

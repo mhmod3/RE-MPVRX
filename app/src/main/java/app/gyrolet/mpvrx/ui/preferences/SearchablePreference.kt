@@ -1691,39 +1691,6 @@ object SearchablePreferences {
       addSearchEntries(
         category = "Appearance",
         screen = AppearancePreferencesScreen,
-        anchorItemIndex = 7,
-        SearchEntrySpec(R.string.pref_nav_music_title, listOf("music", "audio", "tab", "navigation")),
-        SearchEntrySpec(R.string.pref_nav_profile_title, listOf("profile", "you", "library", "tab", "navigation")),
-        SearchEntrySpec(
-          R.string.profile_layout_title,
-          listOf("profile", "customize", "layout", "reorder", "hide", "sections"),
-        ),
-        SearchEntrySpec(R.string.profile_layout_sections, listOf("profile", "sections", "order", "visibility")),
-        SearchEntrySpec(
-          R.string.profile_recently_added,
-          listOf("profile", "recently added", "new", "videos", "shelf"),
-          R.string.profile_layout_sections,
-        ),
-        SearchEntrySpec(
-          R.string.navbar_glow_title,
-          listOf("glass", "glow", "navbar", "rim", "highlight", "liquid glass"),
-        ),
-        SearchEntrySpec(
-          R.string.legacy_navigation_bar_title,
-          listOf("legacy", "classic", "bottom", "navigation", "mpvex"),
-        ),
-        SearchEntrySpec(
-          R.string.progressive_navigation_blur_title,
-          listOf("haze", "blur", "progressive", "navigation", "navbar"),
-        ),
-        SearchEntrySpec(R.string.pref_nav_network_title, listOf("network", "stream", "tab", "navigation")),
-        SearchEntrySpec(R.string.pref_nav_jellyfin_title, listOf("jellyfin", "server", "tab", "navigation")),
-        SearchEntrySpec(R.string.pref_quick_play_fab_title, listOf("quick play", "fab", "floating button", "random")),
-        SearchEntrySpec(R.string.pref_quick_play_fab_direct_title, listOf("quick play", "direct", "random", "chooser")),
-      )
-      addSearchEntries(
-        category = "Appearance",
-        screen = AppearancePreferencesScreen,
         anchorItemIndex = 9,
         SearchEntrySpec(
           R.string.connected_mini_player_navigation_title,
@@ -2105,52 +2072,6 @@ object SearchablePreferences {
       }
 
 
-      addSearchEntries(
-        category = "Media Servers",
-        screen = MediaServersPreferencesScreen,
-        anchorItemIndex = 1,
-        SearchEntrySpec(
-          R.string.pref_jellyfin_server_management,
-          listOf("jellyfin", "server", "remote", "streaming", "account"),
-        ),
-      )
-      addSearchEntries(
-        category = "Media Servers",
-        screen = MediaServersPreferencesScreen,
-        anchorItemIndex = 2,
-        SearchEntrySpec(
-          R.string.pref_seerr_server_management,
-          listOf("seerr", "jellyseerr", "overseerr", "requests", "server", "api"),
-        ),
-      )
-      addSearchEntries(
-        category = "Media Servers",
-        screen = MediaServersPreferencesScreen,
-        anchorItemIndex = 3,
-        SearchEntrySpec(
-          R.string.pref_navidrome_title,
-          listOf("navidrome", "subsonic", "opensubsonic", "music", "server", "stream", "audio"),
-        ),
-        SearchEntrySpec(
-          R.string.pref_navidrome_add_server,
-          listOf("navidrome", "subsonic", "connect", "server", "music"),
-          R.string.pref_navidrome_title,
-        ),
-      )
-      addSearchEntries(
-        category = "Media Servers",
-        screen = MediaServersPreferencesScreen,
-        anchorItemIndex = 4,
-        SearchEntrySpec(
-          R.string.pref_audiobookshelf_title,
-          listOf("audiobookshelf", "abs", "audiobook", "audiobooks", "server", "stream", "listening", "book"),
-        ),
-        SearchEntrySpec(
-          R.string.pref_audiobookshelf_add_server,
-          listOf("audiobookshelf", "abs", "connect", "server", "token", "login"),
-          R.string.pref_audiobookshelf_title,
-        ),
-      )
 
       addSearchEntries(
         category = "Appearance",
@@ -2277,15 +2198,6 @@ object SearchablePreferences {
         )
       }
       addSearchEntries(
-        category = "Audio",
-        screen = AudioPreferencesScreen,
-        anchorItemIndex = 1,
-        SearchEntrySpec(
-          R.string.pref_music_player_switch_title,
-          listOf("music", "player", "source", "jellyfin", "navidrome"),
-        ),
-      )
-      addSearchEntries(
         category = "Appearance",
         screen = PlayerControlsPreferencesScreen,
         anchorItemIndex = 7,
@@ -2399,46 +2311,6 @@ object SearchablePreferences {
         ),
       )
       addSearchEntries(
-        category = "Media Servers",
-        screen = MediaServersPreferencesScreen,
-        anchorItemIndex = 1,
-        SearchEntrySpec(
-          R.string.pref_jellyfin_title,
-          listOf("jellyfin", "server", "login"),
-          R.string.pref_jellyfin_server_management,
-        ),
-        SearchEntrySpec(
-          R.string.pref_jellyfin_add_server,
-          listOf("jellyfin", "add", "server"),
-          R.string.pref_jellyfin_server_management,
-        ),
-        SearchEntrySpec(
-          R.string.pref_jellyfin_add_another_server,
-          listOf("jellyfin", "another", "server"),
-          R.string.pref_jellyfin_server_management,
-        ),
-        SearchEntrySpec(
-          R.string.pref_seerr_title,
-          listOf("seerr", "jellyseerr", "overseerr", "server"),
-          R.string.pref_seerr_server_management,
-        ),
-        SearchEntrySpec(
-          R.string.pref_seerr_add_server,
-          listOf("seerr", "add", "server"),
-          R.string.pref_seerr_server_management,
-        ),
-        SearchEntrySpec(
-          R.string.pref_navidrome_add_another_server,
-          listOf("navidrome", "add", "server"),
-          R.string.pref_navidrome_title,
-        ),
-        SearchEntrySpec(
-          R.string.pref_audiobookshelf_add_another_server,
-          listOf("audiobookshelf", "add", "server"),
-          R.string.pref_audiobookshelf_title,
-        ),
-      )
-      addSearchEntries(
         category = "Folders",
         screen = SecureFolderSettingsScreen,
         anchorItemIndex = 0,
@@ -2532,7 +2404,7 @@ object SearchablePreferences {
         keywords =
           listOf(
             "theme dark light system dynamic amoled font names labels thumbnails frame quality position",
-            "navigation home music profile network jellyfin quick play fab auto scroll",
+            "navigation home profile network quick play fab auto scroll",
             "grid columns list folder cards video cards chips path extension duration resolution framerate subtitle",
           ),
         category = "Appearance",
@@ -2613,13 +2485,6 @@ object SearchablePreferences {
           ),
         category = "Folders",
         screen = FoldersPreferencesScreen,
-      ),
-      SearchablePreference(
-        titleRes = R.string.pref_media_servers_title,
-        summaryRes = R.string.pref_media_servers_summary,
-        keywords = listOf("jellyfin seerr jellyseerr overseerr media server streaming remote music player"),
-        category = "Media Servers",
-        screen = MediaServersPreferencesScreen,
       ),
       SearchablePreference(
         titleRes = R.string.pref_advanced,

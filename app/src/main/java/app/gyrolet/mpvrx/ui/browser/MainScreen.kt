@@ -124,8 +124,6 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import app.gyrolet.mpvrx.R
 import app.gyrolet.mpvrx.preferences.AppearancePreferences
-import app.gyrolet.mpvrx.preferences.MediaServerPreferences
-import app.gyrolet.mpvrx.preferences.MusicSourceProvider
 import app.gyrolet.mpvrx.preferences.PlayerPreferences
 import app.gyrolet.mpvrx.preferences.preference.collectAsState
 import app.gyrolet.mpvrx.presentation.Screen
@@ -194,9 +192,7 @@ import app.gyrolet.mpvrx.ui.utils.NavigationBackHandler as BackHandler
 object MainScreen : Screen, TvEdgeToEdgeScreen {
   internal enum class MainTab {
     HOME,
-    MUSIC,
     NETWORK,
-    JELLYFIN,
     PROFILE,
   }
 
@@ -244,12 +240,8 @@ object MainScreen : Screen, TvEdgeToEdgeScreen {
     val animSpeed by playerPreferences.animationSpeed.collectAsState()
     val duration = navigationDurationMillis(animSpeed)
     val reduceMotion = AppMotion.shouldReduceMotion()
-    val mediaServerPreferences = koinInject<MediaServerPreferences>()
-    val musicSourceProvider by mediaServerPreferences.musicSourceProvider.collectAsState()
-    val showMusicTab by appearancePreferences.showMusicTab.collectAsState()
     val showProfileTab by appearancePreferences.showProfileTab.collectAsState()
     val showNetworkTab by appearancePreferences.showNetworkTab.collectAsState()
-    val showJellyfinTab by appearancePreferences.showJellyfinTab.collectAsState()
     val liquidGlassEnabled by appearancePreferences.liquidGlassEnabled.collectAsState()
     val legacyNavigationBar by appearancePreferences.legacyNavigationBar.collectAsState()
     val progressiveNavigationBlur by appearancePreferences.progressiveNavigationBlur.collectAsState()
@@ -276,12 +268,10 @@ object MainScreen : Screen, TvEdgeToEdgeScreen {
 
     val bottomNavigationOrder by appearancePreferences.bottomNavigationOrder.collectAsState()
     val visibleTabs =
-      remember(showMusicTab, showProfileTab, showNetworkTab, showJellyfinTab, bottomNavigationOrder) {
+      remember(showProfileTab, showNetworkTab, bottomNavigationOrder) {
         mainNavigationTabs(
-          showMusic = showMusicTab,
           showProfile = showProfileTab,
           showNetwork = showNetworkTab,
-          showJellyfin = showJellyfinTab,
           order = bottomNavigationOrder,
         )
       }
@@ -649,21 +639,6 @@ object MainScreen : Screen, TvEdgeToEdgeScreen {
       } else {
         PaddingValues(0.dp)
       }
-    val context = androidx.compose.ui.platform.LocalContext.current
-    val jellyfinViewModel: app.gyrolet.mpvrx.ui.browser.jellyfin.JellyfinViewModel =
-      androidx.lifecycle.viewmodel.compose.viewModel(
-        factory =
-          app.gyrolet.mpvrx.ui.browser.jellyfin.JellyfinViewModel.factory(
-            context.applicationContext as android.app.Application,
-          ),
-      )
-    val navidromeViewModel: app.gyrolet.mpvrx.ui.browser.navidrome.NavidromeViewModel =
-      androidx.lifecycle.viewmodel.compose.viewModel(
-        factory =
-          app.gyrolet.mpvrx.ui.browser.navidrome.NavidromeViewModel.factory(
-            context.applicationContext as android.app.Application,
-          ),
-      )
     // Scaffold with bottom navigation bar
     Scaffold(
       modifier = Modifier.fillMaxSize(),
@@ -753,172 +728,7 @@ object MainScreen : Screen, TvEdgeToEdgeScreen {
               val tab = visibleTabs.getOrNull(page) ?: return@NavigationPager
               when (tab) {
                 MainTab.HOME -> FolderListScreen.Content()
-                MainTab.MUSIC -> {
-                  if (musicSourceProvider == MusicSourceProvider.JELLYFIN) {
-                    val jellyfinUiState by jellyfinViewModel.uiState.collectAsStateWithLifecycle()
-                    if (jellyfinUiState.activeServer == null) {
-                      Box(
-                        modifier = Modifier.fillMaxSize().padding(24.dp),
-                        contentAlignment = Alignment.Center,
-                      ) {
-                        androidx.compose.material3.Card(
-                          shape = MaterialTheme.shapes.extraLarge,
-                          colors =
-                            androidx.compose.material3.CardDefaults.cardColors(
-                              containerColor = MaterialTheme.colorScheme.surfaceContainerLow,
-                            ),
-                        ) {
-                          Column(
-                            modifier = Modifier.padding(24.dp),
-                            horizontalAlignment = Alignment.CenterHorizontally,
-                            verticalArrangement = Arrangement.spacedBy(16.dp),
-                          ) {
-                            androidx.compose.material3.Icon(
-                              painter = painterResource(R.drawable.ic_jellyfin),
-                              contentDescription = null,
-                              modifier = Modifier.size(56.dp),
-                              tint = MaterialTheme.colorScheme.primary,
-                            )
-                            Text(
-                              text = stringResource(R.string.music_source_jellyfin),
-                              style = MaterialTheme.typography.titleLarge,
-                              fontWeight = FontWeight.Bold,
-                            )
-                            Text(
-                              text = stringResource(R.string.pref_jellyfin_no_server),
-                              style = MaterialTheme.typography.bodyMedium,
-                              color = MaterialTheme.colorScheme.onSurfaceVariant,
-                              textAlign = androidx.compose.ui.text.style.TextAlign.Center,
-                            )
-                            androidx.compose.material3.FilledTonalButton(
-                              onClick = {
-                                backStack.navigateTo(app.gyrolet.mpvrx.ui.preferences.MediaServersPreferencesScreen)
-                              },
-                            ) {
-                              Text(stringResource(R.string.generic_configure))
-                            }
-                          }
-                        }
-                      }
-                    } else if (!jellyfinUiState.isLoading &&
-                      !jellyfinUiState.hasMusicLibrary &&
-                      jellyfinUiState.libraries.isNotEmpty()
-                    ) {
-                      Box(
-                        modifier = Modifier.fillMaxSize().padding(24.dp),
-                        contentAlignment = Alignment.Center,
-                      ) {
-                        androidx.compose.material3.Card(
-                          shape = MaterialTheme.shapes.extraLarge,
-                          colors =
-                            androidx.compose.material3.CardDefaults.cardColors(
-                              containerColor = MaterialTheme.colorScheme.surfaceContainerLow,
-                            ),
-                        ) {
-                          Column(
-                            modifier = Modifier.padding(24.dp),
-                            horizontalAlignment = Alignment.CenterHorizontally,
-                            verticalArrangement = Arrangement.spacedBy(16.dp),
-                          ) {
-                            androidx.compose.material3.Icon(
-                              painter = painterResource(R.drawable.ic_jellyfin),
-                              contentDescription = null,
-                              modifier = Modifier.size(56.dp),
-                              tint = MaterialTheme.colorScheme.primary,
-                            )
-                            Text(
-                              text = stringResource(R.string.music_source_jellyfin),
-                              style = MaterialTheme.typography.titleLarge,
-                              fontWeight = FontWeight.Bold,
-                            )
-                            Text(
-                              text = stringResource(R.string.jellyfin_no_music_library),
-                              style = MaterialTheme.typography.bodyMedium,
-                              color = MaterialTheme.colorScheme.onSurfaceVariant,
-                              textAlign = androidx.compose.ui.text.style.TextAlign.Center,
-                            )
-                            androidx.compose.material3.TextButton(
-                              onClick = {
-                                backStack.navigateTo(app.gyrolet.mpvrx.ui.preferences.MediaServersPreferencesScreen)
-                              },
-                            ) {
-                              Text(stringResource(R.string.generic_configure))
-                            }
-                          }
-                        }
-                      }
-                    } else {
-                      LaunchedEffect(jellyfinUiState.libraries) {
-                        jellyfinViewModel.ensureMusicDataLoaded()
-                      }
-                      app.gyrolet.mpvrx.ui.browser.jellyfin.JellyfinContent(
-                        viewModel = jellyfinViewModel,
-                        isMusicOnlyMode = true,
-                      )
-                    }
-                  } else if (musicSourceProvider == MusicSourceProvider.NAVIDROME) {
-                    val navidromeUiState by navidromeViewModel.uiState.collectAsStateWithLifecycle()
-                    if (navidromeUiState.activeServer == null) {
-                      Box(
-                        modifier = Modifier.fillMaxSize().padding(24.dp),
-                        contentAlignment = Alignment.Center,
-                      ) {
-                        androidx.compose.material3.Card(
-                          shape = MaterialTheme.shapes.extraLarge,
-                          colors =
-                            androidx.compose.material3.CardDefaults.cardColors(
-                              containerColor = MaterialTheme.colorScheme.surfaceContainerLow,
-                            ),
-                        ) {
-                          Column(
-                            modifier = Modifier.padding(24.dp),
-                            horizontalAlignment = Alignment.CenterHorizontally,
-                            verticalArrangement = Arrangement.spacedBy(16.dp),
-                          ) {
-                            androidx.compose.material3.Icon(
-                              painter = painterResource(R.drawable.ic_navidrome),
-                              contentDescription = null,
-                              modifier = Modifier.size(56.dp),
-                              tint = MaterialTheme.colorScheme.primary,
-                            )
-                            Text(
-                              text = stringResource(R.string.music_source_navidrome),
-                              style = MaterialTheme.typography.titleLarge,
-                              fontWeight = FontWeight.Bold,
-                            )
-                            Text(
-                              text = stringResource(R.string.pref_navidrome_no_server),
-                              style = MaterialTheme.typography.bodyMedium,
-                              color = MaterialTheme.colorScheme.onSurfaceVariant,
-                              textAlign = androidx.compose.ui.text.style.TextAlign.Center,
-                            )
-                            androidx.compose.material3.FilledTonalButton(
-                              onClick = {
-                                backStack.navigateTo(app.gyrolet.mpvrx.ui.preferences.MediaServersPreferencesScreen)
-                              },
-                            ) {
-                              Text(stringResource(R.string.generic_configure))
-                            }
-                          }
-                        }
-                      }
-                    } else {
-                      app.gyrolet.mpvrx.ui.browser.navidrome.NavidromeContent(
-                        viewModel = navidromeViewModel,
-                        isMusicOnlyMode = true,
-                      )
-                    }
-                  } else {
-                    app.gyrolet.mpvrx.ui.browser.navidrome.NavidromeContent(
-                      viewModel = navidromeViewModel,
-                      isMusicOnlyMode = true,
-                    )
-                  }
-                }
                 MainTab.NETWORK -> NetworkStreamingScreen.Content()
-                MainTab.JELLYFIN ->
-                  app.gyrolet.mpvrx.ui.browser.jellyfin
-                    .JellyfinContent(viewModel = jellyfinViewModel)
                 MainTab.PROFILE ->
                   app.gyrolet.mpvrx.ui.browser.profile.ProfileScreen
                     .Content()
@@ -1457,9 +1267,7 @@ internal fun mainNavigationLabel(tab: MainScreen.MainTab): String =
   stringResource(
     when (tab) {
       MainScreen.MainTab.HOME -> R.string.ui_home
-      MainScreen.MainTab.MUSIC -> R.string.ui_music
       MainScreen.MainTab.NETWORK -> R.string.ui_network
-      MainScreen.MainTab.JELLYFIN -> R.string.ui_jellyfin
       MainScreen.MainTab.PROFILE -> R.string.ui_profile
     },
   )
@@ -1529,26 +1337,15 @@ internal fun MainTabIcon(
   val icon =
     when (tab) {
       MainScreen.MainTab.HOME -> Icons.RoundedFilled.Home
-      MainScreen.MainTab.MUSIC -> Icons.RoundedFilled.Audiotrack
       MainScreen.MainTab.NETWORK -> Icons.RoundedFilled.BringYourOwnIp
-      MainScreen.MainTab.JELLYFIN -> null
       MainScreen.MainTab.PROFILE -> Icons.RoundedFilled.AccountCircle
     }
-  if (icon == null) {
-    androidx.compose.material3.Icon(
-      painter = painterResource(R.drawable.ic_jellyfin),
-      contentDescription = contentDescription,
-      tint = tint,
-      modifier = Modifier.size(iconSize),
-    )
-  } else {
-    Icon(
-      icon,
-      contentDescription = contentDescription,
-      tint = tint,
-      modifier = Modifier.size(iconSize),
-    )
-  }
+  Icon(
+    icon,
+    contentDescription = contentDescription,
+    tint = tint,
+    modifier = Modifier.size(iconSize),
+  )
 }
 
 private val MainNavigationIconSize = 28.dp
@@ -1567,18 +1364,14 @@ private const val TV_TAB_FOCUS_RETRY_MS = 100L
  * Snapshots, which stay reachable from inside it.
  */
 internal fun mainNavigationTabs(
-  showMusic: Boolean,
   showProfile: Boolean,
   showNetwork: Boolean,
-  showJellyfin: Boolean,
   order: List<String> = emptyList(),
 ): List<MainScreen.MainTab> {
   val available =
     buildList {
       add(MainScreen.MainTab.HOME)
-      if (showMusic) add(MainScreen.MainTab.MUSIC)
       if (showNetwork) add(MainScreen.MainTab.NETWORK)
-      if (showJellyfin) add(MainScreen.MainTab.JELLYFIN)
       if (showProfile) add(MainScreen.MainTab.PROFILE)
     }
   val byName = available.associateBy { it.name }

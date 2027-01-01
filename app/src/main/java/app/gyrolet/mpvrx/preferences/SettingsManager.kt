@@ -321,7 +321,6 @@ class SettingsManager(
     for ((key, value) in allPreferences.toSortedMap()) {
       currentCoroutineContext().ensureActive()
       if (key != BrowserPreferences.ONBOARDING_COMPLETED_KEY &&
-        key != BrowserPreferences.JELLYFIN_LAST_SERVER_ID_KEY &&
         key != AdvancedPreferences.AUTO_BACKUP_ENABLED_KEY &&
         key != AdvancedPreferences.AUTO_BACKUP_FOLDER_URI_KEY &&
         key != LEGACY_MEASURE_ENABLED_KEY &&
@@ -499,7 +498,6 @@ class SettingsManager(
                 if (parents.size == 3 &&
                   parents[1] == TAG_PREFERENCES &&
                   key != BrowserPreferences.ONBOARDING_COMPLETED_KEY &&
-                  key != BrowserPreferences.JELLYFIN_LAST_SERVER_ID_KEY &&
                   key != AdvancedPreferences.AUTO_BACKUP_ENABLED_KEY &&
                   key != AdvancedPreferences.AUTO_BACKUP_FOLDER_URI_KEY &&
                   key != LEGACY_MEASURE_ENABLED_KEY &&
@@ -584,8 +582,6 @@ class SettingsManager(
       { koin.get<NetworkBookmarkPreferences>() },
       { koin.get<YtdlPreferences>() },
       { koin.get<SecureFolderPreferences>() },
-      { koin.get<SeerrPreferences>() },
-      { koin.get<MediaServerPreferences>() },
       { koin.get<DownloadPreferences>() },
     ).forEach { resolve -> val _ = runCatching { resolve() } }
   }

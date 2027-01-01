@@ -609,16 +609,6 @@ class AppDownloadManager(
   private fun partialFile(entity: DownloadItemEntity): File =
     File(entity.dirPath, ".mpvrx-download-${entity.id}-${entity.timeQueued}$PART_SUFFIX")
 
-  /** Completed, still-on-disk download for a Jellyfin item, if any. */
-  fun playableForJellyfinItem(itemId: String): AppDownload? =
-    downloads.value.firstOrNull { it.entity.jellyfinItemId == itemId && it.isPlayable }
-
-  /** Any live or completed entry for a Jellyfin item, used to avoid duplicates. */
-  fun entryForJellyfinItem(itemId: String): AppDownload? =
-    downloads.value.firstOrNull {
-      it.entity.jellyfinItemId == itemId && (it.isActive || it.isPlayable)
-    }
-
   private class CancelledDownloadException : IOException("Cancelled")
 
   companion object {

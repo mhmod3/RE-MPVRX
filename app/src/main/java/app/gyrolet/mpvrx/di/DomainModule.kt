@@ -50,8 +50,4 @@ val domainModule =
     single { IntroDbRepository(get(), get(), androidContext()) }
     single { GitHubContributorsRepository(get(), get(), androidContext()) }
     single { TorrentStreamingEngine(androidContext()) }
-    single {
-      app.gyrolet.mpvrx.repository
-        .SeerrRepository(get(), get(), get())
-    }
   }

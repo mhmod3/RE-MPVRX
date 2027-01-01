@@ -53,6 +53,36 @@ jobs:
       - name: Make Gradle wrapper executable
         run: chmod +x ./gradlew
 
+      - name: Run unit tests
+        shell: bash
+        run: |
+          set -o pipefail
+          # Unit tests are part of CI because the removal program landed several PRs without ever
+          # running them, and one test file kept referencing symbols that no main source declares
+          # any more. They gate the APK build now; failures become file-level annotations since
+          # job logs are not reachable from outside GitHub.
+          status=0
+          ./gradlew testStandardDebugUnitTest --build-cache --stacktrace --no-daemon --max-workers=2 2>&1 | tee test.log || status=$?
+          if [ "$status" -ne 0 ] && [ -f test.log ]; then
+            python3 - <<'PY'
+          import pathlib
+          log = pathlib.Path('test.log').read_text(encoding='utf-8', errors='replace').splitlines()
+          count = 0
+          for line in log:
+              line = line.rstrip('\r')
+              if count >= 40 and 'BUILD FAILED' not in line:
+                  continue
+              if ' FAILED' in line and ('Test' in line or 'Task' in line):
+                  print(f"::error::{line.strip()[:280]}")
+                  count += 1
+              elif line.startswith('e: '):
+                  print(f"::error::{line.strip()[:280]}")
+                  count += 1
+          print(f"Surfaced {count} test failure(s)")
+          PY
+          fi
+          exit $status
+
       - name: Build release APK
         shell: bash
         run: |

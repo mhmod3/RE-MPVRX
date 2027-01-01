@@ -11,7 +11,43 @@ package app.gyrolet.mpvrx.preferences.preference
 
 // Removed clipboard prompt state must never be restored or transferred as a setting.
 internal const val LEGACY_CLIPBOARD_LINK_KEY = "last_offered_clipboard_link"
-internal fun isRetiredPreference(key: String?): Boolean = key == LEGACY_CLIPBOARD_LINK_KEY
+
+/**
+ * Keys whose feature no longer exists. The media-server browsing (Jellyfin, Navidrome and Seerr)
+ * was removed, but a backup or sync file written by an older build can still carry its state;
+ * restoring one must not resurrect settings nothing reads any more, and Seerr keys hold account
+ * data for a login this build cannot use.
+ */
+private val RETIRED_PREFERENCE_KEYS =
+  setOf(
+    LEGACY_CLIPBOARD_LINK_KEY,
+    "media_server_music_source_provider",
+    "jellyfin_last_server_id",
+    "jellyfin_layout_mode",
+    "jellyfin_music_view_mode",
+    "jellyfin_music_sort_field",
+    "jellyfin_music_sort_order",
+    "navidrome_view_mode",
+    "navidrome_sort_field",
+    "navidrome_sort_order",
+    "music_view_mode",
+    "music_sort_field",
+    "music_sort_order",
+    "show_jellyfin_tab",
+    "show_music_tab",
+    "seerr_server_url",
+    "seerr_api_key",
+    "seerr_use_jellyfin_auth",
+    "seerr_is_logged_in",
+    "seerr_username",
+    "seerr_user_id",
+    "seerr_user_display_name",
+    "seerr_user_email",
+    "seerr_user_permissions",
+    "seerr_user_avatar",
+  )
+
+internal fun isRetiredPreference(key: String?): Boolean = key != null && key in RETIRED_PREFERENCE_KEYS
 
 interface PreferenceStore {
   fun getString(
