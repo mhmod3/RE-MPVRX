@@ -42,12 +42,22 @@
 # Kotlin lambda and method-reference classes all extend kotlin.jvm.internal.Lambda and
 # implement one FunctionN interface per arity, which makes them R8's favourite horizontal
 # class-merging candidates. After the music-player UI removal shrank the class graph, a
-# merged pair of same-arity lambdas invoked during the first composition produced
+# merged pair of same-arity lambda classes invoked during the first composition produced
 # bytecode ART rejects at class load: java.lang.VerifyError ("Verifier rejected class ...
 # 'this' argument ... not instance of ...") and the app died on launch. Keep the whole
 # lambda family distinct and unmerged (names preserved, so lambda frames in crash
 # reports stay readable); everything else is still shrunk, optimized and obfuscated.
--keep class * extends kotlin.jvm.internal.Lambda { *; }
+#
+# The first attempt kept only `extends kotlin.jvm.internal.Lambda` and the crash
+# survived: the compose compiler's @Composable lambda block classes do not extend Lambda,
+# they implement kotlin Function3 directly (invoke(P, Composer, Int)), so the merge moved
+# to that family. Pin every Function3 implementer (covers both Kotlin lambdas of arity 3
+# and any direct implementer) and the compose runtime's lambda machinery, plus every
+# Lambda subclass for the remaining arities. A plain -keep (no allowoptimization) pins a
+# class, and the horizontal merger refuses pinned classes.
+-keep class ** extends kotlin.jvm.internal.Lambda { *; }
+-keep class ** implements kotlin.jvm.functions.Function3 { *; }
+-keep class androidx.compose.runtime.internal.** { *; }
 # Native code resolves bridge classes, fields and callbacks by their original JNI names/signatures.
 # Keep private members too; they are entry points that are invisible to R8's Java call graph.
 -keep class is.xyz.mpv.** { *; }
