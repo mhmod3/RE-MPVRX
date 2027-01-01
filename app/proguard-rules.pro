@@ -48,15 +48,17 @@
 # lambda family distinct and unmerged (names preserved, so lambda frames in crash
 # reports stay readable); everything else is still shrunk, optimized and obfuscated.
 #
-# The first attempt kept only `extends kotlin.jvm.internal.Lambda` and the crash
-# survived: the compose compiler's @Composable lambda block classes do not extend Lambda,
-# they implement kotlin Function3 directly (invoke(P, Composer, Int)), so the merge moved
-# to that family. Pin every Function3 implementer (covers both Kotlin lambdas of arity 3
-# and any direct implementer) and the compose runtime's lambda machinery, plus every
-# Lambda subclass for the remaining arities. A plain -keep (no allowoptimization) pins a
+# Two earlier pins were too narrow and the crash outlived both: the compose compiler's
+# @Composable lambda block classes (FileKt$ComposableSingletons$...lambda-N) do NOT
+# extend kotlin.jvm.internal.Lambda, they implement the exact kotlin FunctionN interface
+# for their arity directly (a @Composable () -> Unit is a Function2<Composer, Int, Unit>,
+# a (P) -> Unit composable is a Function3, ...). Pin every implementer of every
+# kotlin.jvm.functions.Function* interface in one rule; the Lambda-subclass rule covers
+# plain Kotlin lambdas and the compose-internal rule covers the ComposableLambda
+# machinery invoked during composition. A plain -keep (no allowoptimization) pins a
 # class, and the horizontal merger refuses pinned classes.
 -keep class ** extends kotlin.jvm.internal.Lambda { *; }
--keep class ** implements kotlin.jvm.functions.Function3 { *; }
+-keep class ** implements kotlin.jvm.functions.Function* { *; }
 -keep class androidx.compose.runtime.internal.** { *; }
 # Native code resolves bridge classes, fields and callbacks by their original JNI names/signatures.
 # Keep private members too; they are entry points that are invisible to R8's Java call graph.
