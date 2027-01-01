@@ -1163,6 +1163,68 @@ class PlayerViewModel(
     }
   }
 
+  fun setEqualizerEnabled(enabled: Boolean) {
+    equalizerState.value = equalizerState.value.copy(isEnabled = enabled)
+    audioPreferences.equalizerEnabled.set(enabled)
+    applyEqualizerMpvFilters(immediate = true)
+  }
+
+  fun setEqualizerMode(mode: EqualizerMode) {
+    if (equalizerState.value.mode == mode) return
+    equalizerState.value = equalizerState.value.copy(mode = mode)
+    audioPreferences.equalizerMode.set(mode.name)
+    applyEqualizerMpvFilters(immediate = true)
+  }
+
+  fun applyEqualizerPreset(preset: EqualizerPreset) {
+    if (preset == EqualizerPreset.CUSTOM) return
+    equalizerState.value =
+      equalizerState.value.copy(
+        currentPreset = preset,
+        bandGains = preset.gains,
+      )
+    audioPreferences.equalizerBands.set(preset.gains)
+    applyEqualizerMpvFilters(immediate = true)
+  }
+
+  fun setEqualizerBandGain(
+    index: Int,
+    gainDb: Float,
+  ) {
+    val currentGains = equalizerState.value.bandGains.toMutableList()
+    if (index in currentGains.indices && currentGains[index] != gainDb) {
+      currentGains[index] = gainDb.coerceIn(EQ_MIN_DB, EQ_MAX_DB)
+      equalizerState.value =
+        equalizerState.value.copy(
+          currentPreset = EqualizerPreset.matching(currentGains),
+          bandGains = currentGains,
+        )
+      audioPreferences.equalizerBands.set(currentGains)
+      applyEqualizerMpvFilters(immediate = false)
+    }
+  }
+
+  fun setEqualizerTone(
+    x: Int,
+    y: Int,
+  ) {
+    val boundedX = x.coerceIn(-EQ_TONE_STEPS, EQ_TONE_STEPS)
+    val boundedY = y.coerceIn(-EQ_TONE_STEPS, EQ_TONE_STEPS)
+    val current = equalizerState.value
+    if (current.toneX == boundedX && current.toneY == boundedY) return
+    equalizerState.value = current.copy(toneX = boundedX, toneY = boundedY)
+    audioPreferences.equalizerToneX.set(boundedX)
+    audioPreferences.equalizerToneY.set(boundedY)
+    applyEqualizerMpvFilters(immediate = false)
+  }
+
+  fun setEqualizerToneFocused(focused: Boolean) {
+    if (equalizerState.value.toneFocused == focused) return
+    equalizerState.value = equalizerState.value.copy(toneFocused = focused)
+    audioPreferences.equalizerFocused.set(focused)
+    applyEqualizerMpvFilters(immediate = true)
+  }
+
   fun applyEqualizerMpvFilters(immediate: Boolean = false) {
     val state = equalizerState.value
     // Changing MPV "af" filter property during playback causes MPV to recreate audio filter graph.

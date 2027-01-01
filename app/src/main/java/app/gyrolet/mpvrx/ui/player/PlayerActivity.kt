@@ -1753,10 +1753,9 @@ class PlayerActivity :
     lifecycleScope.launch {
       repeatOnLifecycle(Lifecycle.State.STARTED) {
         viewModel.isAudioOnly.collect { isAudioOnly ->
-          !isAudioOnly
           // mpv uses this Surface for OSD even when there is no video track.
-          binding.player.visibility = if (showSurface) View.VISIBLE else View.INVISIBLE
-          if (showSurface) binding.player.clipToOutline = false
+          binding.player.visibility = if (!isAudioOnly) View.VISIBLE else View.INVISIBLE
+          if (!isAudioOnly) binding.player.clipToOutline = false
         }
       }
     }
