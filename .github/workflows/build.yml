@@ -142,6 +142,21 @@ jobs:
           if-no-files-found: ignore
           retention-days: 14
 
+      - name: Verify lambda keep rules took effect
+        shell: bash
+        run: |
+          m=$(find app/build/outputs/mapping -name mapping.txt 2>/dev/null | head -1)
+          # Kept (pinned) classes are never renamed, so they are absent from mapping.txt.
+          # If any compose lambda block class shows up renamed, the -keep pin failed to
+          # match it and R8's horizontal class merging is back on that family — the same
+          # family whose merge produced the startup VerifyError.
+          if grep -qE '^[^ ]*(ComposableSingletons|\$lambda-|\$sourceInformation)' "$m"; then
+            echo "::warning title=Lambda keep rule did not pin all composable lambda classes::Renamed compose lambda classes found in mapping.txt (the -keep pin failed to match them):"
+            grep -E '^[^ ]*(ComposableSingletons|\$lambda-|\$sourceInformation)' "$m" | head -20
+          else
+            echo "No renamed compose lambda classes in mapping.txt — the Function3/Lambda/compose-internal keep rules pinned the family."
+          fi
+
       - name: Publish obfuscated app-class names to the job summary
         shell: bash
         run: |
