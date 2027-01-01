@@ -2594,7 +2594,7 @@
   <string name="playlist_zip_import_failed">Could not add ZIP archive. Select a readable, seekable ZIP containing audio or video files.</string>
   <string name="playlist_zip_read_only">ZIP (read-only)</string>
   <string name="oss_haze_description">Progressive blur for translucent navigation surfaces.</string>
-  <string name="oss_backdrop_description">Compose layer recording for the player's texture-rendering path.</string>
+  <string name="oss_backdrop_description">Compose layer recording used by the player texture-rendering path.</string>
   <string name="oss_telephoto_description">Zoom and pan gestures for the image viewer.</string>
   <string name="oss_androidx_lifecycle_description">Lifecycle-aware state and ViewModel support for Compose screens.</string>
   <string name="oss_python_description">Embedded Python runtime for online media extraction.</string>
