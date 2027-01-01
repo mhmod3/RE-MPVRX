@@ -1,6 +1,5 @@
 package app.gyrolet.mpvrx.ui.liquidglass
 
-import android.os.Build
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.size
 import androidx.compose.material3.MaterialTheme
@@ -12,7 +11,6 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.rememberUpdatedState
-import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -20,7 +18,6 @@ import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.drawscope.scale
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.platform.LocalDensity
@@ -35,17 +32,6 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.util.fastCoerceIn
 import androidx.compose.ui.util.lerp
 import app.gyrolet.mpvrx.ui.theme.AppMotion
-import com.kyant.backdrop.Backdrop
-import com.kyant.backdrop.backdrops.layerBackdrop
-import com.kyant.backdrop.backdrops.rememberBackdrop
-import com.kyant.backdrop.backdrops.rememberCombinedBackdrop
-import com.kyant.backdrop.backdrops.rememberLayerBackdrop
-import com.kyant.backdrop.drawBackdrop
-import com.kyant.backdrop.effects.blur
-import com.kyant.backdrop.effects.lens
-import com.kyant.backdrop.highlight.Highlight
-import com.kyant.backdrop.shadow.InnerShadow
-import com.kyant.backdrop.shadow.Shadow
 import com.kyant.shapes.Capsule
 import kotlinx.coroutines.flow.collectLatest
 
@@ -53,7 +39,6 @@ import kotlinx.coroutines.flow.collectLatest
 fun LiquidToggle(
   selected: () -> Boolean,
   onSelect: (Boolean) -> Unit,
-  backdrop: Backdrop,
   modifier: Modifier = Modifier,
   accentColor: Color = MaterialTheme.colorScheme.primary,
   enabled: Boolean = true,
@@ -126,29 +111,18 @@ fun LiquidToggle(
       }
   }
 
-  val trackBackdrop = rememberLayerBackdrop()
-
   Box(
     modifier.alpha(if (enabled) 1f else 0.38f),
     contentAlignment = Alignment.CenterStart,
   ) {
     Box(
       Modifier
-        .layerBackdrop(trackBackdrop)
         .clip(Capsule())
         .drawBehind {
           val frac = dampedDragAnimation.value
           drawRect(lerp(trackColor, accentColor, frac))
         }.size(64f.dp, 28f.dp),
     )
-
-    val toggleShadow =
-      remember {
-        Shadow(
-          radius = 4f.dp,
-          color = Color.Black.copy(alpha = 0.05f),
-        )
-      }
 
     Box(
       Modifier
@@ -165,51 +139,10 @@ fun LiquidToggle(
           role = Role.Switch
           toggleableState = ToggleableState(selected())
         }.then(if (isInteractive && enabled) dampedDragAnimation.modifier else Modifier)
-        .drawBackdrop(
-          backdrop =
-            rememberCombinedBackdrop(
-              backdrop,
-              rememberBackdrop(trackBackdrop) { drawBackdrop ->
-                val progress = dampedDragAnimation.pressProgress
-                val scaleX = lerp(2f / 3f, 0.75f, progress)
-                val scaleY = lerp(0f, 0.75f, progress)
-                scale(scaleX, scaleY) {
-                  drawBackdrop()
-                }
-              },
-            ),
-          shape = { Capsule() },
-          effects = {
-            val progress = dampedDragAnimation.pressProgress
-            blur(8f.dp.toPx() * (1f - progress))
-            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
-              lens(5f.dp.toPx() * progress, 10f.dp.toPx() * progress, chromaticAberration = true)
-            }
-          },
-          highlight = {
-            val progress = dampedDragAnimation.pressProgress
-            Highlight.Ambient.copy(
-              width = Highlight.Ambient.width / 1.5f,
-              blurRadius = Highlight.Ambient.blurRadius / 1.5f,
-              alpha = progress,
-            )
-          },
-          shadow = { toggleShadow },
-          innerShadow = {
-            val progress = dampedDragAnimation.pressProgress
-            InnerShadow(
-              radius = 4f.dp * progress,
-              alpha = progress,
-            )
-          },
-          layerBlock = {
-            scaleX = dampedDragAnimation.scaleX
-            scaleY = dampedDragAnimation.scaleY
-            val velocity = dampedDragAnimation.velocity / 50f
-            scaleX /= 1f - (velocity * 0.75f).fastCoerceIn(-0.2f, 0.2f)
-            scaleY *= 1f - (velocity * 0.25f).fastCoerceIn(-0.2f, 0.2f)
-          },
-          onDrawSurface = {
+        .outsideShadow(Capsule(), radius = 4f.dp, color = Color.Black.copy(alpha = 0.05f))
+        .drawWithCache {
+          val outline = Capsule().createOutline(size, layoutDirection, this)
+          onDrawBehind {
             val progress = dampedDragAnimation.pressProgress.coerceIn(0f, 1f)
             val selection = dampedDragAnimation.value.coerceIn(0f, 1f)
             val film =
@@ -219,9 +152,16 @@ fun LiquidToggle(
               } else {
                 unselectedFilm
               }
-            drawCapsuleTint(film)
-          },
-        ).size(40f.dp, 24f.dp),
+            drawOutline(outline, film)
+            if (progress > 0f) {
+              drawOutline(
+                outline,
+                Color.White.copy(alpha = 0.35f * progress),
+                style = Stroke(1.dp.toPx()),
+              )
+            }
+          }
+        }.size(40f.dp, 24f.dp),
     )
   }
 }

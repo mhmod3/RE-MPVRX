@@ -24,13 +24,11 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.BlendMode
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.CompositingStrategy
 import androidx.compose.ui.graphics.GraphicsLayerScope
 import androidx.compose.ui.graphics.Shape
-import androidx.compose.ui.graphics.drawOutline
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.isSpecified
 import androidx.compose.ui.semantics.Role
@@ -41,11 +39,6 @@ import androidx.compose.ui.util.lerp
 import app.gyrolet.mpvrx.ui.player.controls.PlayerButtonAlpha
 import app.gyrolet.mpvrx.ui.player.controls.components.LocalPlayerButtonsOpacity
 import app.gyrolet.mpvrx.ui.theme.AppMotion
-import com.kyant.backdrop.Backdrop
-import com.kyant.backdrop.drawBackdrop
-import com.kyant.backdrop.highlight.Highlight
-import com.kyant.backdrop.shadow.InnerShadow
-import com.kyant.backdrop.shadow.Shadow
 import com.kyant.shapes.Capsule
 import kotlin.math.abs
 import kotlin.math.atan2
@@ -63,7 +56,6 @@ import kotlin.math.tanh
 @Composable
 fun LiquidButton(
   onClick: () -> Unit,
-  backdrop: Backdrop?,
   modifier: Modifier = Modifier,
   onLongClick: () -> Unit = {},
   enabled: Boolean = true,
@@ -88,7 +80,7 @@ fun LiquidButton(
   // Read animated state in the layer phase, not composition. The same controller survives
   // SDR/HDR renderer changes, so pressing/dragging a button never changes its interaction model.
   //
-  // Keep the elastic transform inside the control's measured bounds. drawBackdrop owns an
+  // Keep the elastic transform inside the control's measured bounds. The surface layer owns an
   // offscreen layer exactly as large as the composable; scaling that layer above 1f cuts the
   // capsule flat when a pill sits against a constrained player-control boundary. Compress first,
   // then let the dragged axis stretch back toward its resting size so the interaction remains
@@ -118,7 +110,6 @@ fun LiquidButton(
   }
   val glassModifier =
     Modifier.liquidControlBackground(
-      backdrop = backdrop,
       shape = shape,
       surfaceColor = surfaceColor,
       tint = tint,
@@ -188,49 +179,13 @@ fun LiquidButton(
 /** The button's optical surface without any size, focus, or pointer behavior. */
 @Composable
 internal fun Modifier.liquidControlBackground(
-  backdrop: Backdrop?,
   shape: Shape,
   surfaceColor: Color,
   tint: Color = Color.Unspecified,
   transform: (GraphicsLayerScope.() -> Unit)? = null,
 ): Modifier {
-  val settings = rememberLiquidGlassSettings()
-  if (backdrop != null) {
-    val reducedMotion = AppMotion.shouldReduceMotion()
-    val highlight = remember(settings) { settings.highlight(Highlight.Default) }
-    val shadow = remember { Shadow(radius = 6.dp) }
-    val innerShadow = remember { InnerShadow(radius = 2.dp, color = Color.White.copy(alpha = 0.18f)) }
-    return drawBackdrop(
-      backdrop = backdrop,
-      shape = { shape },
-      effects = {
-        liquidGlassEffects(
-          settings,
-          8.dp.toPx(),
-          14.dp.toPx(),
-          24.dp.toPx(),
-          vibrant = true,
-          refractionEnabled = !reducedMotion,
-        )
-      },
-      highlight = { highlight },
-      shadow = { shadow },
-      innerShadow = { innerShadow },
-      layerBlock = transform,
-      onDrawSurface = {
-        val outline = shape.createOutline(size, layoutDirection, this)
-        if (tint.isSpecified) {
-          drawOutline(outline, tint, blendMode = BlendMode.Hue)
-          drawOutline(outline, settings.surfaceColor(tint.copy(alpha = 0.75f)))
-        }
-        if (surfaceColor.isSpecified) {
-          drawOutline(outline, settings.surfaceColor(surfaceColor))
-        }
-      },
-    )
-  }
-
-  // A native video surface cannot be sampled; keep the same frosted fallback as the buttons.
+  // Resting surface: a soft gradient fill with a lit rim, matching the frosted player panels,
+  // so the control keeps its shape without sampling what sits behind it.
   val baseColor =
     when {
       surfaceColor.isSpecified -> surfaceColor
@@ -247,20 +202,14 @@ internal fun Modifier.liquidControlBackground(
   val rim =
     Brush.linearGradient(
       listOf(
-        Color.White.copy(alpha = (0.43f * settings.highlightStrength).coerceIn(0f, 1f)),
-        Color.White.copy(alpha = (0.10f * settings.highlightStrength).coerceIn(0f, 1f)),
-        baseColor.copy(alpha = (0.30f * settings.highlightStrength).coerceIn(0f, 1f)),
+        Color.White.copy(alpha = 0.43f),
+        Color.White.copy(alpha = 0.10f),
+        baseColor.copy(alpha = 0.30f),
       ),
     )
   return (if (transform == null) this else graphicsLayer(transform))
     .outsideShadow(shape, radius = 6.dp)
     .clip(shape)
     .background(fill, shape)
-    .then(
-      if (settings.highlightWidth > 0f) {
-        Modifier.border(1.dp * settings.highlightWidth, rim, shape)
-      } else {
-        Modifier
-      },
-    )
+    .border(1.dp, rim, shape)
 }

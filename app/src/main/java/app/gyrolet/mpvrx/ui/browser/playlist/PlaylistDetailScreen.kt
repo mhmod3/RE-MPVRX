@@ -84,7 +84,6 @@ import app.gyrolet.mpvrx.preferences.MediaLayoutMode
 import app.gyrolet.mpvrx.preferences.PlaylistSortType
 import app.gyrolet.mpvrx.preferences.SortOrder
 import app.gyrolet.mpvrx.preferences.preference.collectAsState
-import app.gyrolet.mpvrx.presentation.components.captureLiquidGlassBackdrop
 import app.gyrolet.mpvrx.presentation.components.pullrefresh.PullRefreshBox
 import app.gyrolet.mpvrx.repository.NetworkProbeResult
 import app.gyrolet.mpvrx.ui.browser.LocalNavigationBarHeight
@@ -454,9 +453,6 @@ data class PlaylistDetailScreen(
       }
     }
 
-    val bottomBarBackdrop =
-      app.gyrolet.mpvrx.ui.browser.components
-        .rememberBrowserBottomBarBackdrop()
     val showFloatingBottomBar = selectionManager.isInSelectionMode && !isReorderMode
     val bottomOverlayClearance = LocalNavigationBarHeight.current
     val controlsClearance = if (showFloatingBottomBar) maxOf(NavigationBarState.selectionBarClearance, 80.dp) else 80.dp
@@ -464,10 +460,9 @@ data class PlaylistDetailScreen(
     Box(modifier = Modifier.fillMaxSize()) {
       Scaffold(
         contentWindowInsets = FabPlacement.scaffoldInsets(),
-        modifier = Modifier.fillMaxSize().captureLiquidGlassBackdrop(bottomBarBackdrop),
+        modifier = Modifier.fillMaxSize(),
         containerColor =
-          app.gyrolet.mpvrx.ui.theme
-            .wallpaperAwareBackgroundColor(),
+          MaterialTheme.colorScheme.background,
         topBar = {
           if (isSearching) {
             // Search mode - show search bar
@@ -844,9 +839,7 @@ data class PlaylistDetailScreen(
           stringResource(
             if (allSelectedBookmarked) R.string.audiobook_delete_bookmark else R.string.audiobook_add_bookmark,
           )
-        app.gyrolet.mpvrx.ui.browser.components.BrowserBottomBar(
-          backdrop = bottomBarBackdrop,
-          isSelectionMode = true,
+        app.gyrolet.mpvrx.ui.browser.components.BrowserBottomBar( isSelectionMode = true,
           onCopyClick = { },
           onMoveClick = { },
           onRenameClick = { },

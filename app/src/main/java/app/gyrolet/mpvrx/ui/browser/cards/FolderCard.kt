@@ -70,7 +70,6 @@ import app.gyrolet.mpvrx.ui.player.controls.components.tvContextMenu
 import app.gyrolet.mpvrx.ui.player.controls.components.tvFocusHighlight
 import app.gyrolet.mpvrx.ui.theme.AppShapeScale
 import app.gyrolet.mpvrx.ui.theme.ConnectedLayout
-import app.gyrolet.mpvrx.ui.theme.onWallpaper
 import app.gyrolet.mpvrx.ui.theme.rememberConnectedShape
 import app.gyrolet.mpvrx.ui.tv.tvFocusMemory
 import kotlinx.coroutines.Dispatchers
@@ -502,7 +501,7 @@ fun FolderCard(
               when {
                 isActive -> MaterialTheme.colorScheme.primary
                 isRecentlyPlayed -> MaterialTheme.colorScheme.tertiary
-                else -> MaterialTheme.colorScheme.onSurface.onWallpaper()
+                else -> MaterialTheme.colorScheme.onSurface
               },
             maxLines = maxLines,
             overflow = TextOverflow.Ellipsis,
@@ -526,7 +525,7 @@ fun FolderCard(
                 folder.videoCount,
               ),
               style = MaterialTheme.typography.labelSmall,
-              color = MaterialTheme.colorScheme.onSurfaceVariant.onWallpaper(),
+              color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
           }
           if (customChipContent != null) {
@@ -621,7 +620,7 @@ fun FolderCard(
                 when {
                   isActive -> MaterialTheme.colorScheme.primary
                   isRecentlyPlayed -> MaterialTheme.colorScheme.tertiary
-                  else -> MaterialTheme.colorScheme.onSurface.onWallpaper()
+                  else -> MaterialTheme.colorScheme.onSurface
                 },
               maxLines = maxLines,
               overflow = TextOverflow.Ellipsis,
@@ -630,7 +629,7 @@ fun FolderCard(
               Text(
                 parentPath,
                 style = MaterialTheme.typography.bodySmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant.onWallpaper(),
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
                 maxLines = maxLines,
                 overflow = TextOverflow.Ellipsis,
               )

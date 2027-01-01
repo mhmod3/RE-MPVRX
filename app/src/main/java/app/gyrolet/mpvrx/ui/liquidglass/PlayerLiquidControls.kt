@@ -20,7 +20,6 @@ import app.gyrolet.mpvrx.ui.icons.Icon
 import app.gyrolet.mpvrx.ui.player.controls.PlayerButtonAlpha
 import app.gyrolet.mpvrx.ui.player.controls.components.playerButtonContentColor
 import app.gyrolet.mpvrx.ui.theme.AppMotion
-import com.kyant.backdrop.Backdrop
 
 object PlayerLiquidTokens {
   val ButtonSize: Dp = 44.dp
@@ -53,7 +52,6 @@ fun LiquidIconButton(
   iconSize: Dp = PlayerLiquidTokens.IconSize,
   spacing: Dp = 8.dp,
   useGlass: Boolean = true,
-  backdrop: Backdrop? = LocalKyantPlayerBackdrop.current,
   active: Boolean? = null,
 ) {
   LiquidPillButton(
@@ -66,7 +64,6 @@ fun LiquidIconButton(
     spacing = spacing,
     horizontalPadding = 0.dp,
     useGlass = useGlass,
-    backdrop = backdrop,
     active = active,
   ) {
     if (active != null) {
@@ -100,7 +97,6 @@ fun LiquidPillButton(
   spacing: Dp = 8.dp,
   horizontalPadding: Dp = 16.dp,
   useGlass: Boolean = true,
-  backdrop: Backdrop? = LocalKyantPlayerBackdrop.current,
   onLongClickLabel: String? = null,
   active: Boolean? = null,
   content: @Composable RowScope.() -> Unit,
@@ -116,7 +112,6 @@ fun LiquidPillButton(
     buttonSize = height,
     spacing = spacing,
     horizontalPadding = horizontalPadding,
-    backdrop = backdrop,
     onLongClickLabel = onLongClickLabel,
     active = active,
     content = content,

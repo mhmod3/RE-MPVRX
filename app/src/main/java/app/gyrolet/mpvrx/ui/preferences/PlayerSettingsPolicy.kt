@@ -13,7 +13,6 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import app.gyrolet.mpvrx.R
 import app.gyrolet.mpvrx.preferences.MpvConfigControlledFeatures
-import app.gyrolet.mpvrx.ui.liquidglass.liquidGlassActive
 import app.gyrolet.mpvrx.ui.utils.LocalCurrentScreen
 
 /** The normal settings screens remain unrestricted. Only the in-player host supplies this context. */
@@ -205,8 +204,6 @@ internal fun isLivePlayerSetting(
     AudioPreferencesScreen -> key in liveAudioSettings
     SubtitlesPreferencesScreen -> key in liveSubtitleSettings
     DecoderPreferencesScreen -> key in liveDecoderSettings
-    LiquidGlassPreferencesScreen ->
-      key !in setOf(R.string.pref_appearance_liquid_glass_title, R.string.pref_liquid_glass_in_hdr_title)
     else -> false
   }
 
@@ -220,9 +217,7 @@ internal fun playerSettingAvailability(modifier: Modifier): PlayerSettingAvailab
   if (key?.let(settingNativeOptions::get)?.any(configOwned::contains) == true) {
     return PlayerSettingAvailability(R.string.player_settings_config_owned)
   }
-  val reason =
-    if (screen == LiquidGlassPreferencesScreen && !liquidGlassActive()) R.string.player_settings_dependency else null
-  return PlayerSettingAvailability(reason)
+  return PlayerSettingAvailability()
 }
 
 @Composable

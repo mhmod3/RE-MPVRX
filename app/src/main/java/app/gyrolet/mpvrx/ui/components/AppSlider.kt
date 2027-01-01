@@ -101,9 +101,7 @@ fun AppSlider(
     onValueChange = updateValue,
     valueRange = valueRange,
     steps = steps,
-    visibilityThreshold = if (steps > 0) span / (steps + 1) / 100f else span / 1000f,
-    backdrop = backdrop,
-    modifier =
+    visibilityThreshold = if (steps > 0) span / (steps + 1) / 100f else span / 1000f, modifier =
       modifier
         .tvSliderKeys(
           value = { sliderState.value },

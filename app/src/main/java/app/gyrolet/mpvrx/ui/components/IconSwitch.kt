@@ -49,9 +49,7 @@ fun IconSwitch(
           onCheckedChange?.invoke(newValue)
           haptics.selection(newValue)
         }
-      },
-      backdrop = backdrop,
-      modifier = modifier,
+      }, modifier = modifier,
       accentColor = LiquidControlColors.accent,
       enabled = enabled,
       isInteractive = onCheckedChange != null,

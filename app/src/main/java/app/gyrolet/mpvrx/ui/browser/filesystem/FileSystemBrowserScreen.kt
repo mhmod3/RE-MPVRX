@@ -52,7 +52,6 @@ import androidx.compose.material3.rememberTooltipState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
-import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -81,7 +80,6 @@ import app.gyrolet.mpvrx.preferences.BrowserPreferences
 import app.gyrolet.mpvrx.preferences.GesturePreferences
 import app.gyrolet.mpvrx.preferences.MediaLayoutMode
 import app.gyrolet.mpvrx.preferences.preference.collectAsState
-import app.gyrolet.mpvrx.presentation.components.captureLiquidGlassBackdrop
 import app.gyrolet.mpvrx.presentation.components.pullrefresh.PullRefreshBox
 import app.gyrolet.mpvrx.ui.browser.cards.FolderCard
 import app.gyrolet.mpvrx.ui.browser.cards.MediaSelectionGridGap
@@ -94,7 +92,6 @@ import app.gyrolet.mpvrx.ui.browser.components.BrowserBottomBar
 import app.gyrolet.mpvrx.ui.browser.components.BrowserTopBar
 import app.gyrolet.mpvrx.ui.browser.components.ExpressiveScrollBar
 import app.gyrolet.mpvrx.ui.browser.components.fastScrollGlyph
-import app.gyrolet.mpvrx.ui.browser.components.rememberBrowserBottomBarBackdrop
 import app.gyrolet.mpvrx.ui.browser.components.rememberSwipePlaybackInfo
 import app.gyrolet.mpvrx.ui.browser.components.rememberVideoSwipeActions
 import app.gyrolet.mpvrx.ui.browser.dialogs.AddToPlaylistDialog
@@ -659,13 +656,11 @@ fun FileSystemBrowserScreen(path: String? = null) {
 
   // Main content
   Box(modifier = Modifier.fillMaxSize()) {
-    val bottomBarBackdrop = rememberBrowserBottomBarBackdrop()
     Scaffold(
       contentWindowInsets = FabPlacement.scaffoldInsets(),
-      modifier = Modifier.captureLiquidGlassBackdrop(bottomBarBackdrop),
+      modifier = Modifier,
       containerColor =
-        app.gyrolet.mpvrx.ui.theme
-          .wallpaperAwareBackgroundColor(),
+        MaterialTheme.colorScheme.background,
       topBar = {
         if (isSearching && !isInSelectionMode) {
           // Search mode - show search bar instead of top bar
@@ -1104,9 +1099,7 @@ fun FileSystemBrowserScreen(path: String? = null) {
         ),
       modifier = Modifier.align(Alignment.BottomCenter),
     ) {
-      BrowserBottomBar(
-        backdrop = bottomBarBackdrop,
-        isSelectionMode = selectionManager.isInSelectionMode,
+      BrowserBottomBar( isSelectionMode = selectionManager.isInSelectionMode,
         onCopyClick = {
           operationType.value = CopyPasteOps.OperationType.Copy
           if (CopyPasteOps.canUseDirectFileOperations()) {

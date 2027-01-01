@@ -102,7 +102,6 @@ import app.gyrolet.mpvrx.ui.player.playerSheetBackdrop
 import app.gyrolet.mpvrx.ui.player.playerSheetMiniPlacement
 import app.gyrolet.mpvrx.ui.theme.AppMotion
 import app.gyrolet.mpvrx.utils.enableEdgeToEdgeCompat
-import app.gyrolet.mpvrx.ui.theme.AppWallpaperHost
 import app.gyrolet.mpvrx.ui.theme.DarkMode
 import app.gyrolet.mpvrx.ui.theme.MpvrxTheme
 import app.gyrolet.mpvrx.ui.theme.rememberThemeTransitionState
@@ -270,41 +269,39 @@ open class MainActivity : AppCompatActivity() {
       }
 
       MpvrxTheme(transitionState = themeTransitionState) {
-        AppWallpaperHost {
-          // Reserve the system button area once for every destination and overlay.
-          // Consuming it here lets nested Scaffolds/sheets avoid adding it twice.
-          Surface(
-            modifier = Modifier.fillMaxSize(),
-            color = Color.Transparent,
-          ) {
-            Navigator()
+        // Reserve the system button area once for every destination and overlay.
+        // Consuming it here lets nested Scaffolds/sheets avoid adding it twice.
+        Surface(
+          modifier = Modifier.fillMaxSize(),
+          color = Color.Transparent,
+        ) {
+          Navigator()
+        }
+        if (showRendererBuildNotice && deviceSupportsVulkan != null) {
+          val acknowledgeNotice = {
+            rendererNoticePreferences.edit().putBoolean(NON_VULKAN_NOTICE_SHOWN, true).apply()
+            showRendererBuildNotice = false
           }
-          if (showRendererBuildNotice && deviceSupportsVulkan != null) {
-            val acknowledgeNotice = {
-              rendererNoticePreferences.edit().putBoolean(NON_VULKAN_NOTICE_SHOWN, true).apply()
-              showRendererBuildNotice = false
-            }
-            AlertDialog(
-              onDismissRequest = acknowledgeNotice,
-              title = { Text(getString(R.string.renderer_build_notice_title)) },
-              text = {
-                Text(
-                  getString(
-                    if (deviceSupportsVulkan == true) {
-                      R.string.renderer_build_notice_supported_device
-                    } else {
-                      R.string.renderer_build_notice_unsupported_device
-                    },
-                  ),
-                )
-              },
-              confirmButton = {
-                TextButton(onClick = acknowledgeNotice) {
-                  Text(getString(R.string.generic_ok))
-                }
-              },
-            )
-          }
+          AlertDialog(
+            onDismissRequest = acknowledgeNotice,
+            title = { Text(getString(R.string.renderer_build_notice_title)) },
+            text = {
+              Text(
+                getString(
+                  if (deviceSupportsVulkan == true) {
+                    R.string.renderer_build_notice_supported_device
+                  } else {
+                    R.string.renderer_build_notice_unsupported_device
+                  },
+                ),
+              )
+            },
+            confirmButton = {
+              TextButton(onClick = acknowledgeNotice) {
+                Text(getString(R.string.generic_ok))
+              }
+            },
+          )
         }
       }
     }
@@ -379,7 +376,7 @@ open class MainActivity : AppCompatActivity() {
   private fun applyEdgeToEdge(isDarkMode: Boolean) {
     if (appliedEdgeToEdgeDarkMode == isDarkMode) return
 
-    // Fully transparent so the wallpaper is visible behind the status/navigation bars.
+    // Fully transparent so the app background shows behind the status/navigation bars.
     enableEdgeToEdgeCompat(isDarkMode)
     if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
       // Keep the three-button navigation bar transparent so the app background

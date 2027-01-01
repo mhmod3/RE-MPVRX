@@ -79,9 +79,7 @@ import app.gyrolet.mpvrx.ui.icons.Icons
 import app.gyrolet.mpvrx.ui.player.controls.components.tvFocusHighlight
 import app.gyrolet.mpvrx.ui.theme.AppMotion
 import app.gyrolet.mpvrx.ui.theme.DarkMode
-import app.gyrolet.mpvrx.ui.theme.LocalAppWallpaperActive
 import app.gyrolet.mpvrx.ui.theme.LocalThemeTransitionState
-import app.gyrolet.mpvrx.ui.theme.onWallpaper
 import app.gyrolet.mpvrx.ui.utils.rememberAppHaptics
 import kotlinx.coroutines.launch
 import org.koin.compose.koinInject
@@ -96,7 +94,6 @@ internal val BrowserHeaderShape =
 @Composable
 internal fun browserHeaderColor(): Color =
   when {
-    LocalAppWallpaperActive.current -> Color.Transparent
     MaterialTheme.colorScheme.background == Color.Black -> Color.Black
     else -> MaterialTheme.colorScheme.surfaceContainer
   }
@@ -106,9 +103,9 @@ internal fun browserHeaderColor(): Color =
 internal fun browserTopBarColors(containerColor: Color = browserHeaderColor()): TopAppBarColors =
   TopAppBarDefaults.topAppBarColors(
     containerColor = containerColor,
-    titleContentColor = MaterialTheme.colorScheme.onSurface.onWallpaper(),
-    navigationIconContentColor = MaterialTheme.colorScheme.onSurface.onWallpaper(),
-    actionIconContentColor = MaterialTheme.colorScheme.onSurfaceVariant.onWallpaper(),
+    titleContentColor = MaterialTheme.colorScheme.onSurface,
+    navigationIconContentColor = MaterialTheme.colorScheme.onSurface,
+    actionIconContentColor = MaterialTheme.colorScheme.onSurfaceVariant,
   )
 
 private fun Modifier.browserTopBarFocus(enabled: Boolean = true): Modifier =
@@ -152,7 +149,7 @@ fun BrowserTopBarActionButton(
   contentDescription: String?,
   onClick: () -> Unit,
   modifier: Modifier = Modifier,
-  tint: Color = MaterialTheme.colorScheme.secondary.onWallpaper(),
+  tint: Color = MaterialTheme.colorScheme.secondary,
 ) {
   IconButton(
     onClick = onClick,
@@ -420,7 +417,7 @@ private fun NormalTopBar(
                 } else {
                   MaterialTheme.typography.headlineMediumEmphasized.copy(fontWeight = FontWeight.ExtraBold)
                 },
-              color = MaterialTheme.colorScheme.primary.onWallpaper(),
+              color = MaterialTheme.colorScheme.primary,
               maxLines = 1,
               overflow = TextOverflow.Ellipsis,
             )
@@ -449,7 +446,7 @@ private fun NormalTopBar(
             Icons.RoundedFilled.ArrowBack,
             contentDescription = stringResource(R.string.back),
             modifier = Modifier.size(24.dp),
-            tint = MaterialTheme.colorScheme.secondary.onWallpaper(),
+            tint = MaterialTheme.colorScheme.secondary,
           )
         }
       }
@@ -468,7 +465,7 @@ private fun NormalTopBar(
                 app.gyrolet.mpvrx.R.string.settings_search_title,
               ),
             modifier = Modifier.size(24.dp),
-            tint = MaterialTheme.colorScheme.secondary.onWallpaper(),
+            tint = MaterialTheme.colorScheme.secondary,
           )
         }
       }
@@ -482,7 +479,7 @@ private fun NormalTopBar(
             Icons.RoundedFilled.SortByAlpha,
             contentDescription = stringResource(R.string.sort),
             modifier = Modifier.size(24.dp),
-            tint = MaterialTheme.colorScheme.secondary.onWallpaper(),
+            tint = MaterialTheme.colorScheme.secondary,
           )
         }
       }
@@ -498,7 +495,7 @@ private fun NormalTopBar(
               androidx.compose.ui.res
                 .stringResource(app.gyrolet.mpvrx.R.string.ui_settings),
             modifier = Modifier.size(24.dp),
-            tint = MaterialTheme.colorScheme.secondary.onWallpaper(),
+            tint = MaterialTheme.colorScheme.secondary,
           )
         }
       }
@@ -534,7 +531,6 @@ private fun SelectionTopBar(
   additionalActions: @Composable RowScope.() -> Unit = { },
 ) {
   var showDropdown by remember { mutableStateOf(false) }
-  val wallpaperActive = LocalAppWallpaperActive.current
   val haptics = rememberAppHaptics()
   val reducedMotion = AppMotion.shouldReduceMotion()
   val selectionDropdownShape = RoundedCornerShape(16.dp)
@@ -550,10 +546,10 @@ private fun SelectionTopBar(
             Modifier
               .clip(selectionDropdownShape)
               .background(
-                MaterialTheme.colorScheme.surfaceContainerHigh.copy(alpha = if (wallpaperActive) 0.78f else 1f),
+                MaterialTheme.colorScheme.surfaceContainerHigh,
               ).border(
                 1.dp,
-                MaterialTheme.colorScheme.outlineVariant.copy(alpha = if (wallpaperActive) 0.5f else 0.35f),
+                MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.35f),
                 selectionDropdownShape,
               ).tvFocusHighlight(selectionDropdownShape, focusedScale = 1.02f)
               .clickable { showDropdown = true }
@@ -585,7 +581,7 @@ private fun SelectionTopBar(
               Text(
                 stringResource(R.string.selected_items, count, totalCount),
                 style = MaterialTheme.typography.titleMedium,
-                color = MaterialTheme.colorScheme.primary.onWallpaper(),
+                color = MaterialTheme.colorScheme.primary,
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
               )
@@ -595,7 +591,7 @@ private fun SelectionTopBar(
             Icons.RoundedFilled.ArrowDropDown,
             contentDescription = stringResource(R.string.selection_options),
             modifier = Modifier.size(24.dp),
-            tint = MaterialTheme.colorScheme.primary.onWallpaper(),
+            tint = MaterialTheme.colorScheme.primary,
           )
         }
         DropdownMenu(
@@ -657,7 +653,7 @@ private fun SelectionTopBar(
             Icons.RoundedFilled.Restore,
             contentDescription = stringResource(R.string.secure_folder_restore),
             modifier = Modifier.size(24.dp),
-            tint = MaterialTheme.colorScheme.secondary.onWallpaper(),
+            tint = MaterialTheme.colorScheme.secondary,
           )
         }
       }
@@ -673,7 +669,7 @@ private fun SelectionTopBar(
               androidx.compose.ui.res
                 .stringResource(app.gyrolet.mpvrx.R.string.ui_play),
             modifier = Modifier.size(28.dp),
-            tint = MaterialTheme.colorScheme.primary.onWallpaper(),
+            tint = MaterialTheme.colorScheme.primary,
           )
         }
       }
@@ -712,7 +708,7 @@ private fun SelectionTopBar(
             modifier = Modifier.size(24.dp),
             tint =
               if (infoEnabled) {
-                MaterialTheme.colorScheme.secondary.onWallpaper()
+                MaterialTheme.colorScheme.secondary
               } else {
                 MaterialTheme.colorScheme.onSurface.copy(alpha = 0.38f)
               },
@@ -730,7 +726,7 @@ private fun SelectionTopBar(
             Icons.RoundedFilled.Share,
             contentDescription = stringResource(R.string.generic_share),
             modifier = Modifier.size(24.dp),
-            tint = MaterialTheme.colorScheme.secondary.onWallpaper(),
+            tint = MaterialTheme.colorScheme.secondary,
           )
         }
       }
@@ -745,7 +741,7 @@ private fun SelectionTopBar(
             Icons.RoundedFilled.Lock,
             contentDescription = stringResource(R.string.secure_folder_move_to),
             modifier = Modifier.size(24.dp),
-            tint = MaterialTheme.colorScheme.secondary.onWallpaper(),
+            tint = MaterialTheme.colorScheme.secondary,
           )
         }
       }
@@ -760,7 +756,7 @@ private fun SelectionTopBar(
             Icons.RoundedFilled.Block,
             contentDescription = stringResource(R.string.pref_folders_blacklist),
             modifier = Modifier.size(24.dp),
-            tint = MaterialTheme.colorScheme.secondary.onWallpaper(),
+            tint = MaterialTheme.colorScheme.secondary,
           )
         }
       }

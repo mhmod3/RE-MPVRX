@@ -14,23 +14,9 @@ import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.unit.dp
-import app.gyrolet.mpvrx.ui.theme.AppMotion
-import com.kyant.backdrop.Backdrop
-import com.kyant.backdrop.drawBackdrop
-import com.kyant.backdrop.highlight.Highlight
-import com.kyant.backdrop.shadow.InnerShadow
-import com.kyant.backdrop.shadow.Shadow
 
-/** Surface treatment is independent of whether the renderer exposes a sampleable video layer. */
+/** Surface treatment: translucent panel material, independent of the video renderer. */
 internal val LocalPlayerGlassSurfaceActive = staticCompositionLocalOf { false }
-
-/**
- * Keep the panel material enabled when native HDR prevents live video sampling, while still
- * honouring the per-player Liquid Glass toggles via [LocalLiquidGlassPlayerKind].
- */
-@Composable
-internal fun playerGlassSurfaceEnabled(): Boolean =
-  liquidGlassMasterAndKindEnabled(LocalLiquidGlassPlayerKind.current)
 
 @Composable
 internal fun playerGlassContainerColor(
@@ -39,76 +25,35 @@ internal fun playerGlassContainerColor(
   frosted: Boolean = LocalPlayerGlassSurfaceActive.current,
 ): Color = if (frosted) color.copy(alpha = color.alpha * (if (selected) 0.65f else 0.35f)) else color
 
-/** Shared material for player sheets and movable panels; one optical layer per container. */
+/**
+ * Shared material for player sheets and movable panels: a translucent gradient fill with a lit
+ * top rim, so rows stacked inside one container still read against the video behind them.
+ */
 @Composable
 internal fun Modifier.playerGlassSurface(
-  backdrop: Backdrop?,
   shape: Shape,
   containerColor: Color,
   enabled: Boolean = true,
 ): Modifier {
   if (!enabled) return this
-  val settings = rememberLiquidGlassSettings()
-  val reducedMotion = AppMotion.shouldReduceMotion()
   val tint =
-    remember(containerColor, settings.opacity) {
+    remember(containerColor) {
       // Preserve the player's original 80% frosted backing. Rows inside it provide lighter
       // 35% / 65% resting / selected surfaces, rather than opaque cards hiding the video.
       Brush.verticalGradient(
-        0f to settings.surfaceColor(containerColor.copy(alpha = containerColor.alpha.coerceAtMost(0.86f))),
-        0.25f to settings.surfaceColor(containerColor.copy(alpha = containerColor.alpha.coerceAtMost(0.80f))),
-        1f to settings.surfaceColor(containerColor.copy(alpha = containerColor.alpha.coerceAtMost(0.80f))),
+        0f to containerColor.copy(alpha = containerColor.alpha.coerceAtMost(0.86f)),
+        0.25f to containerColor.copy(alpha = containerColor.alpha.coerceAtMost(0.80f)),
+        1f to containerColor.copy(alpha = containerColor.alpha.coerceAtMost(0.80f)),
       )
     }
-  // SurfaceView (HDR without the "liquid glass in HDR" opt-in) is composed by Android outside the
-  // Compose scene. Keep HDR untouched and show it through the same translucent backing; do not
-  // sample stale frames or fake a blur.
-  if (backdrop == null) {
-    return background(tint, shape).then(
-      if (settings.highlightWidth > 0f && settings.highlightStrength > 0f) {
-        Modifier.border(
-          1.dp * settings.highlightWidth,
-          Brush.verticalGradient(
-            listOf(
-              Color.White.copy(alpha = (0.18f * settings.highlightStrength).coerceIn(0f, 1f)),
-              Color.White.copy(alpha = (0.04f * settings.highlightStrength).coerceIn(0f, 1f)),
-            ),
-          ),
-          shape,
-        )
-      } else {
-        Modifier
-      },
-    )
-  }
-  val rememberedHighlight =
-    remember(settings, reducedMotion) {
-      settings.highlight(Highlight.Ambient.copy(alpha = if (reducedMotion) 0.15f else 0.30f))
-    }
-  val rememberedShadow =
+  val rim =
     remember {
-      Shadow(radius = 16.dp, color = Color.Black.copy(alpha = 0.25f))
-    }
-  val rememberedInnerShadow =
-    remember {
-      InnerShadow(radius = 2.dp, color = Color.White.copy(alpha = 0.12f))
-    }
-  return drawBackdrop(
-    backdrop = backdrop,
-    shape = { shape },
-    effects = {
-      liquidGlassEffects(
-        settings,
-        blurRadius = 12.dp.toPx(),
-        refractionHeight = 12.dp.toPx(),
-        refractionAmount = 20.dp.toPx(),
-        vibrant = true,
-        refractionEnabled = !reducedMotion,
+      Brush.verticalGradient(
+        listOf(
+          Color.White.copy(alpha = 0.18f),
+          Color.White.copy(alpha = 0.04f),
+        ),
       )
-    },
-    highlight = { rememberedHighlight },
-    shadow = { rememberedShadow },
-    innerShadow = { rememberedInnerShadow },
-    onDrawSurface = { drawShapeTint(shape, tint) },
-  )
+    }
+  return this.then(Modifier.background(tint, shape).border(1.dp, rim, shape))
 }

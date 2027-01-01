@@ -10,9 +10,6 @@ import androidx.compose.animation.EnterTransition
 import androidx.compose.animation.ExitTransition
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.tween
-import androidx.compose.animation.fadeIn
-import androidx.compose.animation.fadeOut
-import androidx.compose.animation.slideInHorizontally
 import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
@@ -32,7 +29,6 @@ import androidx.compose.runtime.setValue
 import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clipToBounds
-import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.layout.boundsInWindow
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.layout.onGloballyPositioned
@@ -55,16 +51,12 @@ import app.gyrolet.mpvrx.presentation.crash.UiDiagnostics
 import app.gyrolet.mpvrx.ui.browser.LocalNavigationBarHeight
 import app.gyrolet.mpvrx.ui.browser.NavigationBarState
 import app.gyrolet.mpvrx.ui.player.BackAnimationStyle
-import app.gyrolet.mpvrx.ui.player.PlayerSheetTransitions
 import app.gyrolet.mpvrx.ui.preferences.ScrollableSettingsScreen
 import app.gyrolet.mpvrx.ui.theme.AppMotion
-import app.gyrolet.mpvrx.ui.theme.LocalAppWallpaperActive
-import app.gyrolet.mpvrx.ui.theme.wallpaperAwareBackgroundColor
 import app.gyrolet.mpvrx.ui.tv.TvEdgeToEdgeScreen
 import app.gyrolet.mpvrx.ui.tv.TvScreenFocusHost
 import kotlinx.coroutines.delay
 import org.koin.compose.koinInject
-import kotlin.math.roundToInt
 
 internal val LocalCurrentScreen = staticCompositionLocalOf<Screen?> { null }
 
@@ -85,10 +77,9 @@ internal fun ScreenNavDisplay(
   modifier: Modifier = Modifier,
   opaqueBackground: Boolean = false,
   /**
-   * Entries at or above this screen in the stack draw an opaque surface; entries below it keep the
-   * wallpaper-aware one. Decided once per entry, so pushing/popping the screen never flips the
-   * colour of an entry that is already on screen (which used to hard-cut the wallpaper to a solid
-   * colour for one frame before the slide started).
+   * Entries at or above this screen in the stack are marked opaque roots: the transition slides
+   * them instead of fading through. Decided once per entry, so pushing/popping the screen never
+   * flips the animation of an entry that is already on screen.
    */
   opaqueFrom: Screen? = null,
   /**
@@ -121,18 +112,11 @@ internal fun ScreenNavDisplay(
   val hostBounds = remember { WindowBounds() }
   val pushedEntries = remember { PushedEntries() }
   pushedEntries.observe(backStack.toList())
-  val wallpaperActive = LocalAppWallpaperActive.current
-  val wallpaperSeeThrough = wallpaperActive && !opaqueBackground
-  // Peek shows both pages, so give them the same wallpaper backing instead of fading through.
-  val backsMovingPages = wallpaperSeeThrough && !reduceMotion && style == BackAnimationStyle.Peek
-  val wallpaperNeedsFadeThrough = wallpaperSeeThrough && !backsMovingPages
   val surfaceBackground = MaterialTheme.colorScheme.background
 
-  // Screens at/above [opaqueFrom] (Preferences, Appearance, Wallpaper editor...) draw an opaque
-  // surface. Between two such screens the fade-through used for wallpaper mode fades one opaque
-  // surface out before the next fades in, which exposes the full app wallpaper for a few frames
-  // (the flicker seen when going back from the wallpaper editor). So when both ends of a
-  // transition are opaque we use the normal overlapping transition on a solid host background.
+  // Screens at/above [opaqueFrom] (Preferences, Appearance...) cover the browser completely.
+  // When both ends of a transition are opaque we use the normal overlapping transition on a
+  // solid host background instead of the transparent-slide variants.
   val opaqueFromIndex = opaqueFrom?.let { backStack.indexOf(it) } ?: -1
   val topOpaque = opaqueBackground || (opaqueFromIndex >= 0 && backStack.lastIndex >= opaqueFromIndex)
   // What the top of the stack was before the current transition began; only catches up once the
@@ -145,10 +129,6 @@ internal fun ScreenNavDisplay(
       settledTopOpaque = topOpaque
     }
   }
-  val solidHost = opaqueBackground || (topOpaque && settledTopOpaque)
-  val backgroundColor by rememberUpdatedState(
-    if (solidHost) surfaceBackground else wallpaperAwareBackgroundColor(),
-  )
 
   /** True when the screen being navigated to, and the one being left, are both opaque. */
   fun opaqueToOpaque(targetIndex: Int): Boolean =
@@ -159,7 +139,6 @@ internal fun ScreenNavDisplay(
   fun backTransition(
     @NavigationEvent.SwipeEdge edge: Int,
     gesture: Boolean,
-    seeThrough: Boolean,
     leavingOpaqueRoot: Boolean,
   ): ContentTransform {
     // Peek always slides the leaving page toward the layout's trailing edge, whichever side was
@@ -176,7 +155,6 @@ internal fun ScreenNavDisplay(
         purePeekBack(exitDirection, speed, gesture, peekTravelPx)
       slidesPages && leavingOpaqueRoot ->
         backNavigationTransition(BackAnimationStyle.Peek, exitDirection, speed, gesture, peekTravelPx)
-      seeThrough -> fadeThroughTransition(forward = false, speed, direction = exitDirection, slide = slidesPages)
       reduceMotion -> softFadeTransition(speed)
       else -> backNavigationTransition(style, exitDirection, speed, gesture, peekTravelPx)
     }
@@ -187,30 +165,19 @@ internal fun ScreenNavDisplay(
     modifier =
       modifier
         .clipToBounds()
-        .background(backgroundColor)
+        .background(surfaceBackground)
         .onGloballyPositioned { hostBounds.rect = it.boundsInWindow() },
     onBack = onBack,
     sizeTransform = null,
     transitionSpec = {
       // Opening a screen, or a back gesture that was cancelled: no gesture is being finished.
       if (initialState.key != targetState.key) backGesture.forget()
-      // Push: the new screen is already the top of the stack. It must sit strictly above
-      // [opaqueFrom], otherwise the screen being left is the transparent one.
-      val bothOpaque = opaqueToOpaque(backStack.lastIndex) && backStack.lastIndex > opaqueFromIndex
       when {
         purePeekSlide && style == BackAnimationStyle.Peek && !reduceMotion ->
           purePeekForward(direction, speed)
-        // Settings is an opaque cover over the browser, so the page underneath can stay in place
-        // instead of fading through, even when it is transparent for wallpaper.
+        // Settings is an opaque cover over the browser, so the page underneath can stay in place.
         slidesPages && targetState.isOpaqueRoot ->
           forwardNavigationTransition(BackAnimationStyle.Peek, direction = 1, speed)
-        wallpaperNeedsFadeThrough && !bothOpaque ->
-          fadeThroughTransition(
-            forward = true,
-            speed,
-            direction,
-            slide = slidesPages,
-          )
         reduceMotion -> softFadeTransition(speed)
         else -> forwardNavigationTransition(style, direction, speed)
       }
@@ -225,27 +192,18 @@ internal fun ScreenNavDisplay(
         backTransition(
           edge = held?.edge ?: NavigationEvent.EDGE_NONE,
           gesture = false,
-          // On a committed pop the stack has already lost the screen being left.
-          seeThrough = held?.seeThrough ?: (wallpaperNeedsFadeThrough && !opaqueToOpaque(backStack.lastIndex)),
           leavingOpaqueRoot = initialState.isOpaqueRoot,
         )
       }
     },
     predictivePopTransitionSpec = { edge ->
       // Predictive back: the pop has not been committed yet, so the destination is one below the top.
-      val seeThrough = wallpaperNeedsFadeThrough && !opaqueToOpaque(backStack.lastIndex - 1)
-      backGesture.record(initialState.key, targetState.key, edge, seeThrough, false)
-      backTransition(edge, gesture = true, seeThrough, leavingOpaqueRoot = initialState.isOpaqueRoot)
+      backGesture.record(initialState.key, targetState.key, edge, false)
+      backTransition(edge, gesture = true, leavingOpaqueRoot = initialState.isOpaqueRoot)
     },
     entryProvider = { route ->
       NavEntry(route, metadata = if (route == opaqueFrom) mapOf(OPAQUE_ROOT_KEY to true) else emptyMap()) {
-        val entryOpaque =
-          remember(route) {
-            opaqueBackground ||
-              (opaqueFrom != null && backStack.indexOf(opaqueFrom).let { it >= 0 && it <= backStack.indexOf(route) })
-          }
-        val entryColor =
-          if (entryOpaque) MaterialTheme.colorScheme.background else wallpaperAwareBackgroundColor()
+        val entryColor = MaterialTheme.colorScheme.background
         // Inset-aware lists reserve clearance in their scroll content so the page can continue
         // behind the floating mini-player instead of exposing an empty host-background strip.
         val scrollHandlesOverlay =
@@ -272,29 +230,6 @@ internal fun ScreenNavDisplay(
           }
         }
         val previewed = backPreview.previewed
-        // A held back gesture defers the pop: both pages keep their enter/exit states and the
-        // gesture's target is exposed as pendingTargetState from the gesture's first composition.
-        // [previewed] is only published by the effect above, one frame later; that first frame drew
-        // the leaving page without its backing, so the page beneath flashed through it.
-        val backGestureHeld = enterExit.pendingTargetState != null
-        val transitionInProgress =
-          previewed != null ||
-            backGestureHeld ||
-            enterExit.isRunning ||
-            enterExit.currentState != enterExit.targetState
-        // A see-through entry lets the page beneath show through its transparent background for
-        // the whole transition, not only where the leaving page has moved away: the previous
-        // page flashes through it (worst on the first frame of a Back preview). Back every
-        // transitioning see-through entry with the wallpaper, for every back style; fading it
-        // out with the page keeps fade-through transitions unchanged.
-        val wallpaperBacking =
-          if (wallpaperSeeThrough && !entryOpaque && transitionInProgress) {
-            Modifier.drawBehind {
-              PlayerSheetTransitions.drawAppWallpaper(this, view, surfaceBackground, hostBounds.rect.topLeft)
-            }
-          } else {
-            Modifier
-          }
         // An entering page is composed before NavDisplay applies its enter transform (offset /
         // alpha) to it, drawing one frame at identity over the page beneath (the entering page
         // flashing in on top). Hold still-entering pages transparent through that first frame;
@@ -319,8 +254,7 @@ internal fun ScreenNavDisplay(
                     enterExit.pendingTargetState == EnterExitState.PostExit
                 )
             )
-        val liftsOff =
-          leaving && !reduceMotion && style == BackAnimationStyle.Expressive && (entryOpaque || !wallpaperActive)
+        val liftsOff = leaving && !reduceMotion && style == BackAnimationStyle.Expressive
         val cardFraction by animateFloatAsState(
           targetValue = if (liftsOff) 1f else 0f,
           animationSpec = tween(if (liftsOff) 90 else 240),
@@ -351,7 +285,7 @@ internal fun ScreenNavDisplay(
                 fallbackRadiusPx = cardRadiusPx,
                 elevationPx = cardElevationPx,
                 matchDisplayCorners = style == BackAnimationStyle.Expressive,
-              ).then(wallpaperBacking),
+              ),
             color = androidx.compose.ui.graphics.Color.Transparent,
             contentColor = androidx.compose.material3.contentColorFor(entryColor),
           ) {
@@ -378,28 +312,4 @@ internal fun ScreenNavDisplay(
       }
     },
   )
-}
-
-/** Transparent screens must not overlap: the old one is gone before the new one appears. */
-private fun fadeThroughTransition(
-  forward: Boolean,
-  speed: Float,
-  direction: Int,
-  slide: Boolean,
-): ContentTransform {
-  val duration = navigationDurationMillis(speed)
-  val exitDuration = (duration * 0.30f).roundToInt().coerceAtLeast(1)
-  val enterDuration = (duration - exitDuration).coerceAtLeast(1)
-  val enterSpec =
-    tween<Float>(durationMillis = enterDuration, delayMillis = exitDuration, easing = NavigationEnterEasing)
-  val enter = fadeIn(enterSpec)
-  val exit = fadeOut(tween(durationMillis = exitDuration, easing = NavigationExitEasing))
-  if (!slide) return enter togetherWith exit
-  val sign = if (forward) direction else -direction
-  return (
-    enter +
-      slideInHorizontally(
-        tween(durationMillis = enterDuration, delayMillis = exitDuration, easing = NavigationEnterEasing),
-      ) { fullWidth -> fullWidth * sign / 16 }
-  ) togetherWith exit
 }

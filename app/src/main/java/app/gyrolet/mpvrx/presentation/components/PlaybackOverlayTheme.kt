@@ -182,9 +182,7 @@ internal fun PlaybackOverlay(
         // null backdrop, in which case the shared surface uses a translucent tint.
         val material =
           if (glass) {
-            Modifier.playerGlassSurface(
-              backdrop = LocalKyantPlayerBackdrop.current,
-              shape = RoundedCornerShape(24.dp),
+            Modifier.playerGlassSurface( shape = RoundedCornerShape(24.dp),
               containerColor = MaterialTheme.colorScheme.surface,
             ).padding(horizontal = 10.dp, vertical = 6.dp)
           } else Modifier

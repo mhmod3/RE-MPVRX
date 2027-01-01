@@ -161,9 +161,7 @@ import app.gyrolet.mpvrx.ui.theme.AppConnectedShapeTokens
 import app.gyrolet.mpvrx.ui.theme.AppMotion
 import app.gyrolet.mpvrx.ui.theme.AppShapeScale
 import app.gyrolet.mpvrx.ui.theme.ConnectedLayout
-import app.gyrolet.mpvrx.ui.theme.onWallpaper
 import app.gyrolet.mpvrx.ui.theme.rememberConnectedShape
-import app.gyrolet.mpvrx.ui.theme.wallpaperAwareBackgroundColor
 import app.gyrolet.mpvrx.ui.utils.LocalBackStack
 import app.gyrolet.mpvrx.ui.utils.navigateTo
 import app.gyrolet.mpvrx.ui.utils.rememberAppHaptics
@@ -339,7 +337,7 @@ object ProfileScreen : Screen {
     }
 
     Scaffold(
-      containerColor = wallpaperAwareBackgroundColor(),
+      containerColor = MaterialTheme.colorScheme.background,
       topBar = {
         BrowserTopBar(
           title = stringResource(R.string.ui_profile),
@@ -389,7 +387,7 @@ object ProfileScreen : Screen {
                   Text(
                     text = profileName.ifBlank { stringResource(R.string.ui_profile) },
                     style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold),
-                    color = MaterialTheme.colorScheme.onSurface.onWallpaper(),
+                    color = MaterialTheme.colorScheme.onSurface,
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis,
                   )
@@ -399,7 +397,7 @@ object ProfileScreen : Screen {
                   text = stringResource(R.string.ui_profile),
                   style = MaterialTheme.typography.headlineMedium,
                   fontWeight = FontWeight.ExtraBold,
-                  color = MaterialTheme.colorScheme.primary.onWallpaper(),
+                  color = MaterialTheme.colorScheme.primary,
                   modifier = Modifier.padding(start = 8.dp),
                 )
               }

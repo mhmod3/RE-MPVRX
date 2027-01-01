@@ -40,7 +40,6 @@ import app.gyrolet.mpvrx.ui.theme.AppTheme
 @Composable
 fun ThemePicker(
   currentTheme: AppTheme,
-  wallpaperThemeActive: Boolean,
   isDarkMode: Boolean,
   amoledMode: Boolean,
   onThemeSelected: (AppTheme, Offset) -> Unit,
@@ -74,7 +73,7 @@ fun ThemePicker(
       horizontalArrangement = Arrangement.spacedBy(4.dp),
     ) {
       items(AppTheme.entries, key = { it.name }, contentType = { "theme" }) { theme ->
-        val isSelected = !wallpaperThemeActive && theme == currentTheme
+        val isSelected = theme == currentTheme
         ThemePreviewCard(
           label = stringResource(theme.titleRes),
           colorScheme =

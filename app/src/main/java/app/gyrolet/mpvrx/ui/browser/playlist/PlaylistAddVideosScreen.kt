@@ -277,8 +277,7 @@ data class PlaylistAddVideosScreen(
 
     Scaffold(
       containerColor =
-        app.gyrolet.mpvrx.ui.theme
-          .wallpaperAwareBackgroundColor(),
+        MaterialTheme.colorScheme.background,
       topBar = {
         if (onLocalVideoStep) {
           BrowserTopBar(

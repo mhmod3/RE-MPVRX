@@ -271,7 +271,7 @@ private fun slideBackOut(
   exitDirection * distance
 }
 
-/** The pop spec looks up the preview's swipe edge, transparency, and music-sheet ownership. */
+/** The pop spec looks up the preview's swipe edge and music-sheet ownership. */
 internal class BackGestureMemory {
   private var from: Any? = null
   private var to: Any? = null
@@ -279,9 +279,6 @@ internal class BackGestureMemory {
   @NavigationEvent.SwipeEdge
   var edge = NavigationEvent.EDGE_NONE
     private set
-  var seeThrough = false
-    private set
-
   /** A Back that the music sheet owns: nothing beneath it is previewed. */
   var suppressed = false
     private set
@@ -290,13 +287,11 @@ internal class BackGestureMemory {
     from: Any,
     to: Any,
     @NavigationEvent.SwipeEdge edge: Int,
-    seeThrough: Boolean,
     suppressed: Boolean,
   ) {
     this.from = from
     this.to = to
     this.edge = edge
-    this.seeThrough = seeThrough
     this.suppressed = suppressed
   }
 

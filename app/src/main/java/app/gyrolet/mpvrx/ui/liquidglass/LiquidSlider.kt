@@ -1,4 +1,4 @@
-// Adapted from Square's Backdrop catalog LiquidSlider, Apache-2.0.
+// Adapted from the Backdrop catalog LiquidSlider, Apache-2.0.
 // https://github.com/Lelonio/Square
 // https://github.com/Kyant0/AndroidLiquidGlass
 // Upstream catalog commit: b18eb0ff12c616546a68c72e7d0097f1ab286c87.
@@ -30,7 +30,6 @@ import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.drawscope.scale
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.input.pointer.PointerEventPass
 import androidx.compose.ui.input.pointer.pointerInput
@@ -43,15 +42,6 @@ import androidx.compose.ui.util.fastCoerceIn
 import androidx.compose.ui.util.lerp
 import androidx.compose.ui.zIndex
 import app.gyrolet.mpvrx.ui.theme.AppMotion
-import com.kyant.backdrop.Backdrop
-import com.kyant.backdrop.backdrops.layerBackdrop
-import com.kyant.backdrop.backdrops.rememberBackdrop
-import com.kyant.backdrop.backdrops.rememberCombinedBackdrop
-import com.kyant.backdrop.backdrops.rememberLayerBackdrop
-import com.kyant.backdrop.drawBackdrop
-import com.kyant.backdrop.highlight.Highlight
-import com.kyant.backdrop.shadow.InnerShadow
-import com.kyant.backdrop.shadow.Shadow
 import com.kyant.shapes.Capsule
 import kotlinx.coroutines.flow.collectLatest
 import kotlin.math.abs
@@ -62,7 +52,6 @@ fun LiquidSlider(
   onValueChange: (Float) -> Unit,
   valueRange: ClosedFloatingPointRange<Float>,
   visibilityThreshold: Float,
-  backdrop: Backdrop,
   modifier: Modifier = Modifier,
   accentColor: Color,
   trackColor: Color,
@@ -72,7 +61,6 @@ fun LiquidSlider(
   interactionSource: MutableInteractionSource = remember { MutableInteractionSource() },
   onInteractionChange: (Boolean) -> Unit = {},
 ) {
-  val trackBackdrop = rememberLayerBackdrop()
   val reduceMotion = AppMotion.shouldReduceMotion()
   val currentValue = rememberUpdatedState(value)
   val currentOnValueChange = rememberUpdatedState(onValueChange)
@@ -174,17 +162,13 @@ fun LiquidSlider(
 
     LiquidSliderTrack(
       endFraction = ::progress,
-      backdrop = backdrop,
       accentColor = accentColor,
       trackColor = trackColor,
       steps = steps,
       enabled = enabled,
-      modifier = Modifier.layerBackdrop(trackBackdrop),
     )
     LiquidSliderThumb(
       animation = animation,
-      backdrop = backdrop,
-      trackBackdrop = trackBackdrop,
       accentColor = accentColor,
       enabled = enabled,
       modifier =
@@ -236,7 +220,6 @@ internal fun rememberLiquidSliderAnimation(
 @Composable
 internal fun LiquidSliderTrack(
   endFraction: () -> Float,
-  backdrop: Backdrop,
   accentColor: Color,
   trackColor: Color,
   modifier: Modifier = Modifier,
@@ -244,7 +227,6 @@ internal fun LiquidSliderTrack(
   steps: Int = 0,
   enabled: Boolean = true,
 ) {
-  val settings = rememberLiquidGlassSettings()
   val reduceMotion = AppMotion.shouldReduceMotion()
   val isLtr = LocalLayoutDirection.current == LayoutDirection.Ltr
   val tickOnColor = MaterialTheme.colorScheme.onPrimary
@@ -255,22 +237,7 @@ internal fun LiquidSliderTrack(
   // Color pickers and the wavy seekbar deliberately supply an invisible track.
   val glassModifier =
     if (trackColor.alpha > 0f || accentColor.alpha > 0f) {
-      Modifier.drawBackdrop(
-        backdrop = backdrop,
-        shape = { Capsule() },
-        effects = {
-          liquidGlassEffects(
-            settings,
-            blurRadius = 4.dp.toPx(),
-            refractionHeight = 3.dp.toPx(),
-            refractionAmount = 4.dp.toPx(),
-            refractionEnabled = enabled && !reduceMotion,
-          )
-        },
-        highlight = { settings.highlight(Highlight.Ambient.copy(alpha = 0.3f)) },
-        innerShadow = { InnerShadow(radius = 2.dp, alpha = 0.18f) },
-        onDrawSurface = { drawCapsuleTint(settings.surfaceColor(trackTint)) },
-      )
+      Modifier.background(trackTint, Capsule())
     } else {
       Modifier
     }
@@ -310,71 +277,40 @@ internal fun LiquidSliderTrack(
 @Composable
 internal fun LiquidSliderThumb(
   animation: DampedDragAnimation,
-  backdrop: Backdrop,
-  trackBackdrop: Backdrop,
   accentColor: Color,
   modifier: Modifier = Modifier,
   enabled: Boolean = true,
 ) {
-  val settings = rememberLiquidGlassSettings()
-  val reduceMotion = AppMotion.shouldReduceMotion()
-  val combinedBackdrop =
-    rememberCombinedBackdrop(
-      backdrop,
-      rememberBackdrop(trackBackdrop) { drawTrack ->
-        val progress = animation.pressProgress
-        scale(lerp(2f / 3f, 1f, progress), lerp(0f, 1f, progress)) { drawTrack() }
-      },
-    )
-  // A translucent themed film keeps both the accent and the refracted content visible.
+  // A translucent themed film keeps the thumb readable over whatever it sits on.
   val baseFilm =
     androidx.compose.ui.graphics.lerp(
       MaterialTheme.colorScheme.primaryContainer,
       accentColor,
       0.35f,
     )
-  val thumbShadow = remember { Shadow(radius = 4.dp, color = Color.Black.copy(alpha = 0.05f)) }
   val thumbModifier =
-    Modifier.drawBackdrop(
-      backdrop = combinedBackdrop,
-      shape = { Capsule() },
-      effects = {
-        val progress = animation.pressProgress
-        liquidGlassEffects(
-          settings,
-          8.dp.toPx() * (1f - progress),
-          10.dp.toPx() * progress,
-          14.dp.toPx() * progress,
-          refractionEnabled = enabled && !reduceMotion,
-        )
-      },
-      highlight = {
-        val progress = animation.pressProgress
-        settings.highlight(
-          Highlight.Ambient.copy(
-            width = Highlight.Ambient.width / 1.5f,
-            blurRadius = Highlight.Ambient.blurRadius / 1.5f,
-            alpha = progress,
-          ),
-        )
-      },
-      shadow = { thumbShadow },
-      innerShadow = {
-        val progress = animation.pressProgress
-        InnerShadow(radius = 4.dp * progress, alpha = progress)
-      },
-      layerBlock = {
+    Modifier
+      .graphicsLayer {
         scaleX = animation.scaleX
         scaleY = animation.scaleY
         val velocity = animation.velocity / 10f
         scaleX /= 1f - (velocity * 0.75f).fastCoerceIn(-0.2f, 0.2f)
         scaleY *= 1f - (velocity * 0.25f).fastCoerceIn(-0.2f, 0.2f)
-      },
-      onDrawSurface = {
-        val progress = animation.pressProgress.coerceIn(0f, 1f)
-        val film = baseFilm.copy(alpha = if (enabled) 0.58f - 0.16f * progress else 0.24f)
-        drawCapsuleTint(settings.surfaceColor(film))
-      },
-    )
+      }.outsideShadow(Capsule(), radius = 4.dp, color = Color.Black.copy(alpha = 0.05f))
+      .drawWithCache {
+        val outline = Capsule().createOutline(size, layoutDirection, this)
+        onDrawBehind {
+          val progress = animation.pressProgress.coerceIn(0f, 1f)
+          val film = baseFilm.copy(alpha = if (enabled) 0.58f - 0.16f * progress else 0.24f)
+          drawOutline(outline, film)
+          if (progress > 0f) {
+            drawOutline(
+              outline,
+              Color.White.copy(alpha = 0.35f * progress),
+              style = Stroke(1.dp.toPx()),
+            )
+          }
+        }
+      }
   Box(modifier.then(thumbModifier).size(40.dp, 24.dp))
 }

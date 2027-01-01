@@ -30,7 +30,6 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.minimumInteractiveComponentSize
 import androidx.compose.material3.ripple
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
@@ -62,7 +61,6 @@ import app.gyrolet.mpvrx.ui.player.controls.components.withTabularDigits
 import app.gyrolet.mpvrx.ui.theme.AppMotion
 import app.gyrolet.mpvrx.ui.theme.appPressFeedback
 import app.gyrolet.mpvrx.ui.theme.spacing
-import com.kyant.backdrop.Backdrop
 import com.kyant.shapes.Capsule
 
 private data class PlayerControlCornerSize(
@@ -101,7 +99,6 @@ fun AdaptiveControlsButton(
   surfaceColor: Color = Color.Unspecified,
   buttonSize: Dp = PlayerLiquidTokens.ButtonSize,
   useGlass: Boolean = true,
-  backdrop: Backdrop? = LocalKyantPlayerBackdrop.current,
   enabled: Boolean = true,
   onLongClickLabel: String? = null,
   borderless: Boolean? = null,
@@ -123,7 +120,6 @@ fun AdaptiveControlsButton(
     buttonSize = buttonSize,
     spacing = 4.dp,
     horizontalPadding = if (text != null) 8.dp else 0.dp,
-    backdrop = backdrop,
     enabled = enabled,
     onLongClickLabel = onLongClickLabel,
     active = active,
@@ -172,13 +168,11 @@ fun AdaptiveControlsContainer(
   buttonSize: Dp = 40.dp,
   spacing: Dp = 8.dp,
   horizontalPadding: Dp? = null,
-  backdrop: Backdrop? = LocalKyantPlayerBackdrop.current,
   enabled: Boolean = true,
   onLongClickLabel: String? = null,
   active: Boolean? = null,
   content: @Composable RowScope.() -> Unit,
 ) {
-  val liquidGlassEnabled = liquidGlassActive()
   val clickEvent = LocalPlayerButtonsClickEvent.current
   val interactionSource = remember { MutableInteractionSource() }
   val reduceMotion = AppMotion.playerReducedMotion()
@@ -186,21 +180,13 @@ fun AdaptiveControlsContainer(
     color.takeUnless { it == Color.Unspecified }
       ?: if (borderless) {
         LocalContentColor.current
-      } else if (liquidGlassEnabled) {
-        PlayerLiquidTokens.contentColor
       } else {
         playerButtonContentColor()
       }
   val backgroundLevel = LocalPlayerButtonsOpacity.current
   val resolvedSurface =
-    if (liquidGlassEnabled) {
-      // Below the default level the whole glass layer fades instead (glassLayerAlpha).
-      val base = surfaceColor.takeUnless { it == Color.Unspecified } ?: PlayerLiquidTokens.surfaceColor
-      base.copy(alpha = PlayerButtonAlpha.glassTint(base.alpha, backgroundLevel))
-    } else {
-      surfaceColor.takeUnless { it == Color.Unspecified }?.asPlayerButtonBackground()
-        ?: playerButtonContainerColor()
-    }
+    surfaceColor.takeUnless { it == Color.Unspecified }?.asPlayerButtonBackground()
+      ?: playerButtonContainerColor()
   val contentTint =
     if (enabled) resolvedTint else resolvedTint.copy(alpha = resolvedTint.alpha * PlayerButtonAlpha.DISABLED_CONTENT)
   val animatedContentTint by animateColorAsState(
@@ -208,19 +194,14 @@ fun AdaptiveControlsContainer(
     animationSpec = if (reduceMotion) snap() else AppMotion.Effect.Color,
     label = "playerControlContentTint",
   )
-  val renderLiquidGlass = liquidGlassEnabled && useGlass && !borderless
   val buttonShape =
     rememberPlayerControlShape(
       active,
       if (horizontalPadding != null && horizontalPadding > 0.dp) Capsule() else CircleShape,
     )
-  // Above the default level the glass tint thickens toward opaque; below it the whole glass fades.
-  val glassLayerAlpha = PlayerButtonAlpha.glassLayer(backgroundLevel)
   val controlModifier =
     modifier
-      // LiquidButton already clips its glass to the capsule. Clipping again here, over the larger
-      // minimum touch target, would cut its drop shadow into a hard-edged halo.
-      .tvFocusHighlight(buttonShape, isInteractive && enabled, clipToShape = !renderLiquidGlass)
+      .tvFocusHighlight(buttonShape, isInteractive && enabled, clipToShape = true)
       .then(if (isInteractive) Modifier.minimumInteractiveComponentSize() else Modifier)
       .then(
         if (isInteractive && active != null) {
@@ -230,87 +211,61 @@ fun AdaptiveControlsContainer(
         },
       )
 
-  if (renderLiquidGlass) {
-    CompositionLocalProvider(LocalContentColor provides animatedContentTint) {
-      LiquidButton(
-        onClick = {
-          clickEvent()
-          onClick()
-        },
-        onLongClick = {
-          clickEvent()
-          onLongClick()
-        },
-        onLongClickLabel = onLongClickLabel,
-        modifier = controlModifier,
-        enabled = isInteractive && enabled,
-        surfaceColor = resolvedSurface,
-        height = buttonSize,
-        spacing = spacing,
-        horizontalPadding = horizontalPadding ?: 8.dp,
-        backdrop = backdrop,
-        backgroundAlpha = glassLayerAlpha,
-        shape = buttonShape,
+Surface(
+    shape = buttonShape,
+    color =
+      if (borderless || !useGlass) {
+        Color.Transparent
+      } else {
+        resolvedSurface
+      },
+    contentColor = animatedContentTint,
+    tonalElevation = 0.dp,
+    shadowElevation = 0.dp,
+    border =
+      if (borderless || !useGlass) {
+        null
+      } else {
+        BorderStroke(1.dp, playerButtonBorderColor())
+      },
+    modifier =
+      controlModifier
+        .heightIn(min = buttonSize)
+        .appPressFeedback(
+          interactionSource,
+          enabled = isInteractive && enabled,
+          pressedScale = 0.94f,
+          reduceMotion = reduceMotion,
+        ).clip(buttonShape)
+        .then(
+          if (isInteractive) {
+            Modifier.combinedClickable(
+              enabled = enabled,
+              role = Role.Button,
+              interactionSource = interactionSource,
+              indication = ripple(bounded = true),
+              onClick = {
+                clickEvent()
+                onClick()
+              },
+              onLongClick = {
+                clickEvent()
+                onLongClick()
+              },
+              onLongClickLabel = onLongClickLabel,
+            )
+          } else {
+            Modifier
+          },
+        ),
+  ) {
+    Box(contentAlignment = Alignment.Center) {
+      Row(
+        verticalAlignment = Alignment.CenterVertically,
+        modifier = Modifier.padding(horizontal = horizontalPadding ?: MaterialTheme.spacing.small),
+        horizontalArrangement = Arrangement.spacedBy(spacing),
         content = content,
       )
-    }
-  } else {
-    Surface(
-      shape = buttonShape,
-      color =
-        if (borderless || !useGlass) {
-          Color.Transparent
-        } else {
-          resolvedSurface
-        },
-      contentColor = animatedContentTint,
-      tonalElevation = 0.dp,
-      shadowElevation = 0.dp,
-      border =
-        if (borderless || !useGlass) {
-          null
-        } else {
-          BorderStroke(1.dp, playerButtonBorderColor())
-        },
-      modifier =
-        controlModifier
-          .heightIn(min = buttonSize)
-          .appPressFeedback(
-            interactionSource,
-            enabled = isInteractive && enabled,
-            pressedScale = 0.94f,
-            reduceMotion = reduceMotion,
-          ).clip(buttonShape)
-          .then(
-            if (isInteractive) {
-              Modifier.combinedClickable(
-                enabled = enabled,
-                role = Role.Button,
-                interactionSource = interactionSource,
-                indication = ripple(bounded = true),
-                onClick = {
-                  clickEvent()
-                  onClick()
-                },
-                onLongClick = {
-                  clickEvent()
-                  onLongClick()
-                },
-                onLongClickLabel = onLongClickLabel,
-              )
-            } else {
-              Modifier
-            },
-          ),
-    ) {
-      Box(contentAlignment = Alignment.Center) {
-        Row(
-          verticalAlignment = Alignment.CenterVertically,
-          modifier = Modifier.padding(horizontal = horizontalPadding ?: MaterialTheme.spacing.small),
-          horizontalArrangement = Arrangement.spacedBy(spacing),
-          content = content,
-        )
-      }
     }
   }
 }
