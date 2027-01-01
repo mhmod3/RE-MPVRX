@@ -14,14 +14,14 @@
 |---|---|
 | الهوية | شوكة تخفيض من mpvRx: `applicationId = app.gyrolet.mpvrx.re`، حزمة الكود `app.gyrolet.mpvrx`، الاسم `RE-MPVRX`، `rootProject.name = "RE-MPVRX"` (من هذا PR)، مفتاح توقيع `forkRelease` عام. |
 | الحجم الحالي | 681 ملف Kotlin ≈ **241,106 سطراً** (651 في `app/src/main/java`)، بعد أن كانت اللقطة السابقة 764 ملفاً ≈ 286,664 سطراً عند PR #20. |
-| حجم هذا PR | 76 ملفاً تغيّر: **+230 / −7,063** سطر، منها **48 ملفاً محذوفاً** (منها 17 ملف مؤثرات صوتية و17 ملف موارد/أصول). |
+| حجم هذا PR | 80 ملفاً تغيّر: **+353 / −7,764** سطر، منها **51 ملفاً محذوفاً** (28 ملف Kotlin — 21 منها حزمة المؤثرات الصوتية — و15 shader GLSL، و3 أيقونات، و4 ملفات جذر). |
 | أضخم الملفات | `PlayerActivity.kt` 9,916 · `PlayerViewModel.kt` 6,559 · `PlaybackSession.kt` 5,300 · `MediaPlaybackService.kt` 3,288 · `Seekbar.kt` 2,787 — ما زالت الجراحات تُنفَّذ داخل ملفات عملاقة، وهذا يفسّر سلسلة أخطاء الأقواس (PR #3 و#17 و#23). |
 | النكهات | `standard` / `playstore` / `noVulkan` / `fongmi` + مجموعات مصدر `sideload` و`playstore` و`ytdlp`. |
 | CI | وظيفة واحدة `build.yml`: `testStandardDebugUnitTest` ثم `assembleStandardRelease -PtargetAbi=arm64-v8a` + تحقّق التوقيع + فحص إعداد R8 + رفع الـAPK والـmapping. **لا lint ولا ktlint ولا androidTest.** |
 | قاعدة البيانات | Room `version = 37`، سلسلة ترحيلات مكتملة حتى `Migration(36, 37)` الذي يُسقط `jellyfin_servers` و`navidrome_servers`. `app/schemas` فيه 14 مخططاً آخرها `36.json`. |
 | الإعدادات | 519 مفتاحاً مستخدماً الآن مقابل 686 عند أساس الشوكة؛ **175** مدخلاً في `RETIRED_PREFERENCE_KEYS`. |
 | النصوص | 2,475 مدخلاً في `strings.xml` بعد حذف 292 عنصراً بلا مرجع (وأُعيد `entry_torrent_label` بعد أن كشف CI أنه مستعمل في مانيفست `sideload`). |
-| حالة CI | تجميع `master` بعد PR #23 **نجح بالكامل** (تشغيل `53191311096`: الاختبارات + بناء الـAPK + التحقّق + فحوص R8). تحذير لايزال ظاهراً: `Node.js 20 is deprecated … gradle/actions/setup-gradle@v4`. |
+| حالة CI | هذا الفرع أخضر: تشغيل `53203133656` — `Run unit tests` ok، `Build release APK` ok، `Verify APK output` ok، فحوص R8 وتثبيت اللامبدا ok. الأثر `app-standard-arm64-v8a-release-…` (id 18427855427) و`mapping-…` (id 18427885327). حجم الـAPK 62,742,603 بايت مقابل 62,871,146 قبل التنظيف = **−128,543 بايت (−0.2%)**. تحذير لايزال ظاهراً: `Node.js 20 is deprecated … gradle/actions/setup-gradle@v4`. |
 | تنزيل الـAPK | محظور من هذه البيئة؛ لا يمكن تشغيل التطبيق هنا، لذلك أي ادّعاء «الشكل سليم» يحتاج اختباراً على جهاز. |
 
 **الملاحظة البنائية الأولى لم تتغيّر:** بوابة الجودة الوحيدة هي «هل يترجم؟». بوابة الصياغة المستخدمة في هذه الجولات لا ترى الأسماء غير المعرَّفة ولا أخطاء الموارد، والدليل أن PR #23 مرَّ بثلاثة أخطاء لم يكشفها إلا CI.
