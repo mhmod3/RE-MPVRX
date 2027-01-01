@@ -3,41 +3,46 @@ title: Support and contributing
 description: Report reproducible problems, request features, contribute safely, and find project resources.
 ---
 
-Search [existing issues](https://github.com/Riteshp2001/mpvRx/issues) and review the [latest release notes](https://github.com/Riteshp2001/mpvRx/releases) before opening a report.
+Search [existing issues](https://github.com/mhmod3/RE-MPVRX/issues) and review the [repository changelog](https://github.com/mhmod3/RE-MPVRX/blob/master/CHANGELOG.md) before opening a report.
+
+:::note[Fork scope]
+RE-MPVRX is a reduction-focused fork of mpvRx. Whole feature areas were removed on purpose (see the [removal record](https://github.com/mhmod3/RE-MPVRX/blob/master/docs/RE-MPVRX_REMOVALS.md)). A request to restore a removed feature should explain the concrete need for it in this fork.
+:::
 
 ## Report a bug
 
-Use the [bug report template](https://github.com/Riteshp2001/mpvRx/issues/new?template=bug_report.md) and include:
+Use the [bug report template](https://github.com/mhmod3/RE-MPVRX/issues/new?template=bug_report.md) and include:
 
 1. App version or commit, build variant, device model, and Android version.
-2. Exact steps to reproduce the issue.
-3. Expected and actual behavior.
-4. Relevant `mpv.conf`, script, shader, gesture, decoder, or server settings.
-5. Sanitized screenshots, recordings, or logs when useful.
+2. Which CI run the APK came from, when testing a workflow build.
+3. Exact steps to reproduce the issue.
+4. Expected and actual behavior.
+5. Relevant `mpv.conf`, shader, gesture, decoder, or server settings.
+6. Sanitized screenshots, recordings, or logs when useful.
 
-For playback, include source type, container, codecs, resolution, and whether defaults reproduce it. For server problems, include the server product/version and whether another client works.
+For playback, include source type, container, codecs, resolution, and whether defaults reproduce it. For server problems, include the server product/version and whether another client works. For a crash in a release (minified) build, attach the crash trace together with the build's `mapping.txt` artifact so obfuscated class names can be decoded.
 
 ## Request a feature
 
-Use the [feature request template](https://github.com/Riteshp2001/mpvRx/issues/new?template=feature_request.md). Describe the problem, affected workflow, proposed behavior, and alternatives. Discuss large changes before investing in an implementation.
+Use the [feature request template](https://github.com/mhmod3/RE-MPVRX/issues/new?template=feature_request.md). Describe the problem, affected workflow, proposed behavior, and alternatives. Discuss large changes before investing in an implementation.
 
 ## Sensitive reports
 
-Do not open a public issue containing vulnerability details, credentials, authenticated URLs, private server information, or conduct reports. Ask the [maintainer](https://github.com/Riteshp2001) for a private channel without posting the sensitive details.
+Do not open a public issue containing vulnerability details, credentials, authenticated URLs, private server information, or conduct reports. Ask the [maintainer](https://github.com/mhmod3) for a private channel without posting the sensitive details.
 
 ## Contribute
 
 - Keep changes focused and consistent with existing architecture.
 - Add or update tests according to the behavior's risk.
 - Update user documentation when behavior changes.
-- Translate new Android-facing strings into every existing locale.
-- Follow the [Code of Conduct](https://github.com/Riteshp2001/mpvRx/blob/master/CODE_OF_CONDUCT.md).
+- Follow the [Code of Conduct](https://github.com/mhmod3/RE-MPVRX/blob/master/CODE_OF_CONDUCT.md).
+- Keep the removal discipline: do not reintroduce removed feature areas without an explicit decision recorded in the removal log.
 
 ## Project resources
 
 <CardGroup cols={2}>
-  <Card title="Source code" href="https://github.com/Riteshp2001/mpvRx" icon="github">Browse the app and build workflows.</Card>
-  <Card title="Issue tracker" href="https://github.com/Riteshp2001/mpvRx/issues" icon="circle-dot">Report problems and discuss features.</Card>
-  <Card title="Acknowledgments" href="https://github.com/Riteshp2001/mpvRx/blob/master/CITATION.md" icon="heart">See the projects and contributors behind mpvRx.</Card>
-  <Card title="License" href="https://github.com/Riteshp2001/mpvRx/blob/master/LICENSE" icon="scale">Read the AGPL-3.0-or-later terms.</Card>
+  <Card title="Source code" href="https://github.com/mhmod3/RE-MPVRX" icon="github">Browse the app and build workflows.</Card>
+  <Card title="Issue tracker" href="https://github.com/mhmod3/RE-MPVRX/issues" icon="circle-dot">Report problems and discuss features.</Card>
+  <Card title="Acknowledgments" href="https://github.com/mhmod3/RE-MPVRX/blob/master/CITATION.md" icon="heart">See the projects and contributors behind RE-MPVRX.</Card>
+  <Card title="License" href="https://github.com/mhmod3/RE-MPVRX/blob/master/LICENSE" icon="scale">Read the AGPL-3.0-or-later terms.</Card>
 </CardGroup>

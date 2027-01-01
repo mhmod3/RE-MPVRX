@@ -26,7 +26,7 @@ Values can be unavailable when Android, the decoder, or the source does not expo
 | Periodic stalls | Cache duration, network activity, and source type |
 | Smooth audio but late video | Decoder, source FPS, display FPS, dropped frames |
 | Degrades after several minutes | Battery temperature, thermal state, CPU, shader load |
-| High power with smooth playback | Renderer, HDR conversion, Anime4K, visualizers, brightness |
+| High power with smooth playback | Renderer, HDR conversion, visualizers, brightness |
 | Only one online source fails | Network throughput and extractor/server behavior |
 
 ## Dynamic refresh rate
@@ -41,4 +41,9 @@ Use refresh-rate matching for visible judder, not as a general performance switc
 
 ## Thermal interpretation
 
-Thermal headroom ranges from cool/full budget toward the device limit. mpvRx can reduce ambient shader samples as headroom falls and throttle Anime4K below severe thresholds. See [Performance and battery](/docs/reference/performance-and-battery) for a repeatable low-power baseline.
+Thermal headroom ranges from cool/full budget toward the device limit. RE-MPVRX can reduce shader work as headroom falls. See [Performance and battery](/docs/reference/performance-and-battery) for a repeatable low-power baseline.
+
+:::note[What was removed]
+Anime4K and the Ambient Mode video effects were removed from this fork, so their thermal-throttle branches no longer exist. The complete removal record lives in [`docs/RE-MPVRX_REMOVALS.md`](https://github.com/mhmod3/RE-MPVRX/blob/master/docs/RE-MPVRX_REMOVALS.md).
+:::
+

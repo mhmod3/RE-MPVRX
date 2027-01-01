@@ -7,8 +7,8 @@ mpvRx combines Material 3 Expressive surfaces with controls that can be reorgani
 
 ## Appearance
 
-- Choose from more than 25 built-in palettes, including Dynamic color, Catppuccin, Nord, Tokyo Night, Rose Pine, Gruvbox, and Dracula.
-- Enable the AMOLED variant for pure-black backgrounds.
+- Choose from three built-in palettes: **Lavender** (the default every screen is designed against), **Dynamic** (Material You wallpaper colors), and **Catppuccin**.
+- Enable the AMOLED mode switch for pure-black backgrounds; it layers over all three palettes.
 - Keep player controls dark independently from the rest of the app.
 - Select a control transition: Default, Elastic Bounce, Cinematic Scale, Slide Up, or Minimal Fade.
 
@@ -28,11 +28,11 @@ Each zone editor includes a live sample-player preview and a **Playback layout**
 
 Android video playback has four compact presets per orientation: centered playback with the seekbar above or below the actions, or a shared playback/actions row above or below the seekbar. The three landscape editors share one landscape preset; the portrait editor has its own. Existing saved positions map to these presets without resetting your action buttons. Search links for playback or seekbar placement open the appropriate editor directly.
 
-The preview uses sample content, not a second video player. It shares the playback layout and sizing rules, reflects button background and seekbar styling, and does not run playback, Cast, PiP, or script actions. Reset affects the current region's buttons and does not move buttons already used in another region or reset the orientation preset.
+The preview uses sample content, not a second video player. It shares the playback layout and sizing rules, reflects button background and seekbar styling, and does not run playback or PiP. Reset affects the current region's buttons and does not move buttons already used in another region or reset the orientation preset.
 
 Shared rows keep Play/Pause and playlist Previous/Next accessible while the side actions scroll. A single video reserves only Play/Pause, and empty action groups do not create an extra row. Very narrow windows fall back to centered playback rather than clipping touch targets. These presets do not change TV or audio-player layouts.
 
-Custom Lua button rows remain above the bottom controls. Skip markers clear the taller visible Lua row, including when a custom label increases its height. Expanded Liquid Glass A/B endpoint buttons stay square when showing just their letters; recorded timestamps can grow into wider pills.
+Expanded Liquid Glass A/B endpoint buttons stay square when showing just their letters; recorded timestamps can grow into wider pills.
 
 The left in-player settings dock includes only settings usable during video playback. Restart-only, next-video, music-library, and browser-only settings stay in the main Settings and are excluded from the dock's search and favorites. Settings controlled by `mpv.conf` retain their disabled explanation. The dock's expand/collapse animation respects reduced motion.
 

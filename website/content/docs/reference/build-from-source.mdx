@@ -1,6 +1,6 @@
 ---
 title: Build from source
-description: Build mpvRx with the Gradle wrapper and select a distribution flavor.
+description: Build RE-MPVRX with the Gradle wrapper and select a distribution flavor.
 ---
 
 ## Requirements
@@ -51,7 +51,11 @@ The app build supports a `targetAbi` property for focused development builds and
 
 ## Release signing
 
-Public release workflows require repository secrets for the keystore, alias, store password, and key password. Never commit a keystore or credentials. Local unsigned release output is not equivalent to an official signed release.
+The fork's release build type signs with the committed `forkRelease` keystore (`app/re-mpvrx-release.p12`). The key is deliberately not a secret: it exists so every CI-built APK installs on devices and later CI builds update over earlier ones. Treat it accordingly — anyone building this repository can produce compatible APKs; do not reuse this pattern for a public distribution. Local unsigned release output is not equivalent to a signed release.
+
+## Continuous integration
+
+The fork's CI workflow (`.github/workflows/build.yml`) builds only the Standard `arm64-v8a` release APK on every push and workflow dispatch, verifies it is signed (v2/v3) with `apksigner`, uploads the APK and the R8 `mapping.txt` as artifacts, and publishes obfuscated-class name mappings to the job summary for crash decoding.
 
 ## Before submitting a change
 

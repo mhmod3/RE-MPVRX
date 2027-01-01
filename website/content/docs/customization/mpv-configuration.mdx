@@ -28,11 +28,11 @@ Use named profiles to keep specialized settings from affecting every file.
 profile=fast
 vo=gpu
 
-[anime-upscale]
-glsl-shaders-append=~~/shaders/Anime4K/example.glsl
+[sharp-upscale]
+glsl-shaders-append=~~/shaders/my-shader.glsl
 ```
 
-The shader path above is illustrative. Select a shader that exists in your configured folder or use mpvRx's built-in shader controls.
+The shader path above is illustrative. Select a shader that exists in your configured folder or use RE-MPVRX's built-in shader controls.
 
 ## Android build extensions
 
@@ -100,7 +100,7 @@ These names are useful for scripts and diagnostics, not general `mpv.conf` tunin
 
 ## Input bindings
 
-`input.conf` maps keys and input events to mpv commands. Keep custom bindings distinct from app gestures and generated custom-button messages.
+`input.conf` maps keys and input events to mpv commands. Keep custom bindings distinct from app gestures.
 
 ```text
 SPACE cycle pause

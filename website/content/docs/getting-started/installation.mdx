@@ -1,44 +1,37 @@
 ---
 title: Installation
-description: Install mpvRx from GitHub Releases or track stable updates through Obtainium.
+description: Install RE-MPVRX from fork CI builds. Builds are signed, arm64-v8a, and update over each other.
 ---
 
-mpvRx supports Android 8.0 (API 26) and newer. Releases are distributed from GitHub as APK files; the app is not installed through Google Play.
+RE-MPVRX supports Android 8.0 (API 26) and newer. The fork distributes signed release APKs through the repository's CI workflow artifacts on GitHub Actions; there are no GitHub Releases yet, and the in-app update check is disabled.
 
 :::warning[Download from the project]
-Use the [official mpvRx releases page](https://github.com/Riteshp2001/mpvRx/releases/latest). APKs copied to mirrors may be modified or outdated.
+Use the [RE-MPVRX repository](https://github.com/mhmod3/RE-MPVRX) and its [Actions runs](https://github.com/mhmod3/RE-MPVRX/actions). APKs copied to mirrors may be modified or outdated.
 :::
 
-## Install a stable release
+## Install a CI build
 
 <Steps>
-  <Step title="Open the latest release">
-    Visit [GitHub Releases](https://github.com/Riteshp2001/mpvRx/releases/latest) on the Android device.
+  <Step title="Open the latest successful workflow run">
+    Visit [RE-MPVRX Actions](https://github.com/mhmod3/RE-MPVRX/actions) and open the newest run that completed successfully. Download the `app-standard-arm64-v8a-release-*` APK artifact.
   </Step>
-  <Step title="Choose a build">
-    Most devices should start with **Standard**. Read [Build variants](/docs/getting-started/build-variants) before choosing No Vulkan or FongMi.
-  </Step>
-  <Step title="Choose an architecture">
-    Use `arm64-v8a` for most current phones and tablets. Choose `universal` when architecture is unknown, or when the selected variant is distributed only as a universal APK.
+  <Step title="Unzip and install">
+    Artifact downloads are ZIP archives; unzip it to get the APK, then open it on the device.
   </Step>
   <Step title="Allow the installation">
-    Android may ask the browser or file manager for permission to install unknown apps. Grant it only for the installer you trust, install mpvRx, then revoke it if desired.
+    Android may ask the browser or file manager for permission to install unknown apps. Grant it only for the installer you trust, install RE-MPVRX, then revoke it if desired.
   </Step>
 </Steps>
 
-## Track updates with Obtainium
+The CI build targets `arm64-v8a`, which covers most current phones and tablets. It is signed with the repository's release key, so every newer CI build installs over and updates the previous one.
 
-[Obtainium](https://github.com/ImranR98/Obtainium) can follow GitHub releases and notify you when a new stable build appears. Add this repository URL:
+## Side-by-side with mpvRx
 
-```text
-https://github.com/Riteshp2001/mpvRx
-```
+RE-MPVRX uses its own application ID (`app.gyrolet.mpvrx.re`), so it installs **next to** the original mpvRx without replacing it. Settings and library state are not shared between the two apps; Android keeps each app's private data separate.
 
-Keep prereleases disabled if you want only stable updates.
+## No in-app updates
 
-## Upgrade or switch builds
-
-Install a newer APK over the current app to preserve settings and library state. Build variants share the same application ID, so Android treats them as the same app. If Android rejects a switch, confirm the APK is newer and signed by the same release key.
+The in-app update check is disabled in all builds of this fork, so RE-MPVRX never offers downloads from the upstream mpvRx repositories. To update, install a newer CI APK over the current app; settings and library state are preserved.
 
 ## Verify what you installed
 

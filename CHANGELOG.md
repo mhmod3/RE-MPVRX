@@ -2,6 +2,41 @@
 
 These notes are written in plain English and focus on what changed for real use.
 
+## Unreleased — RE-MPVRX fork
+
+**Scope:** every change since the fork from mpvRx (`dbf2f18` lineage). RE-MPVRX is a reduction-focused fork: it strips whole feature areas, ships under its own application ID, and publishes signed CI builds. Entries below this section are the upstream mpvRx release history, kept unchanged for reference.
+
+> **ℹ️ Notes used below:** `Removed` = feature deleted, no flag left behind · `Fixed` = repair of something this fork or its build broke · `CI` = build/publish plumbing. The complete removal record, with per-PR detail, lives in [`docs/RE-MPVRX_REMOVALS.md`](docs/RE-MPVRX_REMOVALS.md).
+
+### Identity and distribution
+
+- **Standalone identity** (`Removed` upstream ties): application ID `app.gyrolet.mpvrx.re` (Play flavor `com.gyrolet.mpvrx.re`) — installs **side-by-side** with mpvRx; app name `RE-MPVRX`; new default launcher icon.
+- **In-app update check disabled** in all flavors, so the fork never offers downloads from the upstream mpvRx repositories. Update by installing a newer CI APK over the old one; the signing key is shared across builds.
+- **Signed release APKs**: CI signs with a committed fork release key, so APKs install on devices and update in place; `apksigner` verification (v2/v3) gates every build.
+- **CI publishes one distribution**: Standard `arm64-v8a` release APK + R8 `mapping.txt` artifacts, with Kotlin-error annotations, signing-check annotations, an R8-configuration probe, and a job summary of obfuscated app-class names for crash decoding. Upstream release/update-feed publishing was removed.
+
+### Removed feature areas
+
+- **Google Cast** — the Cast button, `ui/cast`, Cast SDK plumbing, and manifest entries.
+- **Video Compressor** — overlay, view model, preset models, and every call site.
+- **10 locale folders and statistics translations** — the app is English-only.
+- **Anime4K upscaling** — 22 GLSL shaders, presets, decoder settings, thermal throttle branches.
+- **Ambient Mode (video)** — all six styles, shader builders, capture overlay, `ThermalMonitor`.
+- **TinyASR** — on-device speech-to-text, live captions, TinyLID, offline lyrics, native `asr.cpp`.
+- **User Lua/JS scripting and custom buttons** — scripts screen/editor/panel, `ui/lua`, script bridge (`user-data/mpvrx/*`), generated button scripts; mpv starts with `load-scripts=no`; Sora editor's Lua/JS modes removed (Config Editor edits `mpv.conf`/`input.conf` only).
+- **Syncplay** — client, protocol, credentials, Network Streaming tab, and all player state pushes.
+- **AI integration** — the whole `repository/ai` provider layer (6 providers), AI settings/rename/subtitle translation, and all AI strings.
+- **Audiobook Library** — the Audiobookshelf client/server, audiobook UI, playback, DAOs/entities, plus **`MIGRATION_35_36`** so existing installs update without a Room integrity crash.
+- **In-app music player UI and all lyrics** — local music library browser, now-playing screen, dedicated audio controls screen, music sleep timer, Apple/Spotify/Tidal artwork fetchers, and every lyrics feature (providers, editor, translation, floating pill, extraction). Audio playback itself stays: opened audio files play with the normal player controls, and the Music tab browses Jellyfin/Navidrome.
+- **29 of the 32 colour themes** — the picker keeps Lavender (default), Dynamic (Material You), and Catppuccin; the AMOLED switch layers over all three.
+
+### Fixed and restored
+
+- **Restored frame navigation and video zoom** to the default player layout after an upstream defaults rewrite made their sheets unreachable.
+- **Restored same-folder subtitle autoload** for `content://`/`fd://` videos (Android 13 delivers MediaStore/SAF URIs; they now resolve to the real file before the scan), stopped redundant subtitle re-layout, and dropped per-frame sheens.
+- **Fixed the startup `VerifyError` crash** in minified release builds: after the removals shrank the class graph, R8's horizontal class merging produced lambda bytecode ART rejects at first composition. Three scoped `-keep` pin attempts did not hold under AGP 9.6.0-alpha08, so the optimizer is disabled (`-dontoptimize`) for now — the crash class is eliminated by construction, shrinking and obfuscation still run, and a CI probe watches the R8 configuration every build.
+- **Build hygiene**: repaired compile-breaking brace damage, restored `MediaInfoActivity`, surfaced Kotlin/build errors as CI annotations, and fixed the CI signing-check reporting.
+
 ## 3.4.0 — Pulse
 
 **Release date:** December 13, 2026 · [Compare every change since 3.3.0 →](https://github.com/Riteshp2001/mpvRx/compare/v3.3.0...v3.4.0)

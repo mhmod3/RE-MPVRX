@@ -217,3 +217,16 @@ Also not a removal; recorded for completeness (PR #13).
 The sandbox has no Android SDK, so full Gradle builds run in CI. A local syntax gate exists since the Audiobook Library removal: kotlinc 2.5.0 (npm `kotlin-compiler`) on a pip `jdk4py` JVM parses every edited Kotlin file before pushing (31 files for the audiobook fix; 22 for this music-UI removal — zero syntax errors both times, error counts per file diffed against the pre-change tree), and hunk-level brace balance is diffed against the pre-change tree so parser-passing damage like the MiniPlayer shift cannot slip through again. CI builds the arm64-v8a release APK and verifies its signature (runs 53043660327 on PR #17 and 53134148773 on PR #19 are green). Static checks remain in force: no dangling `R.string` references (except `android.R.string`), no unused imports in edited Kotlin files, and no remaining references to the removed classes.
 For the Syncplay removal, the extra check was a repo-wide `grep -i syncplay` over Kotlin, Gradle, XML, and ProGuard files. Nothing matches except `syncPlaybackPosition`, `SyncPlaylist`, and `syncPlaylistFromSession`, which are Jellyfin and device-sync names, and `website/` + `CHANGELOG.md`, which stay for now.
 The `MIGRATION_35_36` statements were additionally executed against an in-memory SQLite database shaped by the committed `35.json` schema: table set, column definitions, and indices after the migration match `36.json`, and every `playback_bookmarks` row survives.
+
+## Documentation sync (PR #20)
+
+With the removal program complete, all repository documentation was reviewed against the
+shrunken feature set (2027-01-01): the root `CHANGELOG.md` gained an RE-MPVRX fork section
+covering the whole program; `CITATION.md`, `SUPPORT.md`, `CODE_OF_CONDUCT.md`, and the
+GitHub issue/PR templates were pointed at the fork repository and its scope; and the
+`website/content/docs/` pages were rewritten or stubbed so no user-facing page still
+advertises a removed feature. Pages whose feature was removed
+(`casting`, `syncplay`, `video-compression`, `ai-tools`, `scripting`, `custom-commands`)
+keep their URLs as short "removed in RE-MPVRX" stubs so existing links keep working.
+`README.md`, `website/README.md`, the format-logo provenance file, and the agent skill
+file were reviewed and needed no changes.

@@ -1,9 +1,9 @@
 ---
 title: Subtitles
-description: Select, style, search, synchronize, and generate subtitles in mpvRx.
+description: Select, style, search, and synchronize subtitles in RE-MPVRX.
 ---
 
-mpvRx supports primary and secondary subtitle tracks, local files, embedded tracks, online search, custom fonts, and experimental speech-to-subtitle workflows.
+RE-MPVRX supports primary and secondary subtitle tracks, local files, embedded tracks, online search, and custom fonts.
 
 ## Select and synchronize tracks
 
@@ -32,6 +32,10 @@ Positions and sizes use the existing subtitle settings and are remembered. Direc
 
 The touch region is estimated from the current text and font settings. Custom-positioned ASS signs and image subtitles may not have matching text bounds; use the subtitle position controls for those formats.
 
+## Same-folder autoload
+
+When a local video starts, RE-MPVRX scans the video's directory (and up to two subfolders, with a bounded budget) for subtitle files that share the video's name and offers them as external tracks. This works for `content://` and `fd://` paths too — on newer Android versions a local video usually arrives as a MediaStore or SAF URI, and those are resolved to the real file before the scan runs. Unresolvable paths (pure network snapshots) are skipped.
+
 ## Online search
 
 Three search modes are available:
@@ -48,13 +52,14 @@ TMDB-assisted search can identify a title, season, and episode before querying p
 Do not publish provider API keys in bug reports or screenshots. Include the provider name and error behavior instead.
 :::
 
-## Speech-to-subtitle
-
-Supported cloud and offline Whisper providers can generate subtitles from the active audio. This feature is experimental. Processing time, language support, privacy, and network use depend on the selected provider.
-
 ## Troubleshooting
 
 - Wrong language: review preferred subtitle languages and the selected track.
 - Overlapping dual subtitles: adjust secondary position or ASS override behavior.
 - Search returns nothing: confirm the title, season, episode, language, provider selection, and API key where required.
 - Styling seems ignored: test a plain SRT file, then review ASS override settings.
+
+:::note[What was removed]
+AI subtitle translation (fork PR #15) and speech-to-subtitle generation (fork PR #8) were removed from this fork. The complete removal record lives in [`docs/RE-MPVRX_REMOVALS.md`](https://github.com/mhmod3/RE-MPVRX/blob/master/docs/RE-MPVRX_REMOVALS.md).
+:::
+
