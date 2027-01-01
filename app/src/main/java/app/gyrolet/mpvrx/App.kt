@@ -39,8 +39,6 @@ import app.gyrolet.mpvrx.presentation.crash.AppLogging
 import app.gyrolet.mpvrx.presentation.crash.CrashMonitor
 import app.gyrolet.mpvrx.presentation.crash.LogcatTap
 import app.gyrolet.mpvrx.presentation.crash.UiDiagnostics
-import app.gyrolet.mpvrx.remote.TvInputDispatcher
-import app.gyrolet.mpvrx.remote.TvRemoteServer
 import app.gyrolet.mpvrx.repository.NetworkRepository
 import app.gyrolet.mpvrx.ui.player.MediaPlayerWidget
 import app.gyrolet.mpvrx.ui.player.PlaybackActivityOwner
@@ -374,8 +372,6 @@ class App :
     if (activity is PlayerActivity) PlaybackPerformanceTrace.mark("PLAYER_ACTIVITY_STARTED")
     if (startedActivityCount++ == 0) {
       mediaStoreLiveMonitor.start()
-      TvRemoteServer.onAppForeground(this)
-      getKoin().get<app.gyrolet.mpvrx.sync.DeviceSyncManager>().onAppForeground()
       scheduleFastThumbnailWarmupOnce()
       scheduleMetadataMaintenanceOnce()
       scheduleImageCacheCleanupOnce()
@@ -389,8 +385,6 @@ class App :
     if (startedActivityCount == 0 && !activity.isChangingConfigurations) {
       isInForeground = false
       mediaStoreLiveMonitor.stop()
-      TvRemoteServer.onAppBackground(this)
-      getKoin().get<app.gyrolet.mpvrx.sync.DeviceSyncManager>().onAppBackground()
       pauseVideoWhenBackgroundPlaybackDisabled(activity)
       scheduleSettingsAutoBackup()
     }
@@ -452,7 +446,6 @@ class App :
 
   override fun onActivityResumed(activity: Activity) {
     UiDiagnostics.onActivityResumed(activity.javaClass.simpleName ?: activity.javaClass.name)
-    TvInputDispatcher.onActivityResumed(activity)
     if (BuildConfig.ENABLE_UPDATE_FEATURE) {
       applicationScope.launch(Dispatchers.IO) {
         runCatching {
@@ -485,7 +478,6 @@ class App :
 
   override fun onActivityPaused(activity: Activity) {
     UiDiagnostics.onActivityPaused(activity.javaClass.simpleName ?: activity.javaClass.name)
-    TvInputDispatcher.onActivityPaused(activity)
   }
 
   override fun onActivityPostPaused(activity: Activity) {

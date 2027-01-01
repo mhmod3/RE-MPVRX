@@ -100,7 +100,6 @@ import app.gyrolet.mpvrx.ui.player.PlayerSheetTransitionOverlay
 import app.gyrolet.mpvrx.ui.player.PlayerSheetTransitions
 import app.gyrolet.mpvrx.ui.player.playerSheetBackdrop
 import app.gyrolet.mpvrx.ui.player.playerSheetMiniPlacement
-import app.gyrolet.mpvrx.ui.remote.RemotePairingPrompt
 import app.gyrolet.mpvrx.ui.theme.AppMotion
 import app.gyrolet.mpvrx.utils.enableEdgeToEdgeCompat
 import app.gyrolet.mpvrx.ui.theme.AppWallpaperHost
@@ -280,7 +279,6 @@ open class MainActivity : AppCompatActivity() {
           ) {
             Navigator()
           }
-          RemotePairingPrompt()
           if (showRendererBuildNotice && deviceSupportsVulkan != null) {
             val acknowledgeNotice = {
               rendererNoticePreferences.edit().putBoolean(NON_VULKAN_NOTICE_SHOWN, true).apply()

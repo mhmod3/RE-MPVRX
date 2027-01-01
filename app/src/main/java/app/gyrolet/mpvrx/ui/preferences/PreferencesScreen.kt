@@ -73,9 +73,7 @@ import app.gyrolet.mpvrx.ui.icons.Icon
 import app.gyrolet.mpvrx.ui.icons.Icons
 import app.gyrolet.mpvrx.ui.player.controls.components.tvFocusGroup
 import app.gyrolet.mpvrx.ui.player.controls.components.tvFocusHighlight
-import app.gyrolet.mpvrx.ui.remote.RemoteControlScreen
 import app.gyrolet.mpvrx.ui.securefolder.SecureFolderSettingsScreen
-import app.gyrolet.mpvrx.ui.sync.DeviceSyncScreen
 import app.gyrolet.mpvrx.ui.theme.AppConnectedShapeTokens
 import app.gyrolet.mpvrx.ui.theme.ConnectedLayout
 import app.gyrolet.mpvrx.ui.theme.LocalEmphasizedTypography
@@ -414,24 +412,6 @@ object PreferencesScreen : ScrollableSettingsScreen {
             } else {
               null
             },
-            SettingsDestination(
-              title =
-                stringResource(
-                  if (television) R.string.remote_settings_title_tv else R.string.remote_settings_title_phone,
-                ),
-              summary =
-                stringResource(
-                  if (television) R.string.remote_settings_summary_tv else R.string.remote_settings_summary_phone,
-                ),
-              icon = Icons.RoundedFilled.Tv,
-              screen = RemoteControlScreen,
-            ),
-            SettingsDestination(
-              title = stringResource(R.string.sync_settings_title),
-              summary = stringResource(R.string.sync_settings_summary),
-              icon = Icons.RoundedFilled.Sync,
-              screen = DeviceSyncScreen,
-            ),
           ),
       ),
       SettingsSection(
@@ -470,12 +450,6 @@ object PreferencesScreen : ScrollableSettingsScreen {
               summary = stringResource(R.string.pref_about_summary),
               icon = Icons.RoundedFilled.Info,
               screen = AboutScreen,
-            ),
-            SettingsDestination(
-              title = stringResource(R.string.pref_hall_of_fame_title),
-              summary = stringResource(R.string.pref_hall_of_fame_summary),
-              icon = Icons.RoundedFilled.Star,
-              screen = HallOfFameScreen,
             ),
           ),
       ),
