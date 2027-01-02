@@ -60,3 +60,34 @@ Notes:
 - The Rust workspace adds one crate beyond the plan's list: `re-ffi` is the single UniFFI facade
   that produces `librust_re.so`; domain crates (`re-m3u`, …) stay plain rlibs so every crate's
   symbols ship in one library (§3 single-library rule).
+
+## Phase 1 — M3U parsing
+
+### 2027-01-02 — Phase 1 complete (CI run `53308046222`, commit `e7d0c393`)
+
+Workflow run: https://github.com/mhmod3/RE-MPVRX/actions/runs/53308046222 — both jobs green.
+
+| Gate | Result |
+|------|--------|
+| `cargo fmt --check` / `cargo clippy --all-targets --locked -- -D warnings` | green |
+| `cargo test --workspace --locked` | green: 18 `re-m3u` parser tests + 2 `re-ffi` tests |
+| `./gradlew testStandardDebugUnitTest` | BUILD SUCCESSFUL (all suites, incl. the new M3U suites) |
+| `./gradlew assembleStandardRelease -PtargetAbi=arm64-v8a` | BUILD SUCCESSFUL |
+| APK | `app-standard-arm64-v8a-release.apk` — **63,597,955 bytes** (Phase 0 baseline 63,035,779 → **+562,176 B**, well under the +8 MB alert threshold) |
+| APK signature | `Verifies`, v2 scheme `true` |
+| Packaged native library | `lib/arm64-v8a/librust_re.so` (1,985,824 bytes stored) |
+
+`librust_re.so` per ABI (cargo-ndk release, now carries the `regex` crate):
+
+| ABI | Size (bytes) |
+|-----|--------------|
+| `arm64-v8a` | 2,929,192 |
+| `armeabi-v7a` | 1,989,312 |
+| `x86` | 2,616,700 |
+| `x86_64` | 2,940,080 |
+
+What shipped:
+- 1.1 `M3uPureParser` / `M3uRawEntry` / `M3uPureResult` + `KotlinM3uPureParser` (extracted from `M3UParser.kt`, no behavior change in observable output).
+- 1.2 `re-m3u::parse` in Rust, ported line-for-line with the same error messages; 18 Rust tests mirror the Kotlin edge cases (missing `#EXTM3U`, `#EXTINF` without URL, `tvg-*` attributes, BOM, UTF-8, HLS, KODI/VLC options, CRLF, line limit, non-playlist payloads).
+- 1.3 `RustM3uParser` (UniFFI: `parse_m3u`) + `M3uParserSelector` rollback switch (`useRust`, default on, with automatic ABI fallback when `librust_re.so` is unloadable). Differential tests: `M3uParserDifferentialTest` runs 23 corpus cases through both pure parsers and compares full `M3UParser.parseContent` output across both backends.
+- 1.4 Rust is the default backend; the Kotlin implementation stays in the tree (plan §0 two-release deletion rule).
