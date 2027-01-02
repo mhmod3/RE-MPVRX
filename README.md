@@ -53,15 +53,19 @@
 </div>
 
 
+> **Note:** The Jellyfin library and music player screenshots below show features that have been removed in RE-MPVRX.
+
 <div align="center">
-  <img src="fastlane/metadata/android/en-US/images/phoneScreenshots/jellyfin.jpg" width="32%" alt="mpvRx Jellyfin library home">
-  <img src="fastlane/metadata/android/en-US/images/phoneScreenshots/music-player.jpg" width="32%" alt="mpvRx music player">
+  <img src="fastlane/metadata/android/en-US/images/phoneScreenshots/jellyfin.jpg" width="32%" alt="mpvRx Jellyfin library home (removed)">
+  <img src="fastlane/metadata/android/en-US/images/phoneScreenshots/music-player.jpg" width="32%" alt="mpvRx music player (removed)">
   <img src="fastlane/metadata/android/en-US/images/phoneScreenshots/about-screen.jpg" width="32%" alt="mpvRx About screen">
 </div>
 
 ---
 
 ## Features
+
+> **Note:** RE-MPVRX is a reduction-focused fork of mpvRx. Some features listed below have been removed entirely and are marked with a strikethrough or a removal note. See `docs/RE-MPVRX_REMOVALS.md` for the complete removal record.
 
 mpvRx pushes the mpv-android experience further with deep customization, thermal-aware performance, and unique quality-of-life features. Here's what sets it apart:
 
@@ -70,14 +74,14 @@ mpvRx pushes the mpv-android experience further with deep customization, thermal
 
 | Feature | Description |
 |---|---|
-| **25+ Color Themes** | Default, Dynamic (Material You), Catppuccin, Nord, Tokyo Night, Rose Pine, Gruvbox, Dracula, and many more |
+| ~~**25+ Color Themes**~~ | Default, Dynamic (Material You), and Catppuccin (29 themes removed in RE-MPVRX) |
 | **AMOLED Pure Black Mode** | Every theme has a dedicated variant with pure black backgrounds |
 | **Player Controls Animation** | Off by default. Choose Slide, Fade, Cinematic, or Bounce. |
 | **Video Opening Animation** | Off by default. Fade, Cinematic letterbox bars, Iris, and Curtain start once the first frame is on screen. |
 | **Navigation & Back Animation** | Expressive by default. Peek and Soft fade are also available for opening screens, tabs, and predictive back gestures. |
 | **Always Dark Mode** | Option to keep player controls in dark theme regardless of app theme |
 | **Themed Player Controls** | Adaptive controls that match your app theme or system accent |
-| **Responsive Sheets & Panels** | Long sheets such as Media Info open just over half-height in portrait and can expand to fill the usable space. Landscape panels and initial sheets stay within 85% of the usable height; tablets get wider sheets. Drag floating panels by their handle or compact header. Liquid Glass keeps panel rows translucent and honors the backdrop opacity; native HDR uses a translucent fallback without sampling the video. |
+| **Responsive Sheets & Panels** | Long sheets such as Media Info open just over half-height in portrait and can expand to fill the usable space. Landscape panels and initial sheets stay within 85% of the usable height; tablets get wider sheets. Drag floating panels by their handle or compact header. ~~Liquid Glass~~ keeps panel rows translucent and honors the backdrop opacity; native HDR uses a translucent fallback without sampling the video. |
 | **Media Format Badges** | Crisp, vector-only badges below the video title show the source or container, resolution, video and audio formats, HDR, bit depth, and channels when known. They follow active tracks and the player theme on phones, tablets, and TV. Toggle them under **Player Layout → Appearance** (**Display Controls** on TV). |
 | **Adaptive Toasts** | Message-sized pills resize smoothly within safe screen bounds and float above browser navigation, selection actions, and the mini player; swipe dismissal remains available |
 | **Material 3 Expressive UI** | Expressive components, spring-based navigation, responsive grids, and polished predictive-back motion |
@@ -99,7 +103,7 @@ mpvRx pushes the mpv-android experience further with deep customization, thermal
 | **Subtitle Zoom & Dialogue Seek** | Pinch subtitle text to resize it and swipe across subtitles to seek between dialogue lines |
 | **Pinch-to-Zoom with Pan** | Pinch near Fit, the detected black-bar boundary, or screen fill to snap to that zoom level. You can pinch past each stop and pan as usual. |
 | **Aspect Ratio** | Modes cycle through **Fit Screen** (default), **Stretch**, and **Crop**. |
-| **Ambient in Fit Screen** | Ambient checks the top, bottom, left, and right edges for baked-in black bars, trims confirmed bars, and fills the space around the picture. Turning Ambient off restores the original frame. Stretch, Crop, and fixed or custom ratios do not auto-trim. |
+| ~~**Ambient in Fit Screen**~~ | ~~Ambient checks the top, bottom, left, and right edges for baked-in black bars, trims confirmed bars, and fills the space around the picture. Turning Ambient off restores the original frame. Stretch, Crop, and fixed or custom ratios do not auto-trim.~~ |
 | **Volume Boost via Gesture** | Vertical swipe volume can exceed 100% into configurable boost range |
 | **Swap Volume/Brightness Sides** | Option to swap which screen side controls volume vs brightness |
 
@@ -125,32 +129,32 @@ mpvRx pushes the mpv-android experience further with deep customization, thermal
 |---|---|
 | **ThermalMonitor** | Samples thermal headroom every 10s during playback |
 | **Adaptive Shader Budget** | Ambient shader budget auto-capped based on thermal headroom |
-| **Anime4K Proactive Throttling** | Auto-downgrades Anime4K quality when thermal headroom drops below 40% |
+| ~~**Anime4K Proactive Throttling**~~ | ~~Auto-downgrades Anime4K quality when thermal headroom drops below 40%~~ |
 | **Background Poll Optimization** | Position poll interval doubles when controls are hidden, cutting JNI wake-ups 50% |
 | **Stats Poll Backoff** | Stats page poll loop backs off from 1s to 2s when playback is paused |
 
 </details>
 
 <details close>
-<summary><picture><source media="(prefers-color-scheme: dark)" srcset=".github/readme/icons/upscaling-dark.svg"><img src=".github/readme/icons/upscaling-light.svg" width="28" height="28" align="absmiddle" alt=""></picture> <b>Anime4K & Upscaling</b></summary>
+<summary><picture><source media="(prefers-color-scheme: dark)" srcset=".github/readme/icons/upscaling-dark.svg"><img src=".github/readme/icons/upscaling-light.svg" width="28" height="28" align="absmiddle" alt=""></picture> <b>~~Anime4K & Upscaling~~ (Removed in RE-MPVRX)</b></summary>
 
-| Feature | Description |
+| ~~Feature~~ | ~~Description~~ |
 |---|---|
-| **7 Preset Quality Tiers** | Off, A, B, C, A+, B+, C+ with clean switching |
-| **Quality Tiers in Decoder Settings** | Fast / Balanced / High quality choices |
-| **4K/8K Safety Guard** | Auto-disables Anime4K for high-resolution content |
-| **Thermal-Guarded Selection** | Auto-downgrades quality tier under thermal pressure before frame drops |
+| ~~**7 Preset Quality Tiers**~~ | ~~Off, A, B, C, A+, B+, C+ with clean switching~~ |
+| ~~**Quality Tiers in Decoder Settings**~~ | ~~Fast / Balanced / High quality choices~~ |
+| ~~**4K/8K Safety Guard**~~ | ~~Auto-disables Anime4K for high-resolution content~~ |
+| ~~**Thermal-Guarded Selection**~~ | ~~Auto-downgrades quality tier under thermal pressure before frame drops~~ |
 
 </details>
 
 <details close>
-<summary><picture><source media="(prefers-color-scheme: dark)" srcset=".github/readme/icons/ambient-dark.svg"><img src=".github/readme/icons/ambient-light.svg" width="28" height="28" align="absmiddle" alt=""></picture> <b>Ambient Mode</b></summary>
+<summary><picture><source media="(prefers-color-scheme: dark)" srcset=".github/readme/icons/ambient-dark.svg"><img src=".github/readme/icons/ambient-light.svg" width="28" height="28" align="absmiddle" alt=""></picture> <b>~~Ambient Mode~~ (Removed in RE-MPVRX)</b></summary>
 
-| Feature | Description |
+| ~~Feature~~ | ~~Description~~ |
 |---|---|
-| **Two Visual Modes** | GLOW and FRAME_EXTEND — both rendered via custom GLSL at runtime |
-| **15+ Configurable Parameters** | Blur samples, glow intensity, saturation, warmth, vignette, dither noise, and more |
-| **Shader Recompilation Caching** | Skips recompilation when parameters match last compiled version |
+| ~~**Two Visual Modes**~~ | ~~GLOW and FRAME_EXTEND — both rendered via custom GLSL at runtime~~ |
+| ~~**15+ Configurable Parameters**~~ | ~~Blur samples, glow intensity, saturation, warmth, vignette, dither noise, and more~~ |
+| ~~**Shader Recompilation Caching**~~ | ~~Skips recompilation when parameters match last compiled version~~ |
 
 </details>
 
@@ -165,7 +169,7 @@ mpvRx pushes the mpv-android experience further with deep customization, thermal
 | **Three Online Search Modes** | Wyzie, SubtitleHub (6 aggregated sources), and Hybrid (both merged) |
 | **TMDB Integration** | Full media search with season/episode browsing for subtitles |
 | **Subtitle Font Manager** | Choose a font directory, reload fonts, clear the cache, and select a default subtitle font |
-| **Speech-to-Subtitle Generation** | Experimental subtitle generation from the active audio using supported cloud or offline Whisper providers |
+| ~~**Speech-to-Subtitle Generation**~~ | ~~Experimental subtitle generation from the active audio using supported cloud or offline Whisper providers~~ |
 | **Explicit Subtitle Off** | Disable subtitles directly without cycling through every available track |
 
 </details>
@@ -176,8 +180,8 @@ mpvRx pushes the mpv-android experience further with deep customization, thermal
 | Feature | Description |
 |---|---|
 | **Fully Customizable Layout** | Four configurable zones (top-left/right, bottom-left/right) + portrait bottom row |
-| **25+ Button Types** | Cast, Mirror, Vertical Flip, A-B Loop, Custom Skip, Background Playback, Ambient, and more |
-| **Custom User Buttons** | Create arbitrary buttons executing Lua, JavaScript, or mpv commands |
+| **25+ Button Types** | ~~Cast~~, Mirror, Vertical Flip, A-B Loop, Custom Skip, Background Playback, ~~Ambient~~, and more |
+| ~~**Custom User Buttons**~~ | ~~Create arbitrary buttons executing Lua, JavaScript, or mpv commands~~ |
 | **Landscape/Portrait Adaptive Layouts** | Completely different control layouts per orientation |
 | **One-Tap Control Unlock** | When playback controls are locked, tap the unlock button at the top-left or top-right according to the side you touch |
 | **Double-Back Unlock** | While controls are locked, the first Back press shows a reminder; a second quick press unlocks them |
@@ -189,19 +193,19 @@ mpvRx pushes the mpv-android experience further with deep customization, thermal
 </details>
 
 <details close>
-<summary><picture><source media="(prefers-color-scheme: dark)" srcset=".github/readme/icons/cast-dark.svg"><img src=".github/readme/icons/cast-light.svg" width="28" height="28" align="absmiddle" alt=""></picture> <b>Google Cast</b></summary>
+<summary><picture><source media="(prefers-color-scheme: dark)" srcset=".github/readme/icons/cast-dark.svg"><img src=".github/readme/icons/cast-light.svg" width="28" height="28" align="absmiddle" alt=""></picture> <b>~~Google Cast~~ (Removed in RE-MPVRX)</b></summary>
 
-| Feature | Description |
+| ~~Feature~~ | ~~Description~~ |
 |---|---|
-| **Native Cast Button** | Standard stateful Google Cast route icon in both portrait and landscape player controls |
-| **Device Discovery** | Google Cast framework discovery and native device chooser for Chromecast and Cast-enabled TVs |
-| **Position Handoff** | Transfers the current title, play state, duration, and playback position to the receiver |
-| **Local File Casting** | Tokenized temporary LAN server exposes `file://` and `content://` media with byte-range seeking and CORS headers |
-| **Remote Stream Casting** | Direct handoff for receiver-accessible HTTP and HTTPS media URLs |
-| **Expanded Remote Controls** | Cast SDK controller, notification, lock-screen actions, reconnection, and receiver volume controls |
-| **Return to Phone** | Restores local playback at the receiver's latest position when the Cast session ends |
+| ~~**Native Cast Button**~~ | ~~Standard stateful Google Cast route icon in both portrait and landscape player controls~~ |
+| ~~**Device Discovery**~~ | ~~Google Cast framework discovery and native device chooser for Chromecast and Cast-enabled TVs~~ |
+| ~~**Position Handoff**~~ | ~~Transfers the current title, play state, duration, and playback position to the receiver~~ |
+| ~~**Local File Casting**~~ | ~~Tokenized temporary LAN server exposes `file://` and `content://` media with byte-range seeking and CORS headers~~ |
+| ~~**Remote Stream Casting**~~ | ~~Direct handoff for receiver-accessible HTTP and HTTPS media URLs~~ |
+| ~~**Expanded Remote Controls**~~ | ~~Cast SDK controller, notification, lock-screen actions, reconnection, and receiver volume controls~~ |
+| ~~**Return to Phone**~~ | ~~Restores local playback at the receiver's latest position when the Cast session ends~~ |
 
-> Cast uses Google's Default Media Receiver. The TV/Chromecast must support the media container and codecs; mpv-only formats are not transcoded automatically.
+> ~~Cast uses Google's Default Media Receiver. The TV/Chromecast must support the media container and codecs; mpv-only formats are not transcoded automatically.~~
 
 </details>
 
@@ -232,7 +236,7 @@ mpvRx pushes the mpv-android experience further with deep customization, thermal
 | **Grid/List Layout** | Per-orientation column count settings |
 | **Multi-Protocol Network** | Built-in SMB, FTP, and WebDAV clients |
 | **Network Song Covers** | Songs on saved network connections use the folder's `cover.jpg`, `cover.png` or similar image in the player, mini player, notification and widget |
-| **Syncplay Rooms** | Join a Syncplay server room to synchronize pause, resume, seeking, and playback position with other viewers |
+| ~~**Syncplay Rooms**~~ | ~~Join a Syncplay server room to synchronize pause, resume, seeking, and playback position with other viewers~~ |
 | **Responsive & Dual-Pane Layouts** | Automatic grid sizing plus optional folder/settings dual-pane views on tablets |
 | **Audio Library Mode** | MediaStore and filesystem audio browsing with square artwork, metadata titles, and mixed sibling playlists |
 | **Home-First Back Navigation** | Main tabs return to Home before Back exits the app; selection, search, and nested screens handle Back first |
@@ -244,58 +248,58 @@ mpvRx pushes the mpv-android experience further with deep customization, thermal
 
 | Feature | Description |
 |---|---|
-| **Local Music Library** | Browse songs, albums, artists, and audio playlists with cover art, search, sorting, and grid/list views |
-| **Choose Your Music Source** | Switch the Music tab between local storage, Jellyfin, and Navidrome |
-| **Library Filters** | Exclude selected audio folders and set a minimum track duration |
-| **Dedicated Now Playing View** | Artwork, track metadata, playback controls, and an up-next queue in a music-focused layout |
-| **Swipe Artwork to Seek** | Optional. Swipe the cover to rewind or fast forward, as in videos, instead of changing songs |
-| **Tap Artwork Sides to Seek** | Tap the left or right side of the cover to rewind or fast forward by the tap seek duration; sliding still changes songs |
-| **Pinch Artwork** | Pinch the cover in to see the whole artwork in its own shape, and out to fill the square again. Not in immersive mode |
-| **Lyrics** | View local or embedded lyrics, fetch online lyrics from LRCLIB, and switch between available sources |
-| **Four Audio Visualizers** | Choose Blob, Galaxy, Cuboid, or Particle visualizations, with an optional audio-reactive wavy seekbar |
-| **Cue Sheets** | A UTF-8 `.cue` beside a single-file album adds its tracks as chapters, for local files and saved network connections; previous and next step through them |
-| **Audio Playlists & Favorites** | Create local audio playlists, keep favorite tracks together, and start normal or shuffled playback |
-| **Audio Information** | Tap the format chip below the seekbar for a copyable source-to-output report. Analyze supported local files to measure levels and export a spectrogram. |
-| **Audiobook Library** | Open the book icon in Music to import a file, selected files, or one book folder including disc subfolders; M4B is recognized |
-| **Book Metadata** | Covers, author, narrator, series and edition details from embedded tags or optional metadata.json/OPF sidecars, with editable book details |
-| **Audiobook Listening** | Book progress/resume through the normal audio player, shared playlist/speed controls, a whole-book seekbar with chapter markers, artwork, visualizers, configured seek gestures, pause rewind and sleep timers |
-| **Playback Bookmarks** | In video and audio player layouts, tap the bookmark icon to open chapters/bookmarks; long-press it to add a named point. Custom points persist and appear on the existing seekbar, with rename and delete actions |
-| **Audiobook Text** | Display supplied embedded lyrics or readable local LRC text in the existing lyrics view, without automatic online song matching |
+| ~~**Local Music Library**~~ | ~~Browse songs, albums, artists, and audio playlists with cover art, search, sorting, and grid/list views~~ |
+| ~~**Choose Your Music Source**~~ | ~~Switch the Music tab between local storage, Jellyfin, and Navidrome~~ |
+| ~~**Library Filters**~~ | ~~Exclude selected audio folders and set a minimum track duration~~ |
+| ~~**Dedicated Now Playing View**~~ | ~~Artwork, track metadata, playback controls, and an up-next queue in a music-focused layout~~ |
+| ~~**Swipe Artwork to Seek**~~ | ~~Optional. Swipe the cover to rewind or fast forward, as in videos, instead of changing songs~~ |
+| ~~**Tap Artwork Sides to Seek**~~ | ~~Tap the left or right side of the cover to rewind or fast forward by the tap seek duration; sliding still changes songs~~ |
+| ~~**Pinch Artwork**~~ | ~~Pinch the cover in to see the whole artwork in its own shape, and out to fill the square again. Not in immersive mode~~ |
+| ~~**Lyrics**~~ | ~~View local or embedded lyrics, fetch online lyrics from LRCLIB, and switch between available sources~~ |
+| ~~**Four Audio Visualizers**~~ | ~~Choose Blob, Galaxy, Cuboid, or Particle visualizations, with an optional audio-reactive wavy seekbar~~ |
+| ~~**Cue Sheets**~~ | ~~A UTF-8 `.cue` beside a single-file album adds its tracks as chapters, for local files and saved network connections; previous and next step through them~~ |
+| ~~**Audio Playlists & Favorites**~~ | ~~Create local audio playlists, keep favorite tracks together, and start normal or shuffled playback~~ |
+| ~~**Audio Information**~~ | ~~Tap the format chip below the seekbar for a copyable source-to-output report. Analyze supported local files to measure levels and export a spectrogram.~~ |
+| ~~**Audiobook Library**~~ | ~~Open the book icon in Music to import a file, selected files, or one book folder including disc subfolders; M4B is recognized~~ |
+| ~~**Book Metadata**~~ | ~~Covers, author, narrator, series and edition details from embedded tags or optional metadata.json/OPF sidecars, with editable book details~~ |
+| ~~**Audiobook Listening**~~ | ~~Book progress/resume through the normal audio player, shared playlist/speed controls, a whole-book seekbar with chapter markers, artwork, visualizers, configured seek gestures, pause rewind and sleep timers~~ |
+| ~~**Playback Bookmarks**~~ | ~~In video and audio player layouts, tap the bookmark icon to open chapters/bookmarks; long-press it to add a named point. Custom points persist and appear on the existing seekbar, with rename and delete actions~~ |
+| ~~**Audiobook Text**~~ | ~~Display supplied embedded lyrics or readable local LRC text in the existing lyrics view, without automatic online song matching~~ |
 
 </details>
 
 <details close>
-<summary><picture><source media="(prefers-color-scheme: dark)" srcset=".github/readme/icons/music-server-dark.svg"><img src=".github/readme/icons/music-server-light.svg" width="28" height="28" align="absmiddle" alt=""></picture> <b>Navidrome / Subsonic Music Streaming</b></summary>
+<summary><picture><source media="(prefers-color-scheme: dark)" srcset=".github/readme/icons/music-server-dark.svg"><img src=".github/readme/icons/music-server-light.svg" width="28" height="28" align="absmiddle" alt=""></picture> <b>~~Navidrome / Subsonic Music Streaming~~ (Removed in RE-MPVRX)</b></summary>
 
-| Feature | Description |
+| ~~Feature~~ | ~~Description~~ |
 |---|---|
-| **Subsonic API Integration** | Stream music from Navidrome and compatible Subsonic servers using token/salt authentication |
-| **Multiple Servers** | Save named servers, switch the active server, and manage connections from the app |
-| **Flexible Sign-In** | Connect with a username and password, or a supported app password/token |
-| **Music Discovery** | Quick mixes, recently added albums, artist browsing, and artwork-rich album and playlist detail views |
-| **Library Search** | Search the server for songs, albums, and artists |
-| **Server Playlists & Favorites** | Browse server playlists and sync favorite songs, albums, and artists; starred songs appear in a Favorites collection |
-| **Play All & Shuffle** | Start an album or playlist as a playback queue with track titles, artists, and cover art |
-| **Display Preferences** | Choose grid/list views and track sorting preferences |
+| ~~**Subsonic API Integration**~~ | ~~Stream music from Navidrome and compatible Subsonic servers using token/salt authentication~~ |
+| ~~**Multiple Servers**~~ | ~~Save named servers, switch the active server, and manage connections from the app~~ |
+| ~~**Flexible Sign-In**~~ | ~~Connect with a username and password, or a supported app password/token~~ |
+| ~~**Music Discovery**~~ | ~~Quick mixes, recently added albums, artist browsing, and artwork-rich album and playlist detail views~~ |
+| ~~**Library Search**~~ | ~~Search the server for songs, albums, and artists~~ |
+| ~~**Server Playlists & Favorites**~~ | ~~Browse server playlists and sync favorite songs, albums, and artists; starred songs appear in a Favorites collection~~ |
+| ~~**Play All & Shuffle**~~ | ~~Start an album or playlist as a playback queue with track titles, artists, and cover art~~ |
+| ~~**Display Preferences**~~ | ~~Choose grid/list views and track sorting preferences~~ |
 
-> Requires a music-server account and a reachable server. Available functionality depends on the server's Subsonic API and authentication support.
+> ~~Requires a music-server account and a reachable server. Available functionality depends on the server's Subsonic API and authentication support.~~
 
 </details>
 
 <details close>
-<summary><picture><source media="(prefers-color-scheme: dark)" srcset=".github/readme/icons/cinema-dark.svg"><img src=".github/readme/icons/cinema-light.svg" width="28" height="28" align="absmiddle" alt=""></picture> <b>Jellyfin Client (Expressive Cinematic UI)</b></summary>
+<summary><picture><source media="(prefers-color-scheme: dark)" srcset=".github/readme/icons/cinema-dark.svg"><img src=".github/readme/icons/cinema-light.svg" width="28" height="28" align="absmiddle" alt=""></picture> <b>~~Jellyfin Client (Expressive Cinematic UI)~~ (Removed in RE-MPVRX)</b></summary>
 
-| Feature | Description |
+| ~~Feature~~ | ~~Description~~ |
 |---|---|
-| **Native Server Integration** | Direct connection with Jellyfin accounts, fast token authentication, and multi-server management |
-| **Material 3 Expressive UI** | Cinematic interface with artwork-rich browsing, detail sheets, and dedicated music views |
-| **Featured Hero Banner** | Auto-advancing 16:9 backdrop banner with smooth gradient scrims, ratings, badges, and quick play |
-| **Continue Watching & Recently Watched** | Horizontal resume carousels with relative timestamps and progress bars tracking playback progress |
-| **Library Filter Chips** | Instant switching between Movies, TV Shows, Anime, Music, and BoxSets with dynamic item counts |
-| **Poster & Backdrop Cards** | 2:3 vertical posters and 16:9 backdrop cards with community ratings, release years, and unplayed badges |
-| **Cinematic Detail Sheet** | Full-bleed modal sheet with backdrops, floating posters, storyline synopsis, and season/episode picker |
-| **Server-Synced Favorites** | Heart action synced bidirectionally with your Jellyfin server account (`UserData.IsFavorite`) |
-| **Direct & Transcoded Streaming** | High-performance direct stream playback with audio track and subtitle stream switching |
+| ~~**Native Server Integration**~~ | ~~Direct connection with Jellyfin accounts, fast token authentication, and multi-server management~~ |
+| ~~**Material 3 Expressive UI**~~ | ~~Cinematic interface with artwork-rich browsing, detail sheets, and dedicated music views~~ |
+| ~~**Featured Hero Banner**~~ | ~~Auto-advancing 16:9 backdrop banner with smooth gradient scrims, ratings, badges, and quick play~~ |
+| ~~**Continue Watching & Recently Watched**~~ | ~~Horizontal resume carousels with relative timestamps and progress bars tracking playback progress~~ |
+| ~~**Library Filter Chips**~~ | ~~Instant switching between Movies, TV Shows, Anime, Music, and BoxSets with dynamic item counts~~ |
+| ~~**Poster & Backdrop Cards**~~ | ~~2:3 vertical posters and 16:9 backdrop cards with community ratings, release years, and unplayed badges~~ |
+| ~~**Cinematic Detail Sheet**~~ | ~~Full-bleed modal sheet with backdrops, floating posters, storyline synopsis, and season/episode picker~~ |
+| ~~**Server-Synced Favorites**~~ | ~~Heart action synced bidirectionally with your Jellyfin server account (`UserData.IsFavorite`)~~ |
+| ~~**Direct & Transcoded Streaming**~~ | ~~High-performance direct stream playback with audio track and subtitle stream switching~~ |
 
 </details>
 
@@ -316,16 +320,16 @@ mpvRx pushes the mpv-android experience further with deep customization, thermal
 </details>
 
 <details close>
-<summary><picture><source media="(prefers-color-scheme: dark)" srcset=".github/readme/icons/ai-dark.svg"><img src=".github/readme/icons/ai-light.svg" width="28" height="28" align="absmiddle" alt=""></picture> <b>AI Integration</b></summary>
+<summary><picture><source media="(prefers-color-scheme: dark)" srcset=".github/readme/icons/ai-dark.svg"><img src=".github/readme/icons/ai-light.svg" width="28" height="28" align="absmiddle" alt=""></picture> <b>~~AI Integration~~ (Removed in RE-MPVRX)</b></summary>
 
-| Feature | Description |
+| ~~Feature~~ | ~~Description~~ |
 |---|---|
-| **Provider Support** | OpenAI, Anthropic, Groq, OpenRouter, Together, and OpenCode Zen with provider-specific models and API protocols |
-| **AI Subtitle Translation** | Translate subtitles with custom prompts |
-| **AI Subtitle Formatting** | Reformat subtitle styling with custom prompts |
-| **AI File Renaming** | Bulk rename video files with custom rename prompts |
-| **Reasoning-Safe Parsing** | Removes reasoning blocks and code fences while accepting structured provider responses and citations |
-| **Speech Providers** | Cloud transcription plus experimental offline Whisper subtitle generation |
+| ~~**Provider Support**~~ | ~~OpenAI, Anthropic, Groq, OpenRouter, Together, and OpenCode Zen with provider-specific models and API protocols~~ |
+| ~~**AI Subtitle Translation**~~ | ~~Translate subtitles with custom prompts~~ |
+| ~~**AI Subtitle Formatting**~~ | ~~Reformat subtitle styling with custom prompts~~ |
+| ~~**AI File Renaming**~~ | ~~Bulk rename video files with custom rename prompts~~ |
+| ~~**Reasoning-Safe Parsing**~~ | ~~Removes reasoning blocks and code fences while accepting structured provider responses and citations~~ |
+| ~~**Speech Providers**~~ | ~~Cloud transcription plus experimental offline Whisper subtitle generation~~ |
 
 </details>
 
@@ -334,10 +338,10 @@ mpvRx pushes the mpv-android experience further with deep customization, thermal
 
 | Feature | Description |
 |---|---|
-| **Dual Language** | Lua (.lua) and JavaScript (.js) script support |
+| ~~**Dual Language**~~ | ~~Lua (.lua) and JavaScript (.js) script support~~ |
 | **Sora Code Editor** | Built-in editor with TextMate syntax highlighting |
-| **Runtime Script Loading** | Enable/disable scripts without restarting |
-| **Lua Module Support** | Recursive `script-modules/` synchronization enables custom scripts to use `require()` helpers |
+| ~~**Runtime Script Loading**~~ | ~~Enable/disable scripts without restarting~~ |
+| ~~**Lua Module Support**~~ | ~~Recursive `script-modules/` synchronization enables custom scripts to use `require()` helpers~~ |
 | **Config Editor** | Built-in editor for mpv.conf and input.conf |
 
 </details>
@@ -348,7 +352,7 @@ mpvRx pushes the mpv-android experience further with deep customization, thermal
 | Feature | Description |
 |---|---|
 | **Playback Statistics** | The native Statistics overlay and gesture guide follow the app language. Page 7 shows time, network, battery, thermals, CPU, memory, and cache information. |
-| **Video Compressor** | Built-in FFmpeg-based compression with presets |
+| ~~**Video Compressor**~~ | ~~Built-in FFmpeg-based compression with presets~~ |
 | **12 Video Filter Presets** | Vivid, Cinematic, Dramatic, Ghibli Style, Neon Pop, Deep Black, and more |
 | **Custom Skip Segments** | Intro/outro/recap/credits/preview detection from IntroDB, TIDB v3, AniSkip v2, Anime Skip, and SkipDB (requires an IMDb ID). Hybrid uses one validated provider result; duration-aware caches keep release versions separate. |
 | **A-B Loop** | In-player looping with visual markers on seekbar |
