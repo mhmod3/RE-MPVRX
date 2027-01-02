@@ -131,6 +131,23 @@ jobs:
           fi
           exit $status
 
+      - name: Report Rust bridge test
+        shell: bash
+        run: |
+          report=$(find app/build/test-results -name 'TEST-app.gyrolet.mpvrx.rust.RustBridgeTest.xml' | head -1)
+          if [ -z "$report" ]; then
+            echo "::error title=RustBridgeTest missing::The RustBridgeTest report was not produced."
+            exit 1
+          fi
+          suite=$(grep -o '<testsuite[^>]*>' "$report" | head -1)
+          echo "RustBridgeTest: $suite"
+          if ! printf '%s' "$suite" | grep -q 'tests="1"' \
+            || ! printf '%s' "$suite" | grep -q 'failures="0"' \
+            || ! printf '%s' "$suite" | grep -q 'errors="0"'; then
+            echo "::error title=RustBridgeTest failed::$suite"
+            exit 1
+          fi
+
       - name: Build release APK
         shell: bash
         run: |
