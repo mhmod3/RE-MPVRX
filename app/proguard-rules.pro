@@ -153,3 +153,14 @@
 
 # UI jank diagnostics use route class names; preserve names, not route fields or methods.
 -keepnames class * implements app.gyrolet.mpvrx.presentation.Screen
+
+# UniFFI Rust bridge (Phase 0.5): the generated bindings reach librust_re.so through JNA
+# proxies and Structure subclasses (reflection), and Rust callbacks reference the generated
+# callback interfaces and their method names.
+-keep class app.gyrolet.mpvrx.rust.** { *; }
+-keep class com.sun.jna.** { *; }
+-keep interface com.sun.jna.** { *; }
+-keep class * implements com.sun.jna.Library { *; }
+-keep class * extends com.sun.jna.Structure { *; }
+-keep class * implements com.sun.jna.Callback { *; }
+-dontwarn com.sun.jna.**

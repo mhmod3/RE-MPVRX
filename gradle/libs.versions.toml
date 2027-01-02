@@ -22,6 +22,7 @@ truetype-parser = "2.1.4"
 accompanist = "0.37.3"
 okhttp = "5.5.1"
 jsoup = "1.24.1"
+jna = "5.19.1"
 sardineAndroid = "0.9"
 reorderable = "3.1.0"
 googleMaterial = "1.14.0"
@@ -127,6 +128,7 @@ desugar-jdk-libs = { module = "com.android.tools:desugar_jdk_libs", version.ref 
 
 okhttp = { module = "com.squareup.okhttp3:okhttp", version.ref = "okhttp" }
 jsoup = { module = "org.jsoup:jsoup", version.ref = "jsoup" }
+jna = { module = "net.java.dev.jna:jna", version.ref = "jna" }
 reorderable = { module = "sh.calvin.reorderable:reorderable", version.ref = "reorderable" }
 lazycolumnscrollbar = { module = "com.github.nanihadesuka.LazyColumnScrollbar:lazycolumnscrollbar", version.ref = "lazyColumnScrollbar" }
 androidx-biometric = { module = "androidx.biometric:biometric", version.ref = "androidxBiometric" }

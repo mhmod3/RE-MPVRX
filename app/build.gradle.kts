@@ -215,6 +215,10 @@ android {
   }
 
   sourceSets {
+    getByName("main") {
+      // cargo-ndk output (never committed); Phase 0.2
+      jniLibs.directories.add("build/rustJniLibs")
+    }
     sideloadDistributions.forEach { flavor ->
       getByName(flavor).apply {
         // AGP's built-in Kotlin requires custom Kotlin directories on this source set.
@@ -417,6 +421,10 @@ configurations.configureEach {
 
 dependencies {
   testImplementation("junit:junit:4.13.2")
+  // UniFFI's generated Kotlin bindings load librust_re.so through JNA. The AAR ships the
+  // Android dispatch libraries; the plain jar ships the host dispatch the JVM tests need.
+  implementation("net.java.dev.jna:jna:${libs.versions.jna.get()}@aar")
+  testImplementation("net.java.dev.jna:jna:${libs.versions.jna.get()}")
   implementation("io.github.kyant0:taglib:1.0.6")
   implementation(libs.androidx.activity.compose)
   implementation(platform(libs.androidx.compose.bom))
@@ -515,6 +523,60 @@ dependencies {
       "${flavor}Implementation"(libs.libtorrent4j.android.x8664)
     }
   }
+}
+
+// ---------------- Rust workspace (Phase 0) ----------------
+
+val rustDir = rootProject.layout.projectDirectory.dir("rust")
+val rustJniLibsDir = layout.buildDirectory.dir("rustJniLibs")
+val rustAbis = listOf("arm64-v8a", "armeabi-v7a", "x86", "x86_64")
+val rustLibraryName = "librust_re.so"
+val hostRustLibraryName = if (System.getProperty("os.name").startsWith("Windows")) "rust_re.dll" else "librust_re.so"
+
+val buildRust =
+  tasks.register<Exec>("buildRust") {
+    group = "rust"
+    description = "Cross-compiles the Rust workspace for all four shipped ABIs with cargo-ndk."
+    workingDir = rustDir.asFile
+    val ndkHome =
+      System.getenv("ANDROID_NDK_HOME")
+        ?: System.getenv("ANDROID_NDK_ROOT")
+        ?: (System.getenv("ANDROID_HOME") ?: System.getenv("ANDROID_SDK_ROOT"))?.let { "$it/ndk/27.3.13750724" }
+    ndkHome?.let { environment("ANDROID_NDK_HOME", it) }
+    commandLine(
+      listOf("cargo", "ndk") +
+        rustAbis.flatMap { listOf("-t", it) } +
+        listOf("-o", rustJniLibsDir.get().asFile.absolutePath, "build", "--release", "-p", "re-ffi", "--lib", "--locked"),
+    )
+  }
+
+val verifyRustAbis =
+  tasks.register("verifyRustAbis") {
+    group = "verification"
+    description = "Fails the build when any shipped ABI is missing librust_re.so."
+    dependsOn(buildRust)
+    doLast {
+      val missing = rustAbis.filterNot { rustJniLibsDir.file("$it/$rustLibraryName").asFile.isFile }
+      check(missing.isEmpty()) {
+        "librust_re.so is missing for ABI(s): ${missing.joinToString()}"
+      }
+    }
+  }
+
+val buildRustHost =
+  tasks.register<Exec>("buildRustHost") {
+    group = "rust"
+    description = "Builds the host Rust library that the JVM unit tests load through JNA."
+    workingDir = rustDir.asFile
+    commandLine("cargo", "build", "--release", "-p", "re-ffi", "--lib", "--locked")
+    outputs.file(rustDir.file("target/release/$hostRustLibraryName"))
+  }
+
+tasks.matching { it.name == "preBuild" }.configureEach { dependsOn(verifyRustAbis) }
+
+tasks.withType<Test>().configureEach {
+  dependsOn(buildRustHost)
+  systemProperty("jna.library.path", rustDir.dir("target/release").asFile.absolutePath)
 }
 
 // ---------------- Git helpers ----------------

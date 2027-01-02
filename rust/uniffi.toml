@@ -1,0 +1,5 @@
+[crate-roots]
+re-ffi = "crates/re-ffi"
+
+[defaults.bindings.kotlin]
+package_name = "app.gyrolet.mpvrx.rust"

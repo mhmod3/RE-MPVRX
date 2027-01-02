@@ -109,7 +109,7 @@ yt-dlp and torrent streaming are enabled only in `sideloadDistributions = {stand
 | `presentation/` | UI components, pull-to-refresh, crash |
 | `repository/` | Data repositories |
 | `ui/` | All Compose screens and components: browser, cards, dialogs, player, controls, media, framecapture, securefolder, imageviewer, TV, editor, playlists, networkstreaming, clipboard, mediainfo |
-| `ui/player/` | Largest package (77 files): `PlayerActivity.kt` (~9,916 lines), `PlayerViewModel.kt` (~6,559), `PlaybackSession.kt` (~5,300), `Seekbar.kt` (~2,787), etc. |
+| `ui/player/` | Largest package (77 files): `PlayerActivity.kt` (~9,916 lines), `PlayerViewModel.kt` (~6,560), `PlaybackSession.kt` (~5,300), `Seekbar.kt` (~2,751), etc. |
 
 ### 3.5 Resources and assets
 - `app/src/main/res/` — values, themes, colors, mipmap icons, XML layouts, strings (`strings.xml` ≈ 2,475 entries after removal), settings XML, crash report paths, content provider paths, network security config, media widget XML.
@@ -208,7 +208,7 @@ This list is distilled from real mistakes made during the removal and cleanup ro
 - Do not delete multicast permission (`CHANGE_WIFI_MULTICAST_STATE`) because `LocalServerDiscovery` and remote Jellyfin discovery paths still take a multicast lock.
 
 ### 4.12 Giant files — watch out for brace errors
-- Files like `PlayerActivity.kt` (~9,916 lines), `PlayerViewModel.kt` (~6,559), `PlaybackSession.kt` (~5,300), `MediaPlaybackService.kt` (~3,288), `Seekbar.kt` (~2,787) contain past surgeries that caused brace errors (PR #3, #17, #23): extra or missing braces closing functions early or moving entire blocks to a different nesting level, causing `Unexpected tokens`, `@Composable invocations can only happen from the context of a @Composable function`, and `'when' expression must be exhaustive` errors.
+- Files like `PlayerActivity.kt` (~9,916 lines), `PlayerViewModel.kt` (~6,560), `PlaybackSession.kt` (~5,300), `MediaPlaybackService.kt` (~3,288), `Seekbar.kt` (~2,751) contain past surgeries that caused brace errors (PR #3, #17, #23): extra or missing braces closing functions early or moving entire blocks to a different nesting level, causing `Unexpected tokens`, `@Composable invocations can only happen from the context of a @Composable function`, and `'when' expression must be exhaustive` errors.
 - Before pushing any change to these files, verify brace balance (`{}` at column zero in uniformly formatted files), run the syntax gate, and if possible build.
 
 ### 4.13 Do not remove a feature and leave its dependent logic behind
@@ -247,6 +247,47 @@ This list is distilled from real mistakes made during the removal and cleanup ro
 - `CODE_OF_CONDUCT.md` — code of conduct.
 - `LICENSE` — AGPL-3.0-or-later.
 - `app/proguard-rules.pro` — shrink/obfuscation rules (contains the temporary `-dontoptimize`).
+
+---
+
+## 7) Rust Bridge (Phase 0 — `rust/` workspace)
+
+The `hybrid-rust` branch converts a small, pure-logic slice of the app to Rust. The full plan is `plan.md`; the executed-phase evidence is `rust/BUILDLOG.md`.
+
+### Layout
+| Path | Purpose |
+|------|---------|
+| `rust/Cargo.toml` | Workspace root (`members = ["crates/*"]`); AGPL-3.0-or-later. |
+| `rust/uniffi.toml` | UniFFI global config (crate roots + Kotlin `package_name = app.gyrolet.mpvrx.rust`). |
+| `rust/crates/re-m3u/` | Phase 1 — pure M3U/M3U8 parsing (no Android APIs). |
+| `rust/crates/re-ffi/` | The **only** UniFFI facade: every crate contributes to one `librust_re.so`. |
+| `rust/BUILDLOG.md` | Dated record of every gate run (commands, sizes, results). |
+| `app/src/main/java/app/gyrolet/mpvrx/rust/` | Committed UniFFI-generated Kotlin bindings (`rust_re.kt`). |
+| `app/build/rustJniLibs/<abi>/librust_re.so` | cargo-ndk output — **never committed**. |
+
+### Build commands
+```bash
+# Host checks (before any Gradle build)
+cd rust && cargo test --workspace && cargo fmt --check && cargo clippy --all-targets -- -D warnings
+
+# Regenerate the Kotlin bindings after an exported API change (host build, then bindgen)
+cd rust && cargo build -p re-ffi --lib
+cargo run -p re-ffi --bin uniffi-bindgen -- generate --library target/debug/librust_re.so \
+  --language kotlin --config uniffi.toml --no-format --out-dir ../app/src/main/java
+
+# Android build — buildRust (cargo-ndk, four ABIs) is wired into preBuild
+./gradlew assembleStandardDebug -PtargetAbi=arm64-v8a
+./gradlew assembleStandardRelease -PtargetAbi=arm64-v8a
+```
+`buildRust` runs `cargo ndk` for all four shipped ABIs (`arm64-v8a`, `armeabi-v7a`, `x86`, `x86_64`); `verifyRustAbis` fails the build if any ABI is missing. `buildRustHost` builds the host library for the JVM unit tests (`RustBridgeTest`). Prerequisites: Rust toolchain + the four Android Rust targets + `cargo-ndk`, and `ANDROID_NDK_HOME` (or `ANDROID_HOME` with NDK `27.3.13750724`).
+
+### Rules
+- **Never touch** the red-zone files (`plan.md` §1): Compose UI, `PlayerActivity.kt`, `PlayerViewModel.kt`, `Seekbar.kt`, `PlaybackSession.kt`, `MediaPlaybackService.kt`, `MpvSurfaceHost`/`MPVView`, Room/preferences/SAF.
+- **Two implementations side by side:** every converted module stays behind a Kotlin interface with both the Kotlin and Rust implementations in the tree. Deleting the Kotlin one is deferred until the fork has two tagged stable releases (it currently has zero).
+- **FFI boundary:** UniFFI only (no hand-written JNI); ≤ 40 exported functions total; streams cross in ≥ 64 KB chunks; `NetworkClient` adapters keep JVM types (`InputStream`/`Uri`) on the Kotlin side.
+- **Single library, four ABIs:** `librust_re.so` carries every crate's symbols; a device without the Rust library falls back to the Kotlin implementation.
+- **R8:** `app/proguard-rules.pro` keeps `app.gyrolet.mpvrx.rust.**` and JNA's reflection targets; verify minified release builds after any FFI change.
+- **No PRs:** all work lands as commits on the `hybrid-rust` branch. Checks run on GitHub Actions on that branch.
 
 ---
 

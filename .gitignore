@@ -156,3 +156,6 @@ lint/tmp/
 # Profiling
 # =========================
 *.hprof
+
+# Rust
+rust/target/
