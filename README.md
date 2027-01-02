@@ -1,22 +1,15 @@
 <div align="center">
-  <picture>
-    <source media="(prefers-color-scheme: dark)" srcset=".github/readme/hero-dark.svg">
-    <img src=".github/readme/hero-light.svg" width="840" alt="mpvRx — video and music. Purple ribbon play logo followed by the aligned sticker-style wordmark.">
-  </picture>
+  <img src="https://raw.githubusercontent.com/mhmod3/RE-MPVRX/refs/heads/master/hero-dark.svg" width="840" alt="RE-MPVRX — video player wordmark.">
 </div>
 
 <p align="center">
   <!-- Proportional widths account for the badges' built-in padding. -->
-  <a href="https://play.google.com/store/apps/details?id=com.gyrolet.mpvrx"
-  ><img src="https://play.google.com/intl/en_us/badges/static/images/badges/en_badge_web_generic.png" alt="Get it on Google Play" width="25%" align="middle" /></a>
-  <a href="https://apps.obtainium.imranr.dev/redirect?r=obtainium://app/%7B%22id%22%3A%22app.gyrolet.mpvrx%22%2C%22url%22%3A%22https%3A%2F%2Fgithub.com%2FRiteshp2001%2FmpvRx%22%2C%22author%22%3A%22Riteshp2001%22%2C%22name%22%3A%22mpvRx%22%2C%22preferredApkIndex%22%3A0%2C%22additionalSettings%22%3A%22%7B%5C%22includePrereleases%5C%22%3Afalse%2C%5C%22fallbackToOlderReleases%5C%22%3Atrue%2C%5C%22filterReleaseTitlesByRegEx%5C%22%3A%5C%22%5C%22%2C%5C%22filterReleaseNotesByRegEx%5C%22%3A%5C%22%5C%22%2C%5C%22verifyLatestTag%5C%22%3Afalse%2C%5C%22sortMethodChoice%5C%22%3A%5C%22date%5C%22%2C%5C%22useLatestAssetDateAsReleaseDate%5C%22%3Afalse%2C%5C%22releaseTitleAsVersion%5C%22%3Afalse%2C%5C%22trackOnly%5C%22%3Afalse%2C%5C%22versionExtractionRegEx%5C%22%3A%5C%22%5C%22%2C%5C%22matchGroupToUse%5C%22%3A%5C%22%5C%22%2C%5C%22versionDetection%5C%22%3Atrue%2C%5C%22releaseDateAsVersion%5C%22%3Afalse%2C%5C%22useVersionCodeAsOSVersion%5C%22%3Afalse%2C%5C%22apkFilterRegEx%5C%22%3A%5C%22%5C%22%2C%5C%22invertAPKFilter%5C%22%3Afalse%2C%5C%22autoApkFilterByArch%5C%22%3Atrue%2C%5C%22minimumUpdateAgeDays%5C%22%3A%5C%22%5C%22%2C%5C%22appName%5C%22%3A%5C%22%5C%22%2C%5C%22appAuthor%5C%22%3A%5C%22%5C%22%2C%5C%22shizukuPretendToBeGooglePlay%5C%22%3Afalse%2C%5C%22allowInsecure%5C%22%3Afalse%2C%5C%22exemptFromBackgroundUpdates%5C%22%3Afalse%2C%5C%22skipUpdateNotifications%5C%22%3Afalse%2C%5C%22about%5C%22%3A%5C%22%5C%22%2C%5C%22refreshBeforeDownload%5C%22%3Afalse%2C%5C%22includeZips%5C%22%3Afalse%2C%5C%22zippedApkFilterRegEx%5C%22%3A%5C%22%5C%22%2C%5C%22includeTarballs%5C%22%3Afalse%2C%5C%22tarballedApkFilterRegEx%5C%22%3A%5C%22%5C%22%7D%22%2C%22overrideSource%22%3Anull%7D"
-  ><img src="https://raw.githubusercontent.com/ImranR98/Obtainium/main/assets/graphics/badge_obtainium.png" alt="Get it on Obtainium" width="25%" align="middle" /></a><a
-    href="https://fmhy.net/mobile#android-video-players" target="_blank" rel="noopener noreferrer"
-  ><img src="https://cdn.jsdelivr.net/gh/JMcrafter26/badges@main/src/assets/available/fmhy/cozy.svg" alt="FMHY" width="19%" align="middle" /></a><img
+  <a href="https://apps.obtainium.imranr.dev/redirect?r=obtainium://app/%7B%22id%22%3A%22app.gyrolet.mpvrx.re%22%2C%22url%22%3A%22https%3A%2F%2Fgithub.com%2Fmhmod3%2FRE-MPVRX%22%2C%22author%22%3A%22mhmod3%22%2C%22name%22%3A%22RE-MPVRX%22%2C%22preferredApkIndex%22%3A0%2C%22additionalSettings%22%3A%22%7B%5C%22includePrereleases%5C%22%3Afalse%2C%5C%22fallbackToOlderReleases%5C%22%3Atrue%2C%5C%22filterReleaseTitlesByRegEx%5C%22%3A%5C%22%5C%22%2C%5C%22filterReleaseNotesByRegEx%5C%22%3A%5C%22%5C%22%2C%5C%22verifyLatestTag%5C%22%3Afalse%2C%5C%22sortMethodChoice%5C%22%3A%5C%22date%5C%22%2C%5C%22useLatestAssetDateAsReleaseDate%5C%22%3Afalse%2C%5C%22releaseTitleAsVersion%5C%22%3Afalse%2C%5C%22trackOnly%5C%22%3Afalse%2C%5C%22versionExtractionRegEx%5C%22%3A%5C%22%5C%22%2C%5C%22matchGroupToUse%5C%22%3A%5C%22%5C%22%2C%5C%22versionDetection%5C%22%3Atrue%2C%5C%22releaseDateAsVersion%5C%22%3Afalse%2C%5C%22useVersionCodeAsOSVersion%5C%22%3Afalse%2C%5C%22apkFilterRegEx%5C%22%3A%5C%22%5C%22%2C%5C%22invertAPKFilter%5C%22%3Afalse%2C%5C%22autoApkFilterByArch%5C%22%3Atrue%2C%5C%22minimumUpdateAgeDays%5C%22%3A%5C%22%5C%22%2C%5C%22appName%5C%22%3A%5C%22%5C%22%2C%5C%22appAuthor%5C%22%3A%5C%22%5C%22%2C%5C%22shizukuPretendToBeGooglePlay%5C%22%3Afalse%2C%5C%22allowInsecure%5C%22%3Afalse%2C%5C%22exemptFromBackgroundUpdates%5C%22%3Afalse%2C%5C%22skipUpdateNotifications%5C%22%3Afalse%2C%5C%22about%5C%22%3A%5C%22%5C%22%2C%5C%22refreshBeforeDownload%5C%22%3Afalse%2C%5C%22includeZips%5C%22%3Afalse%2C%5C%22zippedApkFilterRegEx%5C%22%3A%5C%22%5C%22%2C%5C%22includeTarballs%5C%22%3Afalse%2C%5C%22tarballedApkFilterRegEx%5C%22%3A%5C%22%5C%22%7D%22%2C%22overrideSource%22%3Anull%7D"
+  ><img src="https://raw.githubusercontent.com/ImranR98/Obtainium/main/assets/graphics/badge_obtainium.png" alt="Get it on Obtainium" width="30%" align="middle" /></a><img
     src=".github/readme/badge-gap.svg" alt="" width="2.1%" height="1" align="middle"
   /><a
     href="https://kotlinlang.org" target="_blank" rel="noopener noreferrer"
-  ><img src="https://cdn.jsdelivr.net/gh/JMcrafter26/badges@main/src/assets/built-with/kotlin/cozy.svg" alt="Built with Kotlin" width="17%" align="middle" /></a><img
+  ><img src="https://cdn.jsdelivr.net/gh/JMcrafter26/badges@main/src/assets/built-with/kotlin/cozy.svg" alt="Built with Kotlin" width="22%" align="middle" /></a><img
     src=".github/readme/badge-gap.svg" alt="" width="2.1%" height="1" align="middle"
   />
 </p>
@@ -30,36 +23,9 @@
 <p align="center">
   <img src="https://img.shields.io/badge/Platform-Android-brightgreen.svg" />
   <img src="https://img.shields.io/badge/License-AGPL_v3-blue.svg" />
-  <img src="https://img.shields.io/github/v/release/Riteshp2001/mpvRx.svg?logo=github&label=Release&cacheSeconds=3600" />
-  <img src="https://img.shields.io/github/downloads/Riteshp2001/mpvRx/total?logo=github&cacheSeconds=3600" />
-  <a href="https://t.me/+yA0f2nknCAc1ODZl"><img src="https://img.shields.io/badge/Telegram-Join-26A5E4.svg?logo=telegram&amp;logoColor=white" alt="Join the mpvRx Telegram community" /></a>
+  <img src="https://img.shields.io/github/v/release/mhmod3/RE-MPVRX.svg?logo=github&label=Release&cacheSeconds=3600" />
+  <img src="https://img.shields.io/github/downloads/mhmod3/RE-MPVRX/total?logo=github&cacheSeconds=3600" />
 </p>
-
----
-
-## Showcase
-
-<div align="center">
-  <img src="fastlane/metadata/android/en-US/images/phoneScreenshots/itsmpv.jpg" width="100%" alt="Video playback in mpvRx">
-</div>
-
-<div align="center">
-  <img src="fastlane/metadata/android/en-US/images/phoneScreenshots/player-controls.jpg" width="100%" alt="mpvRx player controls">
-</div>
-
-<div align="center">
-  <img src="fastlane/metadata/android/en-US/images/phoneScreenshots/playlist-window.jpg" width="49%" alt="mpvRx visual playlist">
-  <img src="fastlane/metadata/android/en-US/images/phoneScreenshots/chapter-navigation.jpg" width="49%" alt="mpvRx chapter navigation">
-</div>
-
-
-> **Note:** The Jellyfin library and music player screenshots below show features that have been removed in RE-MPVRX.
-
-<div align="center">
-  <img src="fastlane/metadata/android/en-US/images/phoneScreenshots/jellyfin.jpg" width="32%" alt="mpvRx Jellyfin library home (removed)">
-  <img src="fastlane/metadata/android/en-US/images/phoneScreenshots/music-player.jpg" width="32%" alt="mpvRx music player (removed)">
-  <img src="fastlane/metadata/android/en-US/images/phoneScreenshots/about-screen.jpg" width="32%" alt="mpvRx About screen">
-</div>
 
 ---
 
@@ -136,7 +102,7 @@ mpvRx pushes the mpv-android experience further with deep customization, thermal
 </details>
 
 <details close>
-<summary><picture><source media="(prefers-color-scheme: dark)" srcset=".github/readme/icons/upscaling-dark.svg"><img src=".github/readme/icons/upscaling-light.svg" width="28" height="28" align="absmiddle" alt=""></picture> <b>~~Anime4K & Upscaling~~ (Removed in RE-MPVRX)</b></summary>
+<summary><picture><source media="(prefers-color-scheme: dark)" srcset=".github/readme/icons/upscaling-dark.svg"><img src=".github/readme/icons/upscaling-light.svg" width="28" height="28" align="absmiddle" alt=""></picture> <b><s>Anime4K & Upscaling</s> (Removed in RE-MPVRX)</b></summary>
 
 | ~~Feature~~ | ~~Description~~ |
 |---|---|
@@ -148,7 +114,7 @@ mpvRx pushes the mpv-android experience further with deep customization, thermal
 </details>
 
 <details close>
-<summary><picture><source media="(prefers-color-scheme: dark)" srcset=".github/readme/icons/ambient-dark.svg"><img src=".github/readme/icons/ambient-light.svg" width="28" height="28" align="absmiddle" alt=""></picture> <b>~~Ambient Mode~~ (Removed in RE-MPVRX)</b></summary>
+<summary><picture><source media="(prefers-color-scheme: dark)" srcset=".github/readme/icons/ambient-dark.svg"><img src=".github/readme/icons/ambient-light.svg" width="28" height="28" align="absmiddle" alt=""></picture> <b><s>Ambient Mode</s> (Removed in RE-MPVRX)</b></summary>
 
 | ~~Feature~~ | ~~Description~~ |
 |---|---|
@@ -193,7 +159,7 @@ mpvRx pushes the mpv-android experience further with deep customization, thermal
 </details>
 
 <details close>
-<summary><picture><source media="(prefers-color-scheme: dark)" srcset=".github/readme/icons/cast-dark.svg"><img src=".github/readme/icons/cast-light.svg" width="28" height="28" align="absmiddle" alt=""></picture> <b>~~Google Cast~~ (Removed in RE-MPVRX)</b></summary>
+<summary><picture><source media="(prefers-color-scheme: dark)" srcset=".github/readme/icons/cast-dark.svg"><img src=".github/readme/icons/cast-light.svg" width="28" height="28" align="absmiddle" alt=""></picture> <b><s>Google Cast</s> (Removed in RE-MPVRX)</b></summary>
 
 | ~~Feature~~ | ~~Description~~ |
 |---|---|
@@ -269,7 +235,7 @@ mpvRx pushes the mpv-android experience further with deep customization, thermal
 </details>
 
 <details close>
-<summary><picture><source media="(prefers-color-scheme: dark)" srcset=".github/readme/icons/music-server-dark.svg"><img src=".github/readme/icons/music-server-light.svg" width="28" height="28" align="absmiddle" alt=""></picture> <b>~~Navidrome / Subsonic Music Streaming~~ (Removed in RE-MPVRX)</b></summary>
+<summary><picture><source media="(prefers-color-scheme: dark)" srcset=".github/readme/icons/music-server-dark.svg"><img src=".github/readme/icons/music-server-light.svg" width="28" height="28" align="absmiddle" alt=""></picture> <b><s>Navidrome / Subsonic Music Streaming</s> (Removed in RE-MPVRX)</b></summary>
 
 | ~~Feature~~ | ~~Description~~ |
 |---|---|
@@ -287,7 +253,7 @@ mpvRx pushes the mpv-android experience further with deep customization, thermal
 </details>
 
 <details close>
-<summary><picture><source media="(prefers-color-scheme: dark)" srcset=".github/readme/icons/cinema-dark.svg"><img src=".github/readme/icons/cinema-light.svg" width="28" height="28" align="absmiddle" alt=""></picture> <b>~~Jellyfin Client (Expressive Cinematic UI)~~ (Removed in RE-MPVRX)</b></summary>
+<summary><picture><source media="(prefers-color-scheme: dark)" srcset=".github/readme/icons/cinema-dark.svg"><img src=".github/readme/icons/cinema-light.svg" width="28" height="28" align="absmiddle" alt=""></picture> <b><s>Jellyfin Client (Expressive Cinematic UI)</s> (Removed in RE-MPVRX)</b></summary>
 
 | ~~Feature~~ | ~~Description~~ |
 |---|---|
@@ -320,7 +286,7 @@ mpvRx pushes the mpv-android experience further with deep customization, thermal
 </details>
 
 <details close>
-<summary><picture><source media="(prefers-color-scheme: dark)" srcset=".github/readme/icons/ai-dark.svg"><img src=".github/readme/icons/ai-light.svg" width="28" height="28" align="absmiddle" alt=""></picture> <b>~~AI Integration~~ (Removed in RE-MPVRX)</b></summary>
+<summary><picture><source media="(prefers-color-scheme: dark)" srcset=".github/readme/icons/ai-dark.svg"><img src=".github/readme/icons/ai-light.svg" width="28" height="28" align="absmiddle" alt=""></picture> <b><s>AI Integration</s> (Removed in RE-MPVRX)</b></summary>
 
 | ~~Feature~~ | ~~Description~~ |
 |---|---|
@@ -395,12 +361,12 @@ _Just a Pro tip if your battery consumption stays within 200 mAh and belwo 0.9W 
 ---
 
 <div align="center">
-  <a href="https://github.com/Riteshp2001/mpvRx/releases">
+  <a href="https://github.com/mhmod3/RE-MPVRX/releases">
     <img src="https://img.shields.io/badge/Download-Stable_Release-blue?style=for-the-badge&logo=github" alt="Stable Release">
   </a>
 </div>
 
-For help, reproducible bug reports, or feature suggestions, start with the [support guide](SUPPORT.md) and [existing issues](https://github.com/Riteshp2001/mpvRx/issues).
+For reproducible bug reports or feature suggestions, check the [existing issues](https://github.com/mhmod3/RE-MPVRX/issues).
 
 ---
 
@@ -439,32 +405,6 @@ For help, reproducible bug reports, or feature suggestions, start with the [supp
 
 ---
 
-## Support
-
-If you find mpvRx useful and would like to support its development, consider buying me a coffee! Your support keeps the project alive and helps push new features.
-
-<div align="center">
-
-### <picture><source media="(prefers-color-scheme: dark)" srcset=".github/readme/icons/coffee-dark.svg"><img src=".github/readme/icons/coffee-light.svg" width="28" height="28" align="absmiddle" alt=""></picture> Buy Me a Coffee
-
-<a href="https://www.buymeacoffee.com/riteshp2001">
-  <img src="https://img.shields.io/badge/Buy_Me_A_Coffee-FFDD00?style=for-the-badge&logo=buy-me-a-coffee&logoColor=black" alt="Buy Me a Coffee">
-</a>
-
-### UPI
-
-`panditritesh2001@okhdfcbank`
-
-<a href="upi://pay?pa=panditritesh2001@okhdfcbank&pn=Ritesh%20Pandit&cu=INR">
-  <img src="fastlane/metadata/android/en-US/images/upiqr-code.svg" width="250" height="250" alt="UPI QR Code">
-</a>
-
-Scan with any UPI app (Google Pay, PhonePe, Paytm, BHIM)
-
-</div>
-
----
-
 ## Release Notes For Maintainers
 
 To cut a signed GitHub release through Actions, configure these repository secrets:
@@ -485,38 +425,9 @@ git push origin v1.3.1
 
 ---
 
-## Acknowledgments
-
-### Built with open source
-
-Thank you to the player projects, music apps, libraries, and individual contributors whose work makes projects like mpvRx possible.
-
-| Explore the credits | Includes |
-|---|---|
-| [Playback & player projects](CITATION.md#playback--player-projects) | mpv-android, mpvExtended, mpvKt, MpvRex, Next Player, Neo Player |
-| [Music & media apps](CITATION.md#music--media-apps) | PixelPlayer, Gramophone, AFinity, Chora, BitChord |
-| [Video processing & streaming](CITATION.md#video-processing--streaming) | hdr-toys, anacrolix/torrent |
-| Lyrics | [applemusic-like-lyrics](https://github.com/amll-dev/applemusic-like-lyrics), [taglib](https://github.com/Kyant0/taglib) |
-
-> Special thanks to [SunnyVishnu3](https://github.com/SunnyVishnu3) for the `yt-dlp` native integration and SDK 29+ bypass logic.
-
-[Full acknowledgments & citation information](CITATION.md) · [All contributors](https://github.com/Riteshp2001/mpvRx/graphs/contributors)
-
-### Contributors
-
-Thank you to everyone who helps build and improve mpvRx.
-
-<div align="center">
-  <a href="https://github.com/Riteshp2001/mpvRx/graphs/contributors">
-    <img src="https://contrib.rocks/image?repo=Riteshp2001/mpvRx" alt="mpvRx contributors" width="800" />
-  </a>
-</div>
-
----
-
 ## Community
 
-[Get help](SUPPORT.md) · [Report a bug](https://github.com/Riteshp2001/mpvRx/issues/new?template=bug_report.md) · [Suggest a feature](https://github.com/Riteshp2001/mpvRx/issues/new?template=feature_request.md) · [Code of conduct](CODE_OF_CONDUCT.md)
+[Report a bug or suggest a feature](https://github.com/mhmod3/RE-MPVRX/issues) · [Code of conduct](CODE_OF_CONDUCT.md)
 
 ---
 
@@ -530,10 +441,10 @@ README icons use Google's [Material Symbols Rounded](https://github.com/google/m
 
 ## Star History
 
-<a href="https://www.star-history.com/#Riteshp2001/mpvRx&type=date&legend=top-left">
+<a href="https://www.star-history.com/#mhmod3/RE-MPVRX&type=date&legend=top-left">
  <picture>
-   <source media="(prefers-color-scheme: dark)" srcset="https://api.star-history.com/svg?repos=Riteshp2001/mpvRx&type=date&theme=dark&legend=top-left" />
-   <source media="(prefers-color-scheme: light)" srcset="https://api.star-history.com/svg?repos=Riteshp2001/mpvRx&type=date&legend=top-left" />
-   <img alt="Star History Chart" src="https://api.star-history.com/svg?repos=Riteshp2001/mpvRx&type=date&legend=top-left" />
+   <source media="(prefers-color-scheme: dark)" srcset="https://api.star-history.com/svg?repos=mhmod3/RE-MPVRX&type=date&theme=dark&legend=top-left" />
+   <source media="(prefers-color-scheme: light)" srcset="https://api.star-history.com/svg?repos=mhmod3/RE-MPVRX&type=date&legend=top-left" />
+   <img alt="Star History Chart" src="https://api.star-history.com/svg?repos=mhmod3/RE-MPVRX&type=date&legend=top-left" />
  </picture>
 </a>
