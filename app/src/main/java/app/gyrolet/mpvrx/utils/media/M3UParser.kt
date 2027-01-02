@@ -26,12 +26,10 @@ import okhttp3.Credentials
 import okhttp3.HttpUrl.Companion.toHttpUrlOrNull
 import okhttp3.OkHttpClient
 import okhttp3.Request
-import java.io.BufferedReader
 import java.io.File
 import java.io.FilterInputStream
 import java.io.IOException
 import java.io.InputStream
-import java.io.StringReader
 import java.net.URI
 import java.net.URLDecoder
 import java.nio.charset.StandardCharsets
@@ -79,17 +77,9 @@ data class M3ULimits(
 object M3UParser {
   private const val TIMEOUT_MS = 30_000L
   private const val DEFAULT_USER_AGENT = "mpvRx/2.0"
-  private const val EXTINF_PREFIX = "#EXTINF:"
-  private const val KODIPROP_PREFIX = "#KODIPROP:"
-  private const val EXTVLCOPT_PREFIX = "#EXTVLCOPT:"
-  private const val KODI_LICENSE_TYPE = "inputstream.adaptive.license_type"
-  private const val KODI_LICENSE_KEY = "inputstream.adaptive.license_key"
   private const val HLS_ERROR = "HLS media manifest must be played directly"
-  private const val BOM = '\uFEFF'
 
   private val defaultLimits = M3ULimits()
-  private val extinfAttributeRegex =
-    Regex("""([A-Za-z0-9_.-]+)\s*=\s*(?:"([^"]*)"|'([^']*)'|([^\s]+))""")
   private val defaultHttpClient by lazy {
     OkHttpClient
       .Builder()
@@ -213,11 +203,14 @@ object M3UParser {
     val context = currentCoroutineContext()
     return try {
       runInterruptible(Dispatchers.IO) {
-        inputStream.use { stream ->
-          LimitedInputStream(stream, limits.maxBytes)
-            .bufferedReader(StandardCharsets.UTF_8)
-            .use { reader -> parseReader(reader, sourceUrl, overridePlaylistName, limits) { context.ensureActive() } }
-        }
+        val content =
+          inputStream.use { stream ->
+            LimitedInputStream(stream, limits.maxBytes)
+              .bufferedReader(StandardCharsets.UTF_8)
+              .use { reader -> reader.readText() }
+          }
+        context.ensureActive()
+        parseText(content, sourceUrl, overridePlaylistName, limits) { context.ensureActive() }
       }
     } catch (error: CancellationException) {
       throw error
@@ -247,9 +240,7 @@ object M3UParser {
       if (content.toByteArray(StandardCharsets.UTF_8).size.toLong() > limits.maxBytes) {
         return error(byteLimitMessage(limits))
       }
-      BufferedReader(StringReader(content)).use { reader ->
-        parseReader(reader, sourceUrl, overridePlaylistName, limits)
-      }
+      parseText(content, sourceUrl, overridePlaylistName, limits)
     } catch (error: M3ULimitException) {
       error(error.message ?: "Playlist exceeds a safety limit")
     } catch (_: Exception) {
@@ -275,128 +266,49 @@ object M3UParser {
     return localPath?.takeIf(String::isNotBlank) ?: reference
   }
 
-  private fun parseReader(
-    reader: BufferedReader,
+  private fun parseText(
+    content: String,
     sourceUrl: String?,
     overridePlaylistName: String?,
     limits: M3ULimits,
     checkCancellation: () -> Unit = {},
   ): M3UParseResult {
-    val items = ArrayList<M3UPlaylistItem>(minOf(limits.maxEntries, 1_024))
-    val pending = PendingEntry()
-    var lineCount = 0
-    var foundContent = false
-
-    while (true) {
-      checkCancellation()
-      val rawLine = reader.readLine() ?: break
-      lineCount++
-      if (lineCount > limits.maxLines) throw M3ULimitException("Playlist exceeds ${limits.maxLines} lines")
-
-      val line = normalizeLine(rawLine)
-      if (line.isEmpty()) continue
-      val firstCharacter = line.first()
-      if (items.isEmpty() && (firstCharacter == '<' || firstCharacter == '{' || firstCharacter == '[')) {
-        return error("URL did not return an M3U playlist")
+    checkCancellation()
+    val parsed =
+      when (val result = M3uParserSelector.select().parse(content, limits.maxLines)) {
+        is M3uPureResult.Error -> return error(result.message)
+        is M3uPureResult.Success -> result.entries
       }
-      foundContent = true
-
-      when {
-        line.startsWith("#EXT-X-", ignoreCase = true) -> return error(HLS_ERROR)
-        line.startsWith("#EXTM3U", ignoreCase = true) -> Unit
-        line.startsWith(EXTINF_PREFIX, ignoreCase = true) -> {
-          pending.clearExtInf()
-          parseExtInf(line.substring(EXTINF_PREFIX.length).trim(), pending)
-        }
-        line.startsWith(KODIPROP_PREFIX, ignoreCase = true) -> {
-          parseKodiProperty(line.substring(KODIPROP_PREFIX.length).trim(), pending)
-        }
-        line.startsWith(EXTVLCOPT_PREFIX, ignoreCase = true) -> {
-          parseVlcOption(line.substring(EXTVLCOPT_PREFIX.length).trim(), pending)
-        }
-        line.startsWith('#') -> Unit
-        else -> {
-          if (items.size >= limits.maxEntries) {
-            throw M3ULimitException("Playlist exceeds ${limits.maxEntries} entries")
-          }
-          val mediaUrl = resolveMediaUrl(sourceUrl, line)
-          if (mediaUrl.isNotEmpty()) {
-            items +=
-              M3UPlaylistItem(
-                url = mediaUrl,
-                title = pending.title ?: pending.tvgName ?: extractTitleFromUrl(mediaUrl),
-                duration = pending.duration,
-                tvgId = pending.tvgId,
-                tvgName = pending.tvgName,
-                tvgLogo = pending.tvgLogo?.let { resolveMediaUrl(sourceUrl, it) },
-                groupTitle = pending.groupTitle,
-                licenseType = pending.licenseType,
-                licenseKey = pending.licenseKey?.let(::stripUriUserInfo),
-                userAgent = pending.userAgent,
-              )
-          }
-          pending.clear()
-        }
+    val items = ArrayList<M3UPlaylistItem>(minOf(parsed.size, 1_024))
+    for (entry in parsed) {
+      checkCancellation()
+      if (items.size >= limits.maxEntries) {
+        throw M3ULimitException("Playlist exceeds ${limits.maxEntries} entries")
+      }
+      val mediaUrl = resolveMediaUrl(sourceUrl, entry.resource)
+      if (mediaUrl.isNotEmpty()) {
+        items +=
+          M3UPlaylistItem(
+            url = mediaUrl,
+            title = entry.title ?: entry.tvgName ?: extractTitleFromUrl(mediaUrl),
+            duration = entry.duration,
+            tvgId = entry.tvgId,
+            tvgName = entry.tvgName,
+            tvgLogo = entry.tvgLogo?.let { resolveMediaUrl(sourceUrl, it) },
+            groupTitle = entry.groupTitle,
+            licenseType = entry.licenseType,
+            licenseKey = entry.licenseKey?.let(::stripUriUserInfo),
+            userAgent = entry.userAgent,
+          )
       }
     }
 
-    if (!foundContent) return error("Playlist is empty")
     if (items.isEmpty()) return error("No valid media URLs found in playlist")
     val playlistName =
       overridePlaylistName?.takeIf(String::isNotBlank)
         ?: sourceUrl?.let(::extractPlaylistName)
         ?: "M3U Playlist"
     return M3UParseResult.Success(playlistName, items)
-  }
-
-  private fun parseExtInf(
-    info: String,
-    pending: PendingEntry,
-  ) {
-    val commaIndex = firstUnquotedComma(info)
-    val descriptor = if (commaIndex >= 0) info.substring(0, commaIndex).trim() else info.trim()
-    pending.title =
-      if (commaIndex >= 0) info.substring(commaIndex + 1).trim().ifBlank { null } else null
-
-    val durationEnd = descriptor.indexOfFirst(Char::isWhitespace).let { if (it < 0) descriptor.length else it }
-    val duration = descriptor.substring(0, durationEnd).toDoubleOrNull()
-    pending.duration = duration?.toInt() ?: -1
-    val metadata = if (duration == null) descriptor else descriptor.substring(durationEnd).trim()
-    extinfAttributeRegex.findAll(metadata).forEach { match ->
-      val key = match.groupValues[1].lowercase()
-      val value = match.groupValues.drop(2).firstOrNull(String::isNotEmpty) ?: return@forEach
-      when (key) {
-        "tvg-id" -> pending.tvgId = value
-        "tvg-name" -> pending.tvgName = value
-        "tvg-logo" -> pending.tvgLogo = value
-        "group-title" -> pending.groupTitle = value
-      }
-    }
-  }
-
-  private fun parseKodiProperty(
-    property: String,
-    pending: PendingEntry,
-  ) {
-    val separator = property.indexOf('=')
-    if (separator <= 0) return
-    val key = property.substring(0, separator).trim().lowercase()
-    val value = property.substring(separator + 1).trim().ifBlank { null } ?: return
-    when (key) {
-      KODI_LICENSE_TYPE -> pending.licenseType = value
-      KODI_LICENSE_KEY -> pending.licenseKey = value
-    }
-  }
-
-  private fun parseVlcOption(
-    option: String,
-    pending: PendingEntry,
-  ) {
-    val separator = option.indexOf('=')
-    if (separator <= 0) return
-    val key = option.substring(0, separator).trim().lowercase()
-    val value = option.substring(separator + 1).trim().ifBlank { null } ?: return
-    if (key == "http-user-agent") pending.userAgent = value
   }
 
   private fun resolveMediaUrl(
@@ -551,51 +463,9 @@ object M3UParser {
   private fun decode(value: String): String =
     runCatching { URLDecoder.decode(value, StandardCharsets.UTF_8.name()) }.getOrDefault(value)
 
-  private fun normalizeLine(line: String): String = line.trim().removePrefix(BOM.toString()).trimStart()
-
-  private fun firstUnquotedComma(value: String): Int {
-    var quote: Char? = null
-    value.forEachIndexed { index, char ->
-      when {
-        quote == null && (char == '"' || char == '\'') -> quote = char
-        quote == char -> quote = null
-        quote == null && char == ',' -> return index
-      }
-    }
-    return -1
-  }
-
   private fun error(message: String): M3UParseResult.Error = M3UParseResult.Error(message)
 
   private fun byteLimitMessage(limits: M3ULimits): String = "Playlist exceeds ${limits.maxBytes} bytes"
-
-  private class PendingEntry {
-    var title: String? = null
-    var duration: Int = -1
-    var tvgId: String? = null
-    var tvgName: String? = null
-    var tvgLogo: String? = null
-    var groupTitle: String? = null
-    var licenseType: String? = null
-    var licenseKey: String? = null
-    var userAgent: String? = null
-
-    fun clearExtInf() {
-      title = null
-      duration = -1
-      tvgId = null
-      tvgName = null
-      tvgLogo = null
-      groupTitle = null
-    }
-
-    fun clear() {
-      clearExtInf()
-      licenseType = null
-      licenseKey = null
-      userAgent = null
-    }
-  }
 
   private class M3ULimitException(
     message: String,

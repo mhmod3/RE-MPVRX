@@ -732,6 +732,8 @@ internal object IntegrityCheckingUniffiLib {
     }
 
     internal fun ensureInitialized() = Unit
+    external fun uniffi_rust_re_checksum_func_parse_m3u(
+    ): Int
     external fun uniffi_rust_re_checksum_func_rust_hello(
     ): Int
     external fun ffi_rust_re_uniffi_contract_version(
@@ -750,6 +752,8 @@ internal object UniffiLib {
     }
 
     internal fun ensureInitialized() = Unit
+    external fun uniffi_rust_re_fn_func_parse_m3u(`content`: RustBuffer.ByValue,`maxLines`: Int,uniffi_out_err: Pointer, 
+    ): RustBuffer.ByValue
     external fun uniffi_rust_re_fn_func_rust_hello(uniffi_out_err: Pointer, 
     ): RustBuffer.ByValue
     external fun ffi_rust_re_rustbuffer_alloc(`size`: Long,uniffi_out_err: Pointer, 
@@ -871,6 +875,9 @@ private fun uniffiCheckContractApiVersion(lib: IntegrityCheckingUniffiLib) {
 }
 @Suppress("UNUSED_PARAMETER")
 private fun uniffiCheckApiChecksums(lib: IntegrityCheckingUniffiLib) {
+    if ((lib.uniffi_rust_re_checksum_func_parse_m3u() and 0xFFFF) != 28132) {
+        throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
+    }
     if ((lib.uniffi_rust_re_checksum_func_rust_hello() and 0xFFFF) != 10172) {
         throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
     }
@@ -970,6 +977,52 @@ object NoHandle
 /**
  * @suppress
  */
+public object FfiConverterUInt: FfiConverter<UInt, Int> {
+    override fun lift(value: Int): UInt {
+        return value.toUInt()
+    }
+
+    override fun read(buf: ByteBuffer): UInt {
+        return lift(buf.getInt())
+    }
+
+    override fun lower(value: UInt): Int {
+        return value.toInt()
+    }
+
+    override fun allocationSize(value: UInt) = 4UL
+
+    override fun write(value: UInt, buf: ByteBuffer) {
+        buf.putInt(value.toInt())
+    }
+}
+
+/**
+ * @suppress
+ */
+public object FfiConverterInt: FfiConverter<Int, Int> {
+    override fun lift(value: Int): Int {
+        return value
+    }
+
+    override fun read(buf: ByteBuffer): Int {
+        return buf.getInt()
+    }
+
+    override fun lower(value: Int): Int {
+        return value
+    }
+
+    override fun allocationSize(value: Int) = 4UL
+
+    override fun write(value: Int, buf: ByteBuffer) {
+        buf.putInt(value)
+    }
+}
+
+/**
+ * @suppress
+ */
 public object FfiConverterString: FfiConverter<String, RustBuffer.ByValue> {
     // Note: we don't inherit from FfiConverterRustBuffer, because we use a
     // special encoding when lowering/lifting.  We can use `RustBuffer.len` to
@@ -1023,6 +1076,242 @@ public object FfiConverterString: FfiConverter<String, RustBuffer.ByValue> {
         buf.put(byteBuf)
     }
 }
+
+
+
+data class M3uEntry (
+    var `resource`: kotlin.String
+    , 
+    var `title`: kotlin.String?
+    , 
+    var `duration`: kotlin.Int
+    , 
+    var `tvgId`: kotlin.String?
+    , 
+    var `tvgName`: kotlin.String?
+    , 
+    var `tvgLogo`: kotlin.String?
+    , 
+    var `groupTitle`: kotlin.String?
+    , 
+    var `licenseType`: kotlin.String?
+    , 
+    var `licenseKey`: kotlin.String?
+    , 
+    var `userAgent`: kotlin.String?
+    
+){
+    
+
+    
+
+    
+    companion object
+}
+
+/**
+ * @suppress
+ */
+public object FfiConverterTypeM3uEntry: FfiConverterRustBuffer<M3uEntry> {
+    override fun read(buf: ByteBuffer): M3uEntry {
+        return M3uEntry(
+            FfiConverterString.read(buf),
+            FfiConverterOptionalString.read(buf),
+            FfiConverterInt.read(buf),
+            FfiConverterOptionalString.read(buf),
+            FfiConverterOptionalString.read(buf),
+            FfiConverterOptionalString.read(buf),
+            FfiConverterOptionalString.read(buf),
+            FfiConverterOptionalString.read(buf),
+            FfiConverterOptionalString.read(buf),
+            FfiConverterOptionalString.read(buf),
+        )
+    }
+
+    override fun allocationSize(value: M3uEntry) = (
+            FfiConverterString.allocationSize(value.`resource`) +
+            FfiConverterOptionalString.allocationSize(value.`title`) +
+            FfiConverterInt.allocationSize(value.`duration`) +
+            FfiConverterOptionalString.allocationSize(value.`tvgId`) +
+            FfiConverterOptionalString.allocationSize(value.`tvgName`) +
+            FfiConverterOptionalString.allocationSize(value.`tvgLogo`) +
+            FfiConverterOptionalString.allocationSize(value.`groupTitle`) +
+            FfiConverterOptionalString.allocationSize(value.`licenseType`) +
+            FfiConverterOptionalString.allocationSize(value.`licenseKey`) +
+            FfiConverterOptionalString.allocationSize(value.`userAgent`)
+    )
+
+    override fun write(value: M3uEntry, buf: ByteBuffer) {
+            FfiConverterString.write(value.`resource`, buf)
+            FfiConverterOptionalString.write(value.`title`, buf)
+            FfiConverterInt.write(value.`duration`, buf)
+            FfiConverterOptionalString.write(value.`tvgId`, buf)
+            FfiConverterOptionalString.write(value.`tvgName`, buf)
+            FfiConverterOptionalString.write(value.`tvgLogo`, buf)
+            FfiConverterOptionalString.write(value.`groupTitle`, buf)
+            FfiConverterOptionalString.write(value.`licenseType`, buf)
+            FfiConverterOptionalString.write(value.`licenseKey`, buf)
+            FfiConverterOptionalString.write(value.`userAgent`, buf)
+    }
+}
+
+
+
+sealed class M3uOutcome {
+    
+    data class Success(
+        val `entries`: List<app.gyrolet.mpvrx.rust.M3uEntry>) : M3uOutcome()
+        
+    {
+        
+
+        companion object
+    }
+    
+    data class Error(
+        val `message`: kotlin.String) : M3uOutcome()
+        
+    {
+        
+
+        companion object
+    }
+    
+
+    
+
+    
+    
+
+
+    companion object
+}
+
+/**
+ * @suppress
+ */
+public object FfiConverterTypeM3uOutcome : FfiConverterRustBuffer<M3uOutcome>{
+    override fun read(buf: ByteBuffer): M3uOutcome {
+        return when(buf.getInt()) {
+            1 -> M3uOutcome.Success(
+                FfiConverterSequenceTypeM3uEntry.read(buf),
+                )
+            2 -> M3uOutcome.Error(
+                FfiConverterString.read(buf),
+                )
+            else -> throw RuntimeException("invalid enum value, something is very wrong!!")
+        }
+    }
+
+    override fun allocationSize(value: M3uOutcome): ULong = when(value) {
+        is M3uOutcome.Success -> {
+            // Add the size for the Int that specifies the variant plus the size needed for all fields
+            (
+                4UL
+                + FfiConverterSequenceTypeM3uEntry.allocationSize(value.`entries`)
+            )
+        }
+        is M3uOutcome.Error -> {
+            // Add the size for the Int that specifies the variant plus the size needed for all fields
+            (
+                4UL
+                + FfiConverterString.allocationSize(value.`message`)
+            )
+        }
+    }
+
+    override fun write(value: M3uOutcome, buf: ByteBuffer) {
+        when(value) {
+            is M3uOutcome.Success -> {
+                buf.putInt(1)
+                FfiConverterSequenceTypeM3uEntry.write(value.`entries`, buf)
+                Unit
+            }
+            is M3uOutcome.Error -> {
+                buf.putInt(2)
+                FfiConverterString.write(value.`message`, buf)
+                Unit
+            }
+        }.let { /* this makes the `when` an expression, which ensures it is exhaustive */ }
+    }
+}
+
+
+
+
+
+
+/**
+ * @suppress
+ */
+public object FfiConverterOptionalString: FfiConverterRustBuffer<kotlin.String?> {
+    override fun read(buf: ByteBuffer): kotlin.String? {
+        if (buf.get().toInt() == 0) {
+            return null
+        }
+        return FfiConverterString.read(buf)
+    }
+
+    override fun allocationSize(value: kotlin.String?): ULong {
+        if (value == null) {
+            return 1UL
+        } else {
+            return 1UL + FfiConverterString.allocationSize(value)
+        }
+    }
+
+    override fun write(value: kotlin.String?, buf: ByteBuffer) {
+        if (value == null) {
+            buf.put(0)
+        } else {
+            buf.put(1)
+            FfiConverterString.write(value, buf)
+        }
+    }
+}
+
+
+
+
+/**
+ * @suppress
+ */
+public object FfiConverterSequenceTypeM3uEntry: FfiConverterRustBuffer<List<M3uEntry>> {
+    override fun read(buf: ByteBuffer): List<M3uEntry> {
+        val len = buf.getInt()
+        return List<M3uEntry>(len) {
+            FfiConverterTypeM3uEntry.read(buf)
+        }
+    }
+
+    override fun allocationSize(value: List<M3uEntry>): ULong {
+        val sizeForLength = 4UL
+        val sizeForItems = value.map { FfiConverterTypeM3uEntry.allocationSize(it) }.sum()
+        return sizeForLength + sizeForItems
+    }
+
+    override fun write(value: List<M3uEntry>, buf: ByteBuffer) {
+        buf.putInt(value.size)
+        value.iterator().forEach {
+            FfiConverterTypeM3uEntry.write(it, buf)
+        }
+    }
+}
+        /**
+         * Phase 1: pure M3U parsing (raw entries; URL resolution stays in Kotlin).
+         */ fun `parseM3u`(`content`: kotlin.String, `maxLines`: kotlin.UInt): M3uOutcome {
+            return FfiConverterTypeM3uOutcome.lift(
+    uniffiRustCall() { _status ->
+    UniffiLib.uniffi_rust_re_fn_func_parse_m3u(
+    
+        
+        FfiConverterString.lower(`content`),
+        FfiConverterUInt.lower(`maxLines`),_status)
+}
+    )
+    }
+    
+
         /**
          * Phase 0 bridge probe: proves the Kotlin -> UniFFI -> Rust round trip.
          */ fun `rustHello`(): kotlin.String {
