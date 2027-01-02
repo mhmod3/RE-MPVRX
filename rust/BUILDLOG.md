@@ -91,3 +91,5 @@ What shipped:
 - 1.2 `re-m3u::parse` in Rust, ported line-for-line with the same error messages; 18 Rust tests mirror the Kotlin edge cases (missing `#EXTM3U`, `#EXTINF` without URL, `tvg-*` attributes, BOM, UTF-8, HLS, KODI/VLC options, CRLF, line limit, non-playlist payloads).
 - 1.3 `RustM3uParser` (UniFFI: `parse_m3u`) + `M3uParserSelector` rollback switch (`useRust`, default on, with automatic ABI fallback when `librust_re.so` is unloadable). Differential tests: `M3uParserDifferentialTest` runs 23 corpus cases through both pure parsers and compares full `M3UParser.parseContent` output across both backends.
 - 1.4 Rust is the default backend; the Kotlin implementation stays in the tree (plan §0 two-release deletion rule).
+
+Confirmed by run [`53310670254`](https://github.com/mhmod3/RE-MPVRX/actions/runs/53310670254) (commit `3649fbb3`, the BUILDLOG/CI-report commit): `RustBridgeTest` tests=1, `KotlinM3uPureParserTest` tests=9, `M3uParserDifferentialTest` tests=3 — all with failures=0 errors=0; APK identical at 63,597,955 bytes.
