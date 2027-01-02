@@ -556,7 +556,7 @@ val verifyRustAbis =
     description = "Fails the build when any shipped ABI is missing librust_re.so."
     dependsOn(buildRust)
     doLast {
-      val missing = rustAbis.filterNot { rustJniLibsDir.file("$it/$rustLibraryName").asFile.isFile }
+      val missing = rustAbis.filterNot { File(rustJniLibsDir.get().asFile, "$it/$rustLibraryName").isFile }
       check(missing.isEmpty()) {
         "librust_re.so is missing for ABI(s): ${missing.joinToString()}"
       }

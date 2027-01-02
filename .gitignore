@@ -159,3 +159,6 @@ lint/tmp/
 
 # Rust
 rust/target/
+# The uniffi-bindgen source is a real source file, not a build output.
+!rust/**/src/bin/
+!rust/**/src/bin/**
