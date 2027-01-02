@@ -3,6 +3,9 @@
 //! The Android-specific filename normalization (content URIs, NFKC, digit folding) stays in the
 //! Kotlin shell; this crate receives the normalized name and returns the structured metadata.
 
+pub mod subtitle;
+pub mod zip;
+
 use fancy_regex::{Captures, Regex};
 use std::sync::OnceLock;
 

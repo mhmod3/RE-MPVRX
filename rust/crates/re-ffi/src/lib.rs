@@ -81,6 +81,145 @@ pub fn parse_media_info(file_name: String, maximum_year: u32) -> MediaInfoResult
     }
 }
 
+#[derive(uniffi::Record, Debug, Clone, PartialEq, Eq)]
+pub struct ZipEntryInfo {
+    pub name: String,
+    pub is_directory: bool,
+    pub size: i64,
+    pub time: i64,
+    pub stored: bool,
+    pub local_header_offset: i64,
+}
+
+#[derive(Debug, thiserror::Error, uniffi::Error)]
+pub enum ZipError {
+    #[error("{message}")]
+    Invalid { message: String },
+}
+
+/// Foreign-implemented random access for the ZIP central-directory parser.
+#[uniffi::export(with_foreign)]
+pub trait ZipSource: Send + Sync {
+    fn size(&self) -> i64;
+    fn read_at(&self, offset: i64, length: i32) -> Option<Vec<u8>>;
+}
+
+struct ZipSourceAdapter(std::sync::Arc<dyn ZipSource>);
+
+impl re_media::zip::ZipSource for ZipSourceAdapter {
+    fn size(&self) -> i64 {
+        self.0.size()
+    }
+
+    fn read_at(&self, offset: i64, length: i32) -> Option<Vec<u8>> {
+        self.0.read_at(offset, length)
+    }
+}
+
+/// Phase 2.2: ZIP central-directory entries from any positional byte source.
+#[uniffi::export]
+pub fn read_zip_central_directory(
+    source: std::sync::Arc<dyn ZipSource>,
+) -> Result<Vec<ZipEntryInfo>, ZipError> {
+    let adapter = ZipSourceAdapter(source);
+    match re_media::zip::read_central_directory(&adapter) {
+        Ok(entries) => Ok(entries
+            .into_iter()
+            .map(|entry| ZipEntryInfo {
+                name: entry.name,
+                is_directory: entry.is_directory,
+                size: entry.size,
+                time: entry.time,
+                stored: entry.stored,
+                local_header_offset: entry.local_header_offset,
+            })
+            .collect()),
+        Err(error) => Err(ZipError::Invalid {
+            message: error.message,
+        }),
+    }
+}
+
+#[derive(uniffi::Record, Debug, Clone, PartialEq, Eq)]
+pub struct SubtitleFindRequest {
+    pub directory_path: String,
+    pub video_file_name: String,
+    pub video_path: Option<String>,
+    pub language_names: Vec<String>,
+    pub country_codes: Vec<String>,
+}
+
+#[derive(uniffi::Record, Debug, Clone, PartialEq, Eq)]
+pub struct SubtitleEntryInfo {
+    pub name: String,
+    pub path: String,
+    pub is_directory: bool,
+    pub size: i64,
+}
+
+#[derive(uniffi::Record, Debug, Clone, PartialEq, Eq)]
+pub struct SubtitleListingInfo {
+    pub entries: Vec<SubtitleEntryInfo>,
+    pub complete: bool,
+}
+
+/// Foreign-implemented directory listing for the subtitle discovery traversal.
+#[uniffi::export(with_foreign)]
+pub trait SubtitleDirectorySource: Send + Sync {
+    fn should_continue(&self) -> bool;
+    fn list(&self, path: String, limit: u32) -> SubtitleListingInfo;
+}
+
+struct SubtitleSourceAdapter(std::sync::Arc<dyn SubtitleDirectorySource>);
+
+impl re_media::subtitle::SubtitleDirectorySource for SubtitleSourceAdapter {
+    fn should_continue(&self) -> bool {
+        self.0.should_continue()
+    }
+
+    fn list(&self, path: &str, limit: u32) -> re_media::subtitle::SubtitleListing {
+        let listing = self.0.list(path.to_string(), limit);
+        re_media::subtitle::SubtitleListing {
+            entries: listing
+                .entries
+                .into_iter()
+                .map(|entry| re_media::subtitle::SubtitleEntry {
+                    name: entry.name,
+                    path: entry.path,
+                    is_directory: entry.is_directory,
+                    size: entry.size,
+                })
+                .collect(),
+            complete: listing.complete,
+        }
+    }
+}
+
+/// Phase 2.3: name-only subtitle discovery (the Kotlin side supplies the directory listings).
+#[uniffi::export]
+pub fn find_subtitles(
+    request: SubtitleFindRequest,
+    source: std::sync::Arc<dyn SubtitleDirectorySource>,
+) -> Vec<SubtitleEntryInfo> {
+    let adapter = SubtitleSourceAdapter(source);
+    let request = re_media::subtitle::SubtitleFindRequest {
+        directory_path: request.directory_path,
+        video_file_name: request.video_file_name,
+        video_path: request.video_path,
+        language_names: request.language_names,
+        country_codes: request.country_codes,
+    };
+    re_media::subtitle::find_subtitles(&request, &adapter)
+        .into_iter()
+        .map(|entry| SubtitleEntryInfo {
+            name: entry.name,
+            path: entry.path,
+            is_directory: entry.is_directory,
+            size: entry.size,
+        })
+        .collect()
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;

@@ -134,7 +134,14 @@ jobs:
       - name: Report Rust bridge and M3U test suites
         shell: bash
         run: |
-          for test in             app.gyrolet.mpvrx.rust.RustBridgeTest             app.gyrolet.mpvrx.utils.media.KotlinM3uPureParserTest             app.gyrolet.mpvrx.utils.media.M3uParserDifferentialTest \n            app.gyrolet.mpvrx.utils.media.KotlinMediaInfoPureParserTest \n            app.gyrolet.mpvrx.utils.media.MediaInfoParserDifferentialTest; do
+          for test in \
+            app.gyrolet.mpvrx.rust.RustBridgeTest \
+            app.gyrolet.mpvrx.utils.media.KotlinM3uPureParserTest \
+            app.gyrolet.mpvrx.utils.media.M3uParserDifferentialTest \
+            app.gyrolet.mpvrx.utils.media.KotlinMediaInfoPureParserTest \
+            app.gyrolet.mpvrx.utils.media.MediaInfoParserDifferentialTest \
+            app.gyrolet.mpvrx.domain.archive.ZipDirectoryParserDifferentialTest \
+            app.gyrolet.mpvrx.utils.media.SubtitleDiscoveryDifferentialTest; do
             report=$(find app/build/test-results -name "TEST-$test.xml" | head -1)
             if [ -z "$report" ]; then
               echo "::error title=$test missing::The $test report was not produced."
@@ -142,7 +149,9 @@ jobs:
             fi
             suite=$(grep -o '<testsuite[^>]*>' "$report" | head -1)
             echo "$test: $suite"
-            if ! printf '%s' "$suite" | grep -q 'failures="0"'               || ! printf '%s' "$suite" | grep -q 'errors="0"'               || ! printf '%s' "$suite" | grep -qE 'tests="[1-9][0-9]*"'; then
+            if ! printf '%s' "$suite" | grep -q 'failures="0"' \
+              || ! printf '%s' "$suite" | grep -q 'errors="0"' \
+              || ! printf '%s' "$suite" | grep -qE 'tests="[1-9][0-9]*"'; then
               echo "::error title=$test failed::$suite"
               exit 1
             fi

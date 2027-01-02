@@ -16,3 +16,4 @@ path = "src/bin/uniffi-bindgen.rs"
 uniffi = { version = "0.33.0", features = ["cli"] }
 re-m3u = { path = "../re-m3u" }
 re-media = { path = "../re-media" }
+thiserror = "2"
