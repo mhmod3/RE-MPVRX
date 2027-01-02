@@ -134,7 +134,7 @@ jobs:
       - name: Report Rust bridge and M3U test suites
         shell: bash
         run: |
-          for test in             app.gyrolet.mpvrx.rust.RustBridgeTest             app.gyrolet.mpvrx.utils.media.KotlinM3uPureParserTest             app.gyrolet.mpvrx.utils.media.M3uParserDifferentialTest; do
+          for test in             app.gyrolet.mpvrx.rust.RustBridgeTest             app.gyrolet.mpvrx.utils.media.KotlinM3uPureParserTest             app.gyrolet.mpvrx.utils.media.M3uParserDifferentialTest \n            app.gyrolet.mpvrx.utils.media.KotlinMediaInfoPureParserTest \n            app.gyrolet.mpvrx.utils.media.MediaInfoParserDifferentialTest; do
             report=$(find app/build/test-results -name "TEST-$test.xml" | head -1)
             if [ -z "$report" ]; then
               echo "::error title=$test missing::The $test report was not produced."

@@ -53,6 +53,34 @@ pub fn parse_m3u(content: String, max_lines: u32) -> M3uOutcome {
     }
 }
 
+#[derive(uniffi::Record, Debug, Clone, PartialEq, Eq)]
+pub struct MediaInfoResult {
+    pub title: String,
+    pub year: Option<String>,
+    pub season: Option<i32>,
+    pub episode: Option<i32>,
+    pub episode_title: Option<String>,
+    pub media_type: String,
+    pub episode_end: Option<i32>,
+    pub is_episode_ambiguous: bool,
+}
+
+/// Phase 2.1: pure release-filename metadata (normalized name in, structured info out).
+#[uniffi::export]
+pub fn parse_media_info(file_name: String, maximum_year: u32) -> MediaInfoResult {
+    let parsed = re_media::parse_file_name(&file_name, maximum_year as i32);
+    MediaInfoResult {
+        title: parsed.title,
+        year: parsed.year,
+        season: parsed.season,
+        episode: parsed.episode,
+        episode_title: parsed.episode_title,
+        media_type: parsed.media_type,
+        episode_end: parsed.episode_end,
+        is_episode_ambiguous: parsed.is_episode_ambiguous,
+    }
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;

@@ -734,6 +734,8 @@ internal object IntegrityCheckingUniffiLib {
     internal fun ensureInitialized() = Unit
     external fun uniffi_rust_re_checksum_func_parse_m3u(
     ): Int
+    external fun uniffi_rust_re_checksum_func_parse_media_info(
+    ): Int
     external fun uniffi_rust_re_checksum_func_rust_hello(
     ): Int
     external fun ffi_rust_re_uniffi_contract_version(
@@ -753,6 +755,8 @@ internal object UniffiLib {
 
     internal fun ensureInitialized() = Unit
     external fun uniffi_rust_re_fn_func_parse_m3u(`content`: RustBuffer.ByValue,`maxLines`: Int,uniffi_out_err: Pointer, 
+    ): RustBuffer.ByValue
+    external fun uniffi_rust_re_fn_func_parse_media_info(`fileName`: RustBuffer.ByValue,`maximumYear`: Int,uniffi_out_err: Pointer, 
     ): RustBuffer.ByValue
     external fun uniffi_rust_re_fn_func_rust_hello(uniffi_out_err: Pointer, 
     ): RustBuffer.ByValue
@@ -876,6 +880,9 @@ private fun uniffiCheckContractApiVersion(lib: IntegrityCheckingUniffiLib) {
 @Suppress("UNUSED_PARAMETER")
 private fun uniffiCheckApiChecksums(lib: IntegrityCheckingUniffiLib) {
     if ((lib.uniffi_rust_re_checksum_func_parse_m3u() and 0xFFFF) != 28132) {
+        throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
+    }
+    if ((lib.uniffi_rust_re_checksum_func_parse_media_info() and 0xFFFF) != 24621) {
         throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
     }
     if ((lib.uniffi_rust_re_checksum_func_rust_hello() and 0xFFFF) != 10172) {
@@ -1023,6 +1030,29 @@ public object FfiConverterInt: FfiConverter<Int, Int> {
 /**
  * @suppress
  */
+public object FfiConverterBoolean: FfiConverter<Boolean, Byte> {
+    override fun lift(value: Byte): Boolean {
+        return value.toInt() != 0
+    }
+
+    override fun read(buf: ByteBuffer): Boolean {
+        return lift(buf.get())
+    }
+
+    override fun lower(value: Boolean): Byte {
+        return if (value) 1.toByte() else 0.toByte()
+    }
+
+    override fun allocationSize(value: Boolean) = 1UL
+
+    override fun write(value: Boolean, buf: ByteBuffer) {
+        buf.put(lower(value))
+    }
+}
+
+/**
+ * @suppress
+ */
 public object FfiConverterString: FfiConverter<String, RustBuffer.ByValue> {
     // Note: we don't inherit from FfiConverterRustBuffer, because we use a
     // special encoding when lowering/lifting.  We can use `RustBuffer.len` to
@@ -1157,6 +1187,74 @@ public object FfiConverterTypeM3uEntry: FfiConverterRustBuffer<M3uEntry> {
 
 
 
+data class MediaInfoResult (
+    var `title`: kotlin.String
+    , 
+    var `year`: kotlin.String?
+    , 
+    var `season`: kotlin.Int?
+    , 
+    var `episode`: kotlin.Int?
+    , 
+    var `episodeTitle`: kotlin.String?
+    , 
+    var `mediaType`: kotlin.String
+    , 
+    var `episodeEnd`: kotlin.Int?
+    , 
+    var `isEpisodeAmbiguous`: kotlin.Boolean
+    
+){
+    
+
+    
+
+    
+    companion object
+}
+
+/**
+ * @suppress
+ */
+public object FfiConverterTypeMediaInfoResult: FfiConverterRustBuffer<MediaInfoResult> {
+    override fun read(buf: ByteBuffer): MediaInfoResult {
+        return MediaInfoResult(
+            FfiConverterString.read(buf),
+            FfiConverterOptionalString.read(buf),
+            FfiConverterOptionalInt.read(buf),
+            FfiConverterOptionalInt.read(buf),
+            FfiConverterOptionalString.read(buf),
+            FfiConverterString.read(buf),
+            FfiConverterOptionalInt.read(buf),
+            FfiConverterBoolean.read(buf),
+        )
+    }
+
+    override fun allocationSize(value: MediaInfoResult) = (
+            FfiConverterString.allocationSize(value.`title`) +
+            FfiConverterOptionalString.allocationSize(value.`year`) +
+            FfiConverterOptionalInt.allocationSize(value.`season`) +
+            FfiConverterOptionalInt.allocationSize(value.`episode`) +
+            FfiConverterOptionalString.allocationSize(value.`episodeTitle`) +
+            FfiConverterString.allocationSize(value.`mediaType`) +
+            FfiConverterOptionalInt.allocationSize(value.`episodeEnd`) +
+            FfiConverterBoolean.allocationSize(value.`isEpisodeAmbiguous`)
+    )
+
+    override fun write(value: MediaInfoResult, buf: ByteBuffer) {
+            FfiConverterString.write(value.`title`, buf)
+            FfiConverterOptionalString.write(value.`year`, buf)
+            FfiConverterOptionalInt.write(value.`season`, buf)
+            FfiConverterOptionalInt.write(value.`episode`, buf)
+            FfiConverterOptionalString.write(value.`episodeTitle`, buf)
+            FfiConverterString.write(value.`mediaType`, buf)
+            FfiConverterOptionalInt.write(value.`episodeEnd`, buf)
+            FfiConverterBoolean.write(value.`isEpisodeAmbiguous`, buf)
+    }
+}
+
+
+
 sealed class M3uOutcome {
     
     data class Success(
@@ -1244,6 +1342,38 @@ public object FfiConverterTypeM3uOutcome : FfiConverterRustBuffer<M3uOutcome>{
 /**
  * @suppress
  */
+public object FfiConverterOptionalInt: FfiConverterRustBuffer<kotlin.Int?> {
+    override fun read(buf: ByteBuffer): kotlin.Int? {
+        if (buf.get().toInt() == 0) {
+            return null
+        }
+        return FfiConverterInt.read(buf)
+    }
+
+    override fun allocationSize(value: kotlin.Int?): ULong {
+        if (value == null) {
+            return 1UL
+        } else {
+            return 1UL + FfiConverterInt.allocationSize(value)
+        }
+    }
+
+    override fun write(value: kotlin.Int?, buf: ByteBuffer) {
+        if (value == null) {
+            buf.put(0)
+        } else {
+            buf.put(1)
+            FfiConverterInt.write(value, buf)
+        }
+    }
+}
+
+
+
+
+/**
+ * @suppress
+ */
 public object FfiConverterOptionalString: FfiConverterRustBuffer<kotlin.String?> {
     override fun read(buf: ByteBuffer): kotlin.String? {
         if (buf.get().toInt() == 0) {
@@ -1307,6 +1437,21 @@ public object FfiConverterSequenceTypeM3uEntry: FfiConverterRustBuffer<List<M3uE
         
         FfiConverterString.lower(`content`),
         FfiConverterUInt.lower(`maxLines`),_status)
+}
+    )
+    }
+    
+
+        /**
+         * Phase 2.1: pure release-filename metadata (normalized name in, structured info out).
+         */ fun `parseMediaInfo`(`fileName`: kotlin.String, `maximumYear`: kotlin.UInt): MediaInfoResult {
+            return FfiConverterTypeMediaInfoResult.lift(
+    uniffiRustCall() { _status ->
+    UniffiLib.uniffi_rust_re_fn_func_parse_media_info(
+    
+        
+        FfiConverterString.lower(`fileName`),
+        FfiConverterUInt.lower(`maximumYear`),_status)
 }
     )
     }

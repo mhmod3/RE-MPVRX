@@ -1,6 +1,6 @@
 [workspace]
 resolver = "2"
-members = ["crates/re-m3u", "crates/re-ffi"]
+members = ["crates/re-m3u", "crates/re-media", "crates/re-ffi"]
 
 [workspace.package]
 version = "0.1.0"
